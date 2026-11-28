@@ -47,6 +47,69 @@ function areAllCoversTheSameImage(coverImageUrls: (string | null)[]): boolean {
 	return realCovers.length >= 2 && new Set(realCovers).size === 1;
 }
 
+interface MosaicTileLayout {
+	coverImageUrl: string | null;
+	isSpanning?: boolean;
+}
+
+// 2 or 3 covers still tile into the same 2x2 grid as 4, just arranged
+// differently so the blank slot(s) don't read as missing data:
+//  - 2 covers: diagonal — first top-left, second bottom-right.
+//  - 3 covers: first spans the full top row, second and third fill the
+//    bottom row normally.
+function buildMosaicTileLayout(
+	coverImageUrls: (string | null)[],
+): MosaicTileLayout[] {
+	if (coverImageUrls.length === 2) {
+		return [
+			{ coverImageUrl: coverImageUrls[0] },
+			{ coverImageUrl: null },
+			{ coverImageUrl: null },
+			{ coverImageUrl: coverImageUrls[1] },
+		];
+	}
+
+	if (coverImageUrls.length === 3) {
+		return [
+			{ coverImageUrl: coverImageUrls[0], isSpanning: true },
+			{ coverImageUrl: coverImageUrls[1] },
+			{ coverImageUrl: coverImageUrls[2] },
+		];
+	}
+
+	return coverImageUrls.map((coverImageUrl) => ({ coverImageUrl }));
+}
+
+interface GridMosaicTileProps {
+	tile: MosaicTileLayout;
+	objectFitClassName: string;
+}
+
+function GridMosaicTile({ tile, objectFitClassName }: GridMosaicTileProps) {
+	if (tile.isSpanning) {
+		return (
+			// Spans the full top row for layout purposes, but the tile itself
+			// stays a normal tile's width/aspect ratio, centered with blank
+			// padding on each side rather than stretched to fill the row.
+			<div className="col-span-2 flex justify-center bg-muted">
+				<MosaicTile
+					coverImageUrl={tile.coverImageUrl}
+					objectFitClassName={objectFitClassName}
+					sizeClassName="w-1/2 h-full"
+				/>
+			</div>
+		);
+	}
+
+	return (
+		<MosaicTile
+			coverImageUrl={tile.coverImageUrl}
+			objectFitClassName={objectFitClassName}
+			sizeClassName="w-full h-full"
+		/>
+	);
+}
+
 export function SeriesCoverMosaic({
 	coverImageUrls,
 	isPodcast = false,
@@ -78,54 +141,20 @@ export function SeriesCoverMosaic({
 		);
 	}
 
-	// 2 or 3 covers still tile into the same 2x2 grid as 4, just arranged
-	// differently so the blank slot(s) don't read as missing data:
-	//  - 2 covers: diagonal — first top-left, second bottom-right.
-	//  - 3 covers: first spans the full top row, second and third fill the
-	//    bottom row normally.
-	const tiles =
-		coverImageUrls.length === 2
-			? [
-					{ coverImageUrl: coverImageUrls[0] },
-					{ coverImageUrl: null },
-					{ coverImageUrl: null },
-					{ coverImageUrl: coverImageUrls[1] },
-				]
-			: coverImageUrls.length === 3
-				? [
-						{ coverImageUrl: coverImageUrls[0], isSpanning: true },
-						{ coverImageUrl: coverImageUrls[1] },
-						{ coverImageUrl: coverImageUrls[2] },
-					]
-				: coverImageUrls.map((coverImageUrl) => ({ coverImageUrl }));
+	const tiles = buildMosaicTileLayout(coverImageUrls);
 
 	return (
 		<div
 			className={`${wrapperClassName} bg-background grid grid-cols-2 grid-rows-2 gap-px`}
 		>
-			{tiles.map((tile, index) =>
-				tile.isSpanning ? (
-					// Spans the full top row for layout purposes, but the tile itself
-					// stays a normal tile's width/aspect ratio, centered with blank
-					// padding on each side rather than stretched to fill the row.
-					// biome-ignore lint/suspicious/noArrayIndexKey: tiles are positional and have no identity other than their index
-					<div key={index} className="col-span-2 flex justify-center bg-muted">
-						<MosaicTile
-							coverImageUrl={tile.coverImageUrl}
-							objectFitClassName={objectFitClassName}
-							sizeClassName="w-1/2 h-full"
-						/>
-					</div>
-				) : (
-					<MosaicTile
-						// biome-ignore lint/suspicious/noArrayIndexKey: tiles are positional and have no identity other than their index
-						key={index}
-						coverImageUrl={tile.coverImageUrl}
-						objectFitClassName={objectFitClassName}
-						sizeClassName="w-full h-full"
-					/>
-				),
-			)}
+			{tiles.map((tile, index) => (
+				<GridMosaicTile
+					// biome-ignore lint/suspicious/noArrayIndexKey: tiles are positional and have no identity other than their index skipcq: JS-0437
+					key={index}
+					tile={tile}
+					objectFitClassName={objectFitClassName}
+				/>
+			))}
 		</div>
 	);
 }
