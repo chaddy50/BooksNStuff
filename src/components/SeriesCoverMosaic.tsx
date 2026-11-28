@@ -47,6 +47,38 @@ function areAllCoversTheSameImage(coverImageUrls: (string | null)[]): boolean {
 	return realCovers.length >= 2 && new Set(realCovers).size === 1;
 }
 
+// One item (or none) isn't enough to tile at all, and repeated copies of
+// the same cover don't belong in a grid either — just show the one cover.
+function shouldRenderSingleCover(coverImageUrls: (string | null)[]): boolean {
+	return coverImageUrls.length <= 1 || areAllCoversTheSameImage(coverImageUrls);
+}
+
+interface SingleCoverMosaicTileProps {
+	coverImageUrl: string | null;
+	wrapperClassName: string;
+	objectFitClassName: string;
+}
+
+function SingleCoverMosaicTile({
+	coverImageUrl,
+	wrapperClassName,
+	objectFitClassName,
+}: SingleCoverMosaicTileProps) {
+	return (
+		// bg-muted only matters once there's an image to letterbox (a
+		// contained podcast cover) — MosaicTile already supplies its own
+		// bg-muted for the no-cover placeholder, so adding it here too
+		// would just double up on that case.
+		<div className={`${wrapperClassName} ${coverImageUrl ? "bg-muted" : ""}`}>
+			<MosaicTile
+				coverImageUrl={coverImageUrl}
+				objectFitClassName={objectFitClassName}
+				sizeClassName="w-full h-full"
+			/>
+		</div>
+	);
+}
+
 interface MosaicTileLayout {
 	coverImageUrl: string | null;
 	isSpanning?: boolean;
@@ -122,22 +154,13 @@ export function SeriesCoverMosaic({
 	const wrapperClassName = `shrink-0 ${className ?? ""}`.trim();
 	const objectFitClassName = isPodcast ? "object-contain" : "object-fill";
 
-	// One item (or none) isn't enough to tile at all, and repeated copies of
-	// the same cover don't belong in a grid either — just show the one cover.
-	if (coverImageUrls.length <= 1 || areAllCoversTheSameImage(coverImageUrls)) {
-		const coverImageUrl = coverImageUrls[0] ?? null;
+	if (shouldRenderSingleCover(coverImageUrls)) {
 		return (
-			// bg-muted only matters once there's an image to letterbox (a
-			// contained podcast cover) — MosaicTile already supplies its own
-			// bg-muted for the no-cover placeholder, so adding it here too
-			// would just double up on that case.
-			<div className={`${wrapperClassName} ${coverImageUrl ? "bg-muted" : ""}`}>
-				<MosaicTile
-					coverImageUrl={coverImageUrl}
-					objectFitClassName={objectFitClassName}
-					sizeClassName="w-full h-full"
-				/>
-			</div>
+			<SingleCoverMosaicTile
+				coverImageUrl={coverImageUrls[0] ?? null}
+				wrapperClassName={wrapperClassName}
+				objectFitClassName={objectFitClassName}
+			/>
 		);
 	}
 
