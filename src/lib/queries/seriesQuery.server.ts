@@ -43,6 +43,8 @@ export type SeriesQueryItem = {
 	isComplete: boolean;
 	nextItemStatus: NextItemStatus | null;
 	itemCount: number;
+	finishedItemCount: number;
+	coverImageUrls: (string | null)[];
 };
 
 const PAGE_SIZE = 48;
@@ -107,6 +109,34 @@ export async function runSeriesQuery(
 			AND ${mediaItems.userId} = ${userId}
 	)`;
 
+	const finishedItemCountSql = sql<number>`(
+		SELECT COUNT(*)::int
+		FROM ${mediaItems}
+		WHERE ${mediaItems.seriesId} = ${sql.raw('"series"."id"')}
+			AND ${mediaItems.userId} = ${userId}
+			AND ${mediaItems.status} = ${MediaItemStatus.COMPLETED}
+	)`;
+
+	// Ordered the same way getNextItemInSeries already orders a series' items, capped at 4.
+	// array_agg doesn't guarantee input order on its own, so rank first, then aggregate
+	// ordered by that rank, rather than relying on the inner SELECT's own ORDER BY.
+	const coverImageUrlsSql = sql<(string | null)[]>`(
+		SELECT COALESCE(array_agg(ranked.cover_image_url ORDER BY ranked.rn), '{}')
+		FROM (
+			SELECT
+				${mediaItems.coverImageUrl} AS cover_image_url,
+				ROW_NUMBER() OVER (
+					ORDER BY (NULLIF(${mediaItems.metadata}->>'seriesBookNumber', ''))::float ASC NULLS LAST,
+						${mediaItems.releaseDate} ASC,
+						${mediaItems.sortTitle} ASC
+				) AS rn
+			FROM ${mediaItems}
+			WHERE ${mediaItems.seriesId} = ${sql.raw('"series"."id"')}
+				AND ${mediaItems.userId} = ${userId}
+		) ranked
+		WHERE ranked.rn <= 4
+	)`;
+
 	const dbOrderClauses =
 		sortBy === "updatedAt"
 			? [dir(series.updatedAt)]
@@ -139,6 +169,8 @@ export async function runSeriesQuery(
 			isComplete: series.isComplete,
 			nextItemStatus: series.nextItemStatus,
 			itemCount: itemCountSql,
+			finishedItemCount: finishedItemCountSql,
+			coverImageUrls: coverImageUrlsSql,
 		})
 		.from(series)
 		.where(and(...conditions))

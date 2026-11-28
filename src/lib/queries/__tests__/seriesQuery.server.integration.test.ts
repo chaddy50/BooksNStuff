@@ -155,6 +155,109 @@ describe("item count", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Finished item count (the correlated subquery)
+// ---------------------------------------------------------------------------
+
+describe("finished item count", () => {
+	it("counts only items with status done", async () => {
+		const seriesId = await makeSeries({ name: "Mixed Statuses" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.COMPLETED,
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.COMPLETED,
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.IN_PROGRESS,
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.DROPPED,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].finishedItemCount).toBe(2);
+	});
+
+	it("returns 0 for a series with no items", async () => {
+		await makeSeries({ name: "Empty" });
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].finishedItemCount).toBe(0);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Cover image URLs (the correlated subquery)
+// ---------------------------------------------------------------------------
+
+describe("cover image urls", () => {
+	it("returns at most 4 covers, ordered by seriesBookNumber", async () => {
+		const seriesId = await makeSeries({ name: "Six Books" });
+		for (let bookNumber = 1; bookNumber <= 6; bookNumber++) {
+			await insertMediaItem({
+				userId: USER,
+				type: MediaItemType.BOOK,
+				seriesId,
+				coverImageUrl: `/book-${bookNumber}.jpg`,
+				metadata: { seriesBookNumber: String(bookNumber) },
+			});
+		}
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].coverImageUrls).toEqual([
+			"/book-1.jpg",
+			"/book-2.jpg",
+			"/book-3.jpg",
+			"/book-4.jpg",
+		]);
+	});
+
+	it("keeps an item with no cover as a null slot instead of skipping it", async () => {
+		const seriesId = await makeSeries({ name: "Missing Cover" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			coverImageUrl: "/has-cover.jpg",
+			metadata: { seriesBookNumber: "1" },
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			metadata: { seriesBookNumber: "2" },
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].coverImageUrls).toEqual(["/has-cover.jpg", null]);
+	});
+
+	it("returns an empty array for a series with no items", async () => {
+		await makeSeries({ name: "Empty" });
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].coverImageUrls).toEqual([]);
+	});
+});
+
+// ---------------------------------------------------------------------------
 // Filters
 // ---------------------------------------------------------------------------
 
