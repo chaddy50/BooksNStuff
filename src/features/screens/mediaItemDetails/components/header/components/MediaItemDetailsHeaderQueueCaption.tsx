@@ -16,7 +16,7 @@ export function MediaItemDetailsHeaderQueueCaption({
 	if (queueCaptionLabels.length === 0) return null;
 
 	return (
-		<div className="flex items-center gap-4">
+		<div className="flex items-center justify-between gap-4">
 			<InstanceMetaLine labels={queueCaptionLabels} />
 			{status === MediaItemStatus.COMPLETED && <RatingStars rating={rating} />}
 		</div>

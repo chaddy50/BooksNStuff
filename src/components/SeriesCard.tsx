@@ -10,6 +10,7 @@ type SeriesCardItem = {
 	name: string;
 	type: MediaItemType;
 	status: MediaItemStatus;
+	isComplete: boolean;
 	itemCount: number;
 	finishedItemCount: number;
 	coverImageUrls: (string | null)[];
@@ -17,6 +18,15 @@ type SeriesCardItem = {
 
 interface SeriesCardProps {
 	series: SeriesCardItem;
+}
+
+/** Dropped takes priority over ongoing-ness — it's a more decisive signal than "we don't know if more are coming". */
+function getProgressMarker(
+	series: SeriesCardItem,
+): "unknown" | "dropped" | null {
+	if (series.status === MediaItemStatus.DROPPED) return "dropped";
+	if (!series.isComplete) return "unknown";
+	return null;
 }
 
 export function SeriesCard({ series }: SeriesCardProps) {
@@ -53,6 +63,7 @@ export function SeriesCard({ series }: SeriesCardProps) {
 				<SeriesFinishedProgress
 					finishedItemCount={series.finishedItemCount}
 					itemCount={series.itemCount}
+					marker={getProgressMarker(series)}
 				/>
 			</div>
 		</Link>

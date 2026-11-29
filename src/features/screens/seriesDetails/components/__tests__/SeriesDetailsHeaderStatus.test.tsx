@@ -99,4 +99,46 @@ describe("SeriesDetailsHeaderStatus", () => {
 
 		expect(screen.queryByTestId("rating-stars")).not.toBeInTheDocument();
 	});
+
+	it("renders nothing when backlog with no next-item or completion caption to show", () => {
+		const { container } = render(
+			<SeriesDetailsHeaderStatus
+				seriesDetails={buildSeriesDetails({
+					status: MediaItemStatus.BACKLOG,
+					isComplete: true,
+					items: [makeItem({ status: MediaItemStatus.DROPPED })],
+				})}
+			/>,
+		);
+
+		expect(container).toBeEmptyDOMElement();
+	});
+
+	it("still renders the divider for backlog when there is a next-item caption to show", () => {
+		const { container } = render(
+			<SeriesDetailsHeaderStatus
+				seriesDetails={buildSeriesDetails({
+					status: MediaItemStatus.BACKLOG,
+					nextItemStatus: "available",
+				})}
+			/>,
+		);
+
+		expect(container).not.toBeEmptyDOMElement();
+	});
+
+	it("right-aligns the rating stars in their row", () => {
+		render(
+			<SeriesDetailsHeaderStatus
+				seriesDetails={buildSeriesDetails({
+					status: MediaItemStatus.COMPLETED,
+					rating: 3.6,
+				})}
+			/>,
+		);
+
+		expect(screen.getByTestId("rating-stars").parentElement).toHaveClass(
+			"justify-between",
+		);
+	});
 });

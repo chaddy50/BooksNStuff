@@ -19,7 +19,6 @@ export const en = {
 	series: {
 		title: "Series",
 		empty: "No series found.",
-		finished: "Finished",
 		columns: {
 			status: "Status",
 		},

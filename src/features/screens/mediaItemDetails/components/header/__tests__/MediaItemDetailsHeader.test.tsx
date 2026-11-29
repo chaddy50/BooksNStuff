@@ -52,12 +52,6 @@ vi.mock("#/components/hooks/useUserSettings", () => ({
 	useUserSettings: () => ({ data: undefined }),
 }));
 
-let isMobile = false;
-
-vi.mock("#/components/hooks/useIsMobile", () => ({
-	useIsMobile: () => isMobile,
-}));
-
 function makeMediaItemDetails(
 	overrides: Record<string, unknown> = {},
 ): Parameters<typeof MediaItemDetailsHeader>[0]["mediaItemDetails"] {
@@ -90,7 +84,6 @@ function makeMediaItemDetails(
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
-	isMobile = false;
 });
 
 function makeEditorState(
@@ -134,7 +127,7 @@ function renderMediaItemDetailsHeader(
 }
 
 describe("MediaItemDetailsHeader", () => {
-	it("places the current instance info inside the identity column on desktop", () => {
+	it("places the current instance info outside the identity column, below both it and the artwork", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({ type: MediaItemType.BOOK }),
 		});
@@ -142,23 +135,14 @@ describe("MediaItemDetailsHeader", () => {
 		const identityColumn = screen.getByTestId(
 			"media-item-details-identity-column",
 		);
-		expect(identityColumn).toContainElement(
-			screen.getByRole("button", { name: "mediaItemDetails.startReading" }),
-		);
-	});
-
-	it("places the current instance info outside the identity column on mobile", () => {
-		isMobile = true;
-		renderMediaItemDetailsHeader({
-			mediaItemDetails: makeMediaItemDetails({ type: MediaItemType.BOOK }),
+		const startButton = screen.getByRole("button", {
+			name: "mediaItemDetails.startReading",
 		});
-
-		const identityColumn = screen.getByTestId(
-			"media-item-details-identity-column",
-		);
-		expect(identityColumn).not.toContainElement(
-			screen.getByRole("button", { name: "mediaItemDetails.startReading" }),
-		);
+		expect(identityColumn).not.toContainElement(startButton);
+		expect(
+			identityColumn.compareDocumentPosition(startButton) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 
 	it("renders both the status and purchase status controls", () => {
@@ -610,5 +594,19 @@ describe("MediaItemDetailsHeader", () => {
 		expect(
 			screen.queryByTestId("media-item-details-header-tags"),
 		).not.toBeInTheDocument();
+	});
+
+	it("reserves space for the edit button only on the title row, not the whole column", () => {
+		renderMediaItemDetailsHeader();
+
+		const titleRow = screen.getByRole("heading", {
+			name: "A Memory Called Empire",
+		}).parentElement;
+		const identityColumn = screen.getByTestId(
+			"media-item-details-identity-column",
+		);
+
+		expect(titleRow).toHaveClass("pr-10");
+		expect(identityColumn).not.toHaveClass("pr-10");
 	});
 });

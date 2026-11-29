@@ -1,7 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { DetailsHeaderBackdrop } from "#/components/DetailsHeaderBackdrop";
-import { useIsMobile } from "#/components/hooks/useIsMobile";
 import { ProgressBar } from "#/components/ProgressBar";
 import { RatingStars } from "#/features/screens/mediaItemDetails/components/history/components/instance/rating/ratingStars/RatingStars";
 import { Artwork } from "#/features/screens/mediaItemDetails/components/metadata/components/Artwork";
@@ -46,7 +45,6 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 		isDeleting,
 	} = props;
 	const router = useRouter();
-	const isMobile = useIsMobile();
 	const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 	const rating = getMostRecentRating(mediaItemDetails.instances);
 	const unfinishedInstance = getUnfinishedInstance(mediaItemDetails.instances);
@@ -114,10 +112,12 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 					<Artwork mediaItemDetails={mediaItemDetails} />
 
 					<div
-						className="flex flex-col gap-2 flex-1 min-w-0 pr-10"
+						className="flex flex-col gap-2 flex-1 min-w-0"
 						data-testid="media-item-details-identity-column"
 					>
-						<Title mediaItemDetails={mediaItemDetails} />
+						<div className="pr-10">
+							<Title mediaItemDetails={mediaItemDetails} />
+						</div>
 						<MediaItemDetailsHeaderMetaList
 							mediaItemDetails={mediaItemDetails}
 						/>
@@ -126,20 +126,12 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 						{mediaItemDetails.status !== MediaItemStatus.COMPLETED && (
 							<RatingStars rating={rating} />
 						)}
-
-						{!isMobile && (
-							<div className="mt-3 pt-4 border-t border-border">
-								{instanceOrStatusContent}
-							</div>
-						)}
 					</div>
 				</div>
 
-				{isMobile && (
-					<div className="mt-3 pt-4 -mx-4 px-4 border-t border-border">
-						{instanceOrStatusContent}
-					</div>
-				)}
+				<div className="mt-3 pt-4 border-t border-border">
+					{instanceOrStatusContent}
+				</div>
 			</div>
 
 			{unfinishedInstance && (

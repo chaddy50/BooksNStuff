@@ -4,7 +4,6 @@ import type {
 	SeriesItem,
 } from "#/features/screens/seriesDetails/seriesDetails";
 import {
-	getCoverImageUrls,
 	getSeriesCaptionLabels,
 	getSharedCreator,
 	shouldShowNextItemCaption,
@@ -66,34 +65,6 @@ describe("getSharedCreator", () => {
 
 	it("returns null for an empty item list", () => {
 		expect(getSharedCreator([])).toBeNull();
-	});
-});
-
-describe("getCoverImageUrls", () => {
-	it("returns at most 4 cover urls, preserving item order", () => {
-		const items = [
-			makeItem({ id: 1, coverImageUrl: "a.jpg" }),
-			makeItem({ id: 2, coverImageUrl: "b.jpg" }),
-			makeItem({ id: 3, coverImageUrl: "c.jpg" }),
-			makeItem({ id: 4, coverImageUrl: "d.jpg" }),
-			makeItem({ id: 5, coverImageUrl: "e.jpg" }),
-		];
-
-		expect(getCoverImageUrls(items)).toEqual([
-			"a.jpg",
-			"b.jpg",
-			"c.jpg",
-			"d.jpg",
-		]);
-	});
-
-	it("includes null for items with no cover", () => {
-		const items = [
-			makeItem({ id: 1, coverImageUrl: null }),
-			makeItem({ id: 2, coverImageUrl: "b.jpg" }),
-		];
-
-		expect(getCoverImageUrls(items)).toEqual([null, "b.jpg"]);
 	});
 });
 
