@@ -1,3 +1,4 @@
+import { MouseSensor, TouchSensor } from "@dnd-kit/core";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +10,7 @@ import { ReorderableItemGrid } from "../ReorderableItemGrid";
 // captured onDragEnd is invoked directly with a synthetic event.
 let capturedOnDragEnd: ((event: unknown) => void) | null = null;
 let capturedDropAnimation: unknown;
+let capturedSensorCalls: Array<[unknown, unknown]> = [];
 vi.mock("@dnd-kit/core", () => ({
 	DndContext: ({
 		children,
@@ -31,8 +33,11 @@ vi.mock("@dnd-kit/core", () => ({
 		return <div>{children}</div>;
 	},
 	closestCenter: vi.fn(),
-	PointerSensor: vi.fn(),
-	useSensor: vi.fn(),
+	MouseSensor: vi.fn(),
+	TouchSensor: vi.fn(),
+	useSensor: vi.fn((sensor: unknown, options: unknown) => {
+		capturedSensorCalls.push([sensor, options]);
+	}),
 	useSensors: vi.fn(() => []),
 }));
 
@@ -101,6 +106,7 @@ function renderedTitles() {
 beforeEach(() => {
 	capturedOnDragEnd = null;
 	capturedDropAnimation = undefined;
+	capturedSensorCalls = [];
 	onReorder.mockClear();
 });
 
@@ -159,6 +165,34 @@ describe("ReorderableItemGrid", () => {
 		render(<ReorderableItemGrid items={[]} onReorder={onReorder} />);
 
 		expect(screen.queryAllByTestId("card")).toHaveLength(0);
+	});
+});
+
+describe("ReorderableItemGrid sensors", () => {
+	// A finger swipe must still scroll the grid — matching the press-and-hold
+	// touch sensor NextUpSection.tsx and useSidebarDrag.ts already use.
+	it("arms a touch sensor with a press-and-hold activation constraint", () => {
+		render(<ReorderableItemGrid items={items} onReorder={onReorder} />);
+
+		const touchSensorCall = capturedSensorCalls.find(
+			([sensor]) => sensor === TouchSensor,
+		);
+
+		expect(touchSensorCall?.[1]).toEqual({
+			activationConstraint: { delay: 200, tolerance: 8 },
+		});
+	});
+
+	it("keeps the mouse sensor on a bare distance threshold", () => {
+		render(<ReorderableItemGrid items={items} onReorder={onReorder} />);
+
+		const mouseSensorCall = capturedSensorCalls.find(
+			([sensor]) => sensor === MouseSensor,
+		);
+
+		expect(mouseSensorCall?.[1]).toEqual({
+			activationConstraint: { distance: 5 },
+		});
 	});
 });
 

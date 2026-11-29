@@ -4,7 +4,8 @@ import {
 	type DragEndEvent,
 	DragOverlay,
 	type DragStartEvent,
-	PointerSensor,
+	MouseSensor,
+	TouchSensor,
 	useSensor,
 	useSensors,
 } from "@dnd-kit/core";
@@ -40,8 +41,10 @@ export function ReorderableItemGrid({
 	}, [items]);
 
 	const sensors = useSensors(
-		useSensor(PointerSensor, {
-			activationConstraint: { distance: 5 },
+		useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+		// A press-and-hold, so a finger swipe still scrolls the grid.
+		useSensor(TouchSensor, {
+			activationConstraint: { delay: 200, tolerance: 8 },
 		}),
 	);
 

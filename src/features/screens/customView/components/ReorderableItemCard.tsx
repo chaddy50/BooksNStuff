@@ -42,7 +42,7 @@ export function ReorderableItemCard({
 				transition,
 				opacity: isDragging ? 0.4 : 1,
 			}}
-			className="relative self-start touch-none cursor-grab active:cursor-grabbing"
+			className="relative self-start cursor-grab active:cursor-grabbing"
 			{...attributes}
 			{...listeners}
 		>
