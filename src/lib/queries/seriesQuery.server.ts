@@ -52,7 +52,7 @@ const PAGE_SIZE = 48;
 export async function runSeriesQuery(
 	filters: FilterAndSortOptions,
 	userId: string,
-	offset: number = 0,
+	offset = 0,
 	limit: number = PAGE_SIZE,
 ): Promise<{ items: SeriesQueryItem[]; hasMore: boolean }> {
 	const pageLimit = Math.min(limit, MAX_QUERY_LIMIT);

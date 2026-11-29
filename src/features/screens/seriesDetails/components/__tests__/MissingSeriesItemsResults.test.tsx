@@ -41,7 +41,7 @@ describe("MissingSeriesItemsResults", () => {
 	it("shows the loading state while isLoading is true", () => {
 		render(
 			<MissingSeriesItemsResults
-				isLoading={true}
+				isLoading
 				isError={false}
 				missingItems={undefined}
 				onAdded={vi.fn()}
@@ -57,7 +57,7 @@ describe("MissingSeriesItemsResults", () => {
 		render(
 			<MissingSeriesItemsResults
 				isLoading={false}
-				isError={true}
+				isError
 				missingItems={undefined}
 				onAdded={vi.fn()}
 			/>,
