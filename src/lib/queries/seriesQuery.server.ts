@@ -258,7 +258,7 @@ export async function getNextItemInSeries(
 // ---------------------------------------------------------------------------
 
 /** Average rating across an about-to-complete series' items, or null if none are rated. */
-async function computeCompletedSeriesRating(
+export async function computeCompletedSeriesRating(
 	itemIds: number[],
 ): Promise<string | null> {
 	const latestRatings = await fetchLatestRatingsByMediaItemId(itemIds);

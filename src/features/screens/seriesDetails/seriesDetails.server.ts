@@ -2,7 +2,11 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "#/database/index";
 import { mediaItems, series } from "#/database/schema";
-import { syncSeriesStatus } from "#/lib/queries/seriesQuery.server";
+import { MediaItemStatus, NextItemStatus } from "#/lib/enums";
+import {
+	computeCompletedSeriesRating,
+	syncSeriesStatus,
+} from "#/lib/queries/seriesQuery.server";
 
 /**
  * The write half of the series details screen.
@@ -49,6 +53,53 @@ export async function updateSeriesMetadata(
 		.where(
 			and(eq(mediaItems.userId, userId), eq(mediaItems.seriesId, seriesId)),
 		);
+}
+
+export type UpdateSeriesStatusInput = {
+	seriesId: number;
+	status: MediaItemStatus;
+};
+
+export async function updateSeriesStatus(
+	data: UpdateSeriesStatusInput,
+	userId: string,
+): Promise<void> {
+	const { seriesId, status } = data;
+
+	const updates: Partial<typeof series.$inferInsert> = { status };
+
+	if (status === MediaItemStatus.DROPPED) {
+		updates.rating = null;
+	}
+
+	if (status === MediaItemStatus.COMPLETED) {
+		const items = await db
+			.select({ id: mediaItems.id })
+			.from(mediaItems)
+			.where(
+				and(eq(mediaItems.seriesId, seriesId), eq(mediaItems.userId, userId)),
+			);
+		updates.rating = await computeCompletedSeriesRating(
+			items.map((item) => item.id),
+		);
+	}
+
+	if (status === MediaItemStatus.WAITING_FOR_NEXT_RELEASE) {
+		updates.nextItemStatus = NextItemStatus.WAITING_FOR_RELEASE;
+	} else {
+		const [current] = await db
+			.select({ nextItemStatus: series.nextItemStatus })
+			.from(series)
+			.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
+		if (current?.nextItemStatus === NextItemStatus.WAITING_FOR_RELEASE) {
+			updates.nextItemStatus = null;
+		}
+	}
+
+	await db
+		.update(series)
+		.set(updates)
+		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
 }
 
 export async function confirmSeriesCompletion(

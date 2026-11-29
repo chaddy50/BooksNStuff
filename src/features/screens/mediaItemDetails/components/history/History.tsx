@@ -1,8 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { SectionLabel } from "#/components/SectionLabel";
 import { UnsavedChangesDialog } from "#/components/UnsavedChangesDialog";
 import { EditEntryModal } from "#/features/screens/mediaItemDetails/components/EditEntryModal";
-import { SectionLabel } from "#/features/screens/mediaItemDetails/components/SectionLabel";
 import type { InstanceEditorState } from "#/features/screens/mediaItemDetails/components/useInstanceEditorState";
 import type {
 	MediaItemDetails,

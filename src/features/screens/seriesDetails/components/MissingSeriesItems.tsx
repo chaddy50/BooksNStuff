@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { SectionLabel } from "#/components/SectionLabel";
+import { Button } from "#/components/ui/button";
 import {
 	getMissingSeriesItems,
 	type MissingSeriesItem,
@@ -22,7 +23,7 @@ const SUPPORTED_TYPES: MediaItemType[] = [
 	MediaItemType.VIDEO_GAME,
 ];
 
-// The provider's roster for a series barely changes, so a re-expand within the
+// The provider's roster for a series barely changes, so a re-search within the
 // same visit should not cost another upstream call.
 const MISSING_ITEMS_STALE_TIME = 5 * 60 * 1000;
 
@@ -32,11 +33,9 @@ interface MissingSeriesItemsProps {
 }
 
 /**
- * The items this series contains that the user has not added yet, collapsed by
- * default so they don't compete with the library items above.
- *
- * Collapsed means genuinely idle: the query is gated on `isExpanded`, so a user
- * who never opens the section never triggers an external API call.
+ * The items this series contains that the user has not added yet, fetched
+ * only once the user asks for them via the "Search for Items" button — so a
+ * user who never clicks it never triggers an external API call.
  */
 export function MissingSeriesItems({
 	seriesId,
@@ -45,7 +44,7 @@ export function MissingSeriesItems({
 	const { t } = useTranslation();
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const [isExpanded, setIsExpanded] = useState(false);
+	const [hasSearched, setHasSearched] = useState(false);
 
 	const isSupportedType = SUPPORTED_TYPES.includes(seriesType);
 	const queryKey = ["missingSeriesItems", seriesId];
@@ -57,7 +56,7 @@ export function MissingSeriesItems({
 	} = useQuery({
 		queryKey,
 		queryFn: () => getMissingSeriesItems({ data: { seriesId } }),
-		enabled: isExpanded && isSupportedType,
+		enabled: hasSearched && isSupportedType,
 		staleTime: MISSING_ITEMS_STALE_TIME,
 	});
 
@@ -82,53 +81,45 @@ export function MissingSeriesItems({
 	}
 
 	return (
-		<div className="mt-10">
-			<button
-				type="button"
-				onClick={() => setIsExpanded((wasExpanded) => !wasExpanded)}
-				aria-expanded={isExpanded}
-				className="flex items-center gap-2 text-xl font-semibold hover:text-foreground/80 transition-colors"
-			>
-				<ChevronDownIcon
-					className={`size-5 transition-transform ${isExpanded ? "" : "-rotate-90"}`}
-				/>
-				{t("seriesDetails.missingItems")}
-				{missingItems && missingItems.length > 0 && (
-					<span className="text-sm font-normal text-muted-foreground">
-						{t("seriesDetails.missingItemsCount", {
-							count: missingItems.length,
-						})}
-					</span>
+		<div>
+			<div className="mb-3">
+				<SectionLabel>{t("seriesDetails.missingItems")}</SectionLabel>
+				{!hasSearched && (
+					<Button
+						variant="outline"
+						size="sm"
+						className="mt-3"
+						onClick={() => setHasSearched(true)}
+					>
+						{t("seriesDetails.searchForItems")}
+					</Button>
 				)}
-			</button>
+			</div>
 
-			{isExpanded && (
-				<div className="mt-4">
-					{isLoading ? (
-						<p className="text-muted-foreground">
-							{t("seriesDetails.missingItemsLoading")}
-						</p>
-					) : isError ? (
-						<p className="text-muted-foreground">
-							{t("seriesDetails.missingItemsError")}
-						</p>
-					) : !missingItems || missingItems.length === 0 ? (
-						<p className="text-muted-foreground">
-							{t("seriesDetails.missingItemsEmpty")}
-						</p>
-					) : (
-						<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-							{missingItems.map((item) => (
-								<MissingSeriesItemCard
-									key={`${item.externalSource}:${item.externalId}`}
-									item={item}
-									onAdded={handleAdded}
-								/>
-							))}
-						</div>
-					)}
-				</div>
-			)}
+			{hasSearched &&
+				(isLoading ? (
+					<p className="text-muted-foreground">
+						{t("seriesDetails.missingItemsLoading")}
+					</p>
+				) : isError ? (
+					<p className="text-muted-foreground">
+						{t("seriesDetails.missingItemsError")}
+					</p>
+				) : !missingItems || missingItems.length === 0 ? (
+					<p className="text-muted-foreground">
+						{t("seriesDetails.missingItemsEmpty")}
+					</p>
+				) : (
+					<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+						{missingItems.map((item) => (
+							<MissingSeriesItemCard
+								key={`${item.externalSource}:${item.externalId}`}
+								item={item}
+								onAdded={handleAdded}
+							/>
+						))}
+					</div>
+				))}
 		</div>
 	);
 }

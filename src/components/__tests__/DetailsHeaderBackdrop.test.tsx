@@ -1,16 +1,16 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { MediaItemDetailsHeaderBackdrop } from "../MediaItemDetailsHeaderBackdrop";
+import { DetailsHeaderBackdrop } from "../DetailsHeaderBackdrop";
 
 afterEach(cleanup);
 
-describe("MediaItemDetailsHeaderBackdrop", () => {
+describe("DetailsHeaderBackdrop", () => {
 	it("renders its children", () => {
 		render(
-			<MediaItemDetailsHeaderBackdrop>
+			<DetailsHeaderBackdrop>
 				<p>content</p>
-			</MediaItemDetailsHeaderBackdrop>,
+			</DetailsHeaderBackdrop>,
 		);
 
 		expect(screen.getByText("content")).toBeInTheDocument();
@@ -18,9 +18,9 @@ describe("MediaItemDetailsHeaderBackdrop", () => {
 
 	it("does not render a blurred cover-art image", () => {
 		const { container } = render(
-			<MediaItemDetailsHeaderBackdrop>
+			<DetailsHeaderBackdrop>
 				<p>content</p>
-			</MediaItemDetailsHeaderBackdrop>,
+			</DetailsHeaderBackdrop>,
 		);
 
 		expect(container.querySelector("img")).not.toBeInTheDocument();
@@ -28,9 +28,9 @@ describe("MediaItemDetailsHeaderBackdrop", () => {
 
 	it("uses a plain theme-aware card background instead of a dark gradient overlay", () => {
 		const { container } = render(
-			<MediaItemDetailsHeaderBackdrop>
+			<DetailsHeaderBackdrop>
 				<p>content</p>
-			</MediaItemDetailsHeaderBackdrop>,
+			</DetailsHeaderBackdrop>,
 		);
 
 		const root = container.firstChild as HTMLElement;

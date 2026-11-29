@@ -61,8 +61,7 @@ const TAXONOMY_ENTITIES = ["tags", "genres"];
  */
 const MISSING_SERIES_ITEMS_UI_KEYS = [
 	"seriesDetails.missingItems",
-	"seriesDetails.missingItemsCount_one",
-	"seriesDetails.missingItemsCount_other",
+	"seriesDetails.searchForItems",
 	"seriesDetails.missingItemsLoading",
 	"seriesDetails.missingItemsEmpty",
 	"seriesDetails.missingItemsError",

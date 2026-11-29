@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-
+import { DetailsHeaderBackdrop } from "#/components/DetailsHeaderBackdrop";
 import { useIsMobile } from "#/components/hooks/useIsMobile";
 import { ProgressBar } from "#/components/ProgressBar";
 import { RatingStars } from "#/features/screens/mediaItemDetails/components/history/components/instance/rating/ratingStars/RatingStars";
@@ -21,7 +21,6 @@ import {
 } from "#/features/screens/mediaItemDetails/mediaItemDetailsHeader";
 import { MediaItemStatus } from "#/lib/enums";
 import { getLocalDateString } from "#/lib/utils";
-import { MediaItemDetailsHeaderBackdrop } from "./MediaItemDetailsHeaderBackdrop";
 import { MediaItemDetailsHeaderCurrentInstance } from "./MediaItemDetailsHeaderCurrentInstance";
 import { MediaItemDetailsHeaderMetaList } from "./MediaItemDetailsHeaderMetaList";
 import { MediaItemDetailsHeaderQueueActions } from "./MediaItemDetailsHeaderQueueActions";
@@ -100,7 +99,7 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 	);
 
 	return (
-		<MediaItemDetailsHeaderBackdrop>
+		<DetailsHeaderBackdrop>
 			<div className="relative">
 				<div className="absolute top-0 right-0">
 					<EditMetadataDialog
@@ -160,6 +159,6 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 				onSaved={handleSaved}
 				onSeriesCompletionNeeded={onSeriesCompletionNeeded}
 			/>
-		</MediaItemDetailsHeaderBackdrop>
+		</DetailsHeaderBackdrop>
 	);
 }

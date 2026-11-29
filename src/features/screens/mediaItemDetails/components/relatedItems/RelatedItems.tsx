@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MediaItemCard } from "#/components/MediaItemCard";
+import { SectionLabel } from "#/components/SectionLabel";
 import { Button } from "#/components/ui/button";
-import { SectionLabel } from "#/features/screens/mediaItemDetails/components/SectionLabel";
 import type { MediaItemDetails } from "#/features/screens/mediaItemDetails/mediaItemDetails";
 import { removeRelatedMediaItem } from "#/features/screens/mediaItemDetails/relatedItems";
 import { AddRelatedItemDialog } from "./AddRelatedItemDialog";
