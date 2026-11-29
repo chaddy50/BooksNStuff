@@ -91,4 +91,13 @@ describe("ReorderableItemCard", () => {
 
 		expect(screen.getByText("views.dragToReorder")).toBeInTheDocument();
 	});
+
+	// touch-none would suppress the browser's native scroll on every card,
+	// leaving nothing for an un-held finger swipe to scroll the grid with.
+	it("does not suppress native touch scrolling", () => {
+		render(<ReorderableItemCard item={baseItem} />);
+
+		const card = screen.getByTestId("media-item-card").parentElement;
+		expect(card?.className).not.toContain("touch-none");
+	});
 });
