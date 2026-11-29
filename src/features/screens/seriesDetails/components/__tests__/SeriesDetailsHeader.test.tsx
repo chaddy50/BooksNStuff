@@ -41,19 +41,6 @@ vi.mock("#/features/screens/seriesDetails/components/EditSeriesDialog", () => ({
 	},
 }));
 
-vi.mock("#/components/SeriesCoverMosaic", () => ({
-	SeriesCoverMosaic: ({
-		coverImageUrls,
-	}: {
-		coverImageUrls: (string | null)[];
-	}) => (
-		<div
-			data-testid="series-cover-mosaic"
-			data-cover-count={coverImageUrls.length}
-		/>
-	),
-}));
-
 function makeItem(overrides: Partial<SeriesItem> = {}): SeriesItem {
 	return {
 		id: 1,
@@ -119,15 +106,24 @@ describe("SeriesDetailsHeader", () => {
 		expect(screen.getByText("seriesDetails.complete")).toBeInTheDocument();
 	});
 
-	it("passes the cover mosaic at most 4 item cover urls", () => {
-		renderHeader({
-			items: [makeItem({ id: 1 }), makeItem({ id: 2 }), makeItem({ id: 3 })],
+	it("renders no cover art", () => {
+		const { container } = renderHeader({
+			items: [makeItem({ coverImageUrl: "a.jpg" })],
 		});
 
-		expect(screen.getByTestId("series-cover-mosaic")).toHaveAttribute(
-			"data-cover-count",
-			"3",
-		);
+		expect(container.querySelector("img")).not.toBeInTheDocument();
+	});
+
+	it("reserves space for the edit button only on the title row, not the whole column", () => {
+		renderHeader();
+
+		const titleRow = screen.getByRole("heading", {
+			name: "The Dark Tower",
+		}).parentElement;
+		const identityColumn = screen.getByTestId("series-details-identity-column");
+
+		expect(titleRow).toHaveClass("pr-10");
+		expect(identityColumn).not.toHaveClass("pr-10");
 	});
 
 	it("renders the shared creator as a link when every item shares one creator", () => {

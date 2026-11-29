@@ -27,14 +27,6 @@ export function getSharedCreator(
 	return { id: firstItem.creatorId, name: firstItem.creatorName };
 }
 
-/**
- * Feeds SeriesCoverMosaic from the loader's own item order (already sorted by
- * seriesBookNumber/releaseDate), so no separate query column is needed here.
- */
-export function getCoverImageUrls(items: SeriesItem[]): (string | null)[] {
-	return items.slice(0, 4).map((item) => item.coverImageUrl);
-}
-
 export function shouldShowNextItemCaption(
 	items: SeriesItem[],
 	isComplete: boolean,

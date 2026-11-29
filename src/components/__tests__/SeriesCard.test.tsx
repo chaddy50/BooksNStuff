@@ -35,6 +35,7 @@ type SeriesCardItem = {
 	name: string;
 	type: MediaItemType;
 	status: MediaItemStatus;
+	isComplete: boolean;
 	itemCount: number;
 	finishedItemCount: number;
 	coverImageUrls: (string | null)[];
@@ -46,6 +47,7 @@ function makeSeries(overrides: Partial<SeriesCardItem> = {}): SeriesCardItem {
 		name: "The Chronicles of Narnia",
 		type: MediaItemType.BOOK,
 		status: MediaItemStatus.BACKLOG,
+		isComplete: true,
 		itemCount: 7,
 		finishedItemCount: 4,
 		coverImageUrls: [],
@@ -91,6 +93,28 @@ describe("SeriesCard", () => {
 		const typeBadge = screen.getByTestId("type-badge");
 		expect(typeBadge).toBeInTheDocument();
 		expect(typeBadge.closest(".absolute")).toBeInTheDocument();
+	});
+
+	it("shows an unknown-progress marker for an ongoing series", () => {
+		renderSeriesCard(makeSeries({ isComplete: false }));
+
+		expect(screen.getByText("?")).toBeInTheDocument();
+	});
+
+	it("shows no marker for a complete series", () => {
+		renderSeriesCard(makeSeries({ isComplete: true }));
+
+		expect(screen.queryByText("?")).not.toBeInTheDocument();
+		expect(screen.queryByText("X")).not.toBeInTheDocument();
+	});
+
+	it("shows a dropped marker, taking priority over the ongoing marker", () => {
+		renderSeriesCard(
+			makeSeries({ status: MediaItemStatus.DROPPED, isComplete: false }),
+		);
+
+		expect(screen.getByText("X")).toBeInTheDocument();
+		expect(screen.queryByText("?")).not.toBeInTheDocument();
 	});
 
 	it("contains rather than stretches the cover for a podcast series", () => {
