@@ -15,6 +15,7 @@ import { mediaItems, series } from "#/database/schema";
 import { MediaItemStatus, MediaItemType } from "#/lib/enums";
 import { testDb } from "#/tests/integration/db";
 import {
+	insertInstance,
 	insertMediaItem,
 	insertSeries,
 	truncateAll,
@@ -22,6 +23,7 @@ import {
 import {
 	confirmSeriesCompletion,
 	updateSeriesMetadata,
+	updateSeriesStatus,
 } from "../seriesDetails.server";
 
 const USER_A = "user-a";
@@ -215,6 +217,91 @@ describe("updateSeriesMetadata", () => {
 			.from(series)
 			.where(eq(series.id, seriesB));
 		expect(row?.name).toBe("B's series");
+	});
+});
+
+describe("updateSeriesStatus", () => {
+	it("computes and stores the average item rating when manually marked Done", async () => {
+		const seriesId = await insertSeries({
+			userId: USER_A,
+			name: "Mistborn",
+			type: MediaItemType.BOOK,
+			status: MediaItemStatus.IN_PROGRESS,
+		});
+		const first = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.COMPLETED,
+		});
+		await insertInstance({
+			mediaItemId: first,
+			completedAt: "2026-01-01",
+			rating: "4",
+		});
+		const second = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.COMPLETED,
+		});
+		await insertInstance({
+			mediaItemId: second,
+			completedAt: "2026-01-02",
+			rating: "5",
+		});
+
+		await updateSeriesStatus(
+			{ seriesId, status: MediaItemStatus.COMPLETED },
+			USER_A,
+		);
+
+		const [row] = await testDb
+			.select({ rating: series.rating })
+			.from(series)
+			.where(eq(series.id, seriesId));
+		expect(row?.rating).toBe("4.5");
+	});
+
+	it("nulls the rating when manually marked Dropped", async () => {
+		const seriesId = await insertSeries({
+			userId: USER_A,
+			name: "Abandoned Series",
+			type: MediaItemType.BOOK,
+			status: MediaItemStatus.COMPLETED,
+			rating: "4.5",
+		});
+
+		await updateSeriesStatus(
+			{ seriesId, status: MediaItemStatus.DROPPED },
+			USER_A,
+		);
+
+		const [row] = await testDb
+			.select({ rating: series.rating })
+			.from(series)
+			.where(eq(series.id, seriesId));
+		expect(row?.rating).toBeNull();
+	});
+
+	it("is a no-op for a series owned by another user", async () => {
+		const seriesB = await insertSeries({
+			userId: USER_B,
+			name: "B's series",
+			type: MediaItemType.BOOK,
+			status: MediaItemStatus.IN_PROGRESS,
+		});
+
+		await updateSeriesStatus(
+			{ seriesId: seriesB, status: MediaItemStatus.COMPLETED },
+			USER_A,
+		);
+
+		const [row] = await testDb
+			.select({ status: series.status })
+			.from(series)
+			.where(eq(series.id, seriesB));
+		expect(row?.status).toBe(MediaItemStatus.IN_PROGRESS);
 	});
 });
 

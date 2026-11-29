@@ -32,12 +32,37 @@ vi.mock("#/components/hooks/useToast", () => ({
 }));
 
 vi.mock("#/features/navigation/topBar/TopBar", () => ({
-	TopBar: (props: { right?: React.ReactNode }) => <div>{props.right}</div>,
+	TopBar: (props: { right?: React.ReactNode }) => (
+		<div data-testid="top-bar-right">{props.right}</div>
+	),
 }));
 
-vi.mock("#/features/screens/seriesDetails/components/SeriesInfo", () => ({
-	SeriesInfo: () => <div data-testid="series-info" />,
-}));
+vi.mock(
+	"#/features/screens/seriesDetails/components/SeriesDetailsHeader",
+	() => ({
+		SeriesDetailsHeader: (props: {
+			onRequestDelete: () => void;
+			isDeleting: boolean;
+		}) => (
+			<div data-testid="series-details-header">
+				<button
+					type="button"
+					onClick={props.onRequestDelete}
+					disabled={props.isDeleting}
+				>
+					seriesDetails.delete
+				</button>
+			</div>
+		),
+	}),
+);
+
+vi.mock(
+	"#/features/screens/seriesDetails/components/SeriesDetailsOverview",
+	() => ({
+		SeriesDetailsOverview: () => <div data-testid="series-details-overview" />,
+	}),
+);
 
 vi.mock("#/features/screens/seriesDetails/components/SeriesItems", () => ({
 	SeriesItems: () => <div data-testid="series-items" />,
@@ -78,16 +103,24 @@ afterEach(cleanup);
 beforeEach(() => vi.clearAllMocks());
 
 describe("SeriesDetailsScreen", () => {
-	it("renders the missing-items section below the library items", () => {
+	it("renders the header, overview, items, and missing-items sections in order", () => {
 		render(<SeriesDetailsScreen />);
 
+		const header = screen.getByTestId("series-details-header");
+		const overview = screen.getByTestId("series-details-overview");
 		const libraryItems = screen.getByTestId("series-items");
 		const missingItems = screen.getByTestId("missing-series-items");
 
-		expect(
-			libraryItems.compareDocumentPosition(missingItems) &
-				Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
+		for (const [earlier, later] of [
+			[header, overview],
+			[overview, libraryItems],
+			[libraryItems, missingItems],
+		]) {
+			expect(
+				earlier.compareDocumentPosition(later) &
+					Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+		}
 	});
 
 	it("passes the series id and type to the missing-items section", () => {
@@ -102,6 +135,13 @@ describe("SeriesDetailsScreen", () => {
 			"data-series-type",
 			seriesDetailsFixture.type,
 		);
+	});
+
+	it("renders the navigation TopBar with no right-side content, and wires the delete action through the header", () => {
+		render(<SeriesDetailsScreen />);
+
+		expect(screen.getByTestId("top-bar-right")).toBeEmptyDOMElement();
+		expect(screen.getByText("seriesDetails.delete")).toBeInTheDocument();
 	});
 
 	it("opens the confirmation dialog without deleting immediately", async () => {

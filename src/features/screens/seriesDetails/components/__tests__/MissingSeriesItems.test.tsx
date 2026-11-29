@@ -16,10 +16,7 @@ import {
 import { MediaItemType } from "#/lib/enums";
 
 vi.mock("react-i18next", () => ({
-	useTranslation: () => ({
-		t: (key: string, options?: { count?: number }) =>
-			options?.count === undefined ? key : `${key}:${options.count}`,
-	}),
+	useTranslation: () => ({ t: (key: string) => key }),
 }));
 
 const routerInvalidate = vi.fn();
@@ -84,12 +81,12 @@ function renderSection(seriesType: MediaItemType = MediaItemType.BOOK) {
 	);
 }
 
-function getToggle() {
-	return screen.getByRole("button", { name: /seriesDetails\.missingItems/ });
+function getSearchButton() {
+	return screen.getByRole("button", { name: "seriesDetails.searchForItems" });
 }
 
-async function expandSection() {
-	fireEvent.click(getToggle());
+async function triggerSearch() {
+	fireEvent.click(getSearchButton());
 	await waitFor(() => {
 		expect(getMissingSeriesItemsMock).toHaveBeenCalled();
 	});
@@ -117,25 +114,19 @@ describe("MissingSeriesItems", () => {
 		expect(getMissingSeriesItemsMock).not.toHaveBeenCalled();
 	});
 
-	it("renders collapsed, with no items and no loading state", () => {
+	it("renders a section heading and a search button, with no request made yet", () => {
 		renderSection();
 
-		expect(getToggle()).toHaveAttribute("aria-expanded", "false");
-		expect(screen.queryByText("The Final Empire")).not.toBeInTheDocument();
 		expect(
-			screen.queryByText("seriesDetails.missingItemsLoading"),
-		).not.toBeInTheDocument();
-	});
-
-	it("issues no request before the first expand", () => {
-		renderSection();
-
+			screen.getByRole("heading", { name: "seriesDetails.missingItems" }),
+		).toBeInTheDocument();
+		expect(getSearchButton()).toBeInTheDocument();
 		expect(getMissingSeriesItemsMock).not.toHaveBeenCalled();
 	});
 
-	it("fetches once for the series when expanded", async () => {
+	it("fetches once for the series when the search button is clicked", async () => {
 		renderSection();
-		await expandSection();
+		await triggerSearch();
 
 		expect(getMissingSeriesItemsMock).toHaveBeenCalledTimes(1);
 		expect(getMissingSeriesItemsMock).toHaveBeenCalledWith({
@@ -143,11 +134,20 @@ describe("MissingSeriesItems", () => {
 		});
 	});
 
+	it("removes the search button once a search has been made", async () => {
+		renderSection();
+		await triggerSearch();
+
+		expect(
+			screen.queryByRole("button", { name: "seriesDetails.searchForItems" }),
+		).not.toBeInTheDocument();
+	});
+
 	it("shows the loading state while the query is pending", async () => {
 		getMissingSeriesItemsMock.mockReturnValue(new Promise(() => {}));
 
 		renderSection();
-		fireEvent.click(getToggle());
+		fireEvent.click(getSearchButton());
 
 		expect(
 			await screen.findByText("seriesDetails.missingItemsLoading"),
@@ -157,27 +157,18 @@ describe("MissingSeriesItems", () => {
 
 	it("renders one card per returned item", async () => {
 		renderSection();
-		await expandSection();
+		await triggerSearch();
 
 		for (const item of ITEMS) {
 			expect(await screen.findByText(item.title)).toBeInTheDocument();
 		}
 	});
 
-	it("shows the loaded count in the header", async () => {
-		renderSection();
-		await expandSection();
-
-		expect(
-			await screen.findByText("seriesDetails.missingItemsCount:3"),
-		).toBeInTheDocument();
-	});
-
 	it("shows the empty state when nothing is missing", async () => {
 		getMissingSeriesItemsMock.mockResolvedValue([]);
 
 		renderSection();
-		await expandSection();
+		await triggerSearch();
 
 		expect(
 			await screen.findByText("seriesDetails.missingItemsEmpty"),
@@ -188,30 +179,16 @@ describe("MissingSeriesItems", () => {
 		getMissingSeriesItemsMock.mockRejectedValue(new Error("upstream down"));
 
 		renderSection();
-		await expandSection();
+		await triggerSearch();
 
 		expect(
 			await screen.findByText("seriesDetails.missingItemsError"),
 		).toBeInTheDocument();
 	});
 
-	it("hides the list when collapsed and does not refetch on re-expand", async () => {
-		renderSection();
-		await expandSection();
-		await screen.findByText("The Final Empire");
-
-		fireEvent.click(getToggle());
-		expect(screen.queryByText("The Final Empire")).not.toBeInTheDocument();
-
-		fireEvent.click(getToggle());
-		await screen.findByText("The Final Empire");
-
-		expect(getMissingSeriesItemsMock).toHaveBeenCalledTimes(1);
-	});
-
 	it("drops an added item from the list and invalidates the route", async () => {
 		renderSection();
-		await expandSection();
+		await triggerSearch();
 
 		fireEvent.click(await screen.findByText("The Final Empire"));
 
@@ -227,7 +204,7 @@ describe("MissingSeriesItems", () => {
 		getMissingSeriesItemsMock.mockResolvedValue([ITEMS[0]]);
 
 		renderSection();
-		await expandSection();
+		await triggerSearch();
 
 		fireEvent.click(await screen.findByText("The Final Empire"));
 

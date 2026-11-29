@@ -220,9 +220,14 @@ export const en = {
 	},
 	seriesDetails: {
 		items: "Items in Series",
+		itemCount_one: "{{count}} item",
+		itemCount_other: "{{count}} items",
 		rateSeries: "Rate Series",
 		complete: "Complete",
 		ongoing: "Ongoing",
+		details: "Details",
+		nextItemCaption: "Next item: {{status}}",
+		completedOn: "Completed {{date}}",
 		edit: "Edit Series",
 		editDescription:
 			"Update this series' name, description, and completion status.",
@@ -231,9 +236,11 @@ export const en = {
 		deleteDescription:
 			'Delete "{{name}}"? Items already in your library will stay, but will no longer be grouped as this series.',
 		deleteFailed: "Couldn't delete this series. Please try again.",
+		statusUpdateFailed: "Couldn't update the series status. Please try again.",
+		nextItemStatusUpdateFailed:
+			"Couldn't update the next item status. Please try again.",
 		missingItems: "Not in Your Library",
-		missingItemsCount_one: "{{count}} item",
-		missingItemsCount_other: "{{count}} items",
+		searchForItems: "Search for Items",
 		missingItemsLoading: "Loading…",
 		missingItemsEmpty: "Nothing else found for this series.",
 		missingItemsError: "Couldn't load items for this series.",

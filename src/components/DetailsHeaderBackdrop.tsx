@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 
-interface MediaItemDetailsHeaderBackdropProps {
+interface DetailsHeaderBackdropProps {
 	children: ReactNode;
 }
 
-export function MediaItemDetailsHeaderBackdrop(
-	props: MediaItemDetailsHeaderBackdropProps,
-) {
+export function DetailsHeaderBackdrop(props: DetailsHeaderBackdropProps) {
 	const { children } = props;
 
 	return (

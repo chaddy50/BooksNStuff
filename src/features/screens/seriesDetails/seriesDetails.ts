@@ -16,6 +16,7 @@ import { getMissingSeriesItems as getMissingSeriesItemsForUser } from "#/feature
 import {
 	confirmSeriesCompletion as confirmSeriesCompletionForUser,
 	updateSeriesMetadata as updateSeriesMetadataForUser,
+	updateSeriesStatus as updateSeriesStatusForUser,
 } from "#/features/screens/seriesDetails/seriesDetails.server";
 import { MediaItemStatus, NextItemStatus } from "#/lib/enums";
 import { attachRatingsAndProgress } from "#/lib/queries/ratingsAndProgressQuery.server";
@@ -112,29 +113,7 @@ export const updateSeriesStatus = createServerFn({ method: "POST" })
 	)
 	.handler(async ({ data: { seriesId, status } }) => {
 		const user = await getLoggedInUser();
-
-		const updates: Partial<typeof series.$inferInsert> = { status };
-
-		if (status === MediaItemStatus.DROPPED) {
-			updates.rating = null;
-		}
-
-		if (status === MediaItemStatus.WAITING_FOR_NEXT_RELEASE) {
-			updates.nextItemStatus = NextItemStatus.WAITING_FOR_RELEASE;
-		} else {
-			const [current] = await db
-				.select({ nextItemStatus: series.nextItemStatus })
-				.from(series)
-				.where(and(eq(series.id, seriesId), eq(series.userId, user.id)));
-			if (current?.nextItemStatus === NextItemStatus.WAITING_FOR_RELEASE) {
-				updates.nextItemStatus = null;
-			}
-		}
-
-		await db
-			.update(series)
-			.set(updates)
-			.where(and(eq(series.id, seriesId), eq(series.userId, user.id)));
+		await updateSeriesStatusForUser({ seriesId, status }, user.id);
 	});
 
 export const confirmSeriesCompletion = createServerFn({ method: "POST" })

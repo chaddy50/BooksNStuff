@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
+import { SectionLabel } from "#/components/SectionLabel";
 import { Description } from "#/features/screens/mediaItemDetails/components/metadata/components/Description";
 import { ExpectedReleaseDateInput } from "#/features/screens/mediaItemDetails/components/metadata/components/ExpectedReleaseDateInput";
 import { MetadataList } from "#/features/screens/mediaItemDetails/components/metadata/components/MetadataList";
 import type { MediaItemDetails } from "#/features/screens/mediaItemDetails/mediaItemDetails";
-import { SectionLabel } from "../SectionLabel";
 
 interface OverviewTabProps {
 	mediaItemDetails: MediaItemDetails;
