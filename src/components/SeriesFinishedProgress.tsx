@@ -37,7 +37,7 @@ function MarkerSegment({
 				size === "small" ? "w-1/4 shrink-0" : "flex-1"
 			}`}
 		>
-			<span className="absolute inset-0 flex items-center justify-center text-[11px] leading-none font-bold text-gray-700">
+			<span className="absolute inset-0 flex items-center justify-center text-[11px] leading-none font-bold text-secondary-foreground">
 				{MARKER_GLYPH[marker]}
 			</span>
 		</div>

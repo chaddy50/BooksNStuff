@@ -133,7 +133,7 @@ describe("SeriesFinishedProgress", () => {
 		expect(segments[1]).not.toHaveClass("flex-1");
 	});
 
-	it("renders the marker glyph larger than the bar, bold, and dark gray rather than black", () => {
+	it("renders the marker glyph larger than the bar, bold, and theme-aware", () => {
 		render(
 			<SeriesFinishedProgress
 				finishedItemCount={4}
@@ -143,8 +143,12 @@ describe("SeriesFinishedProgress", () => {
 		);
 
 		const glyph = screen.getByText("?");
-		expect(glyph).toHaveClass("text-[11px]", "font-bold", "text-gray-700");
-		expect(glyph).not.toHaveClass("text-[9px]", "text-foreground");
+		expect(glyph).toHaveClass(
+			"text-[11px]",
+			"font-bold",
+			"text-secondary-foreground",
+		);
+		expect(glyph).not.toHaveClass("text-[9px]");
 	});
 
 	it("adds a marker segment after the continuous bar for more than 10 items", () => {
