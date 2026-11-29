@@ -112,7 +112,7 @@ describe("EditSeriesDialog", () => {
 		const { updateSeriesStatus } = await import(
 			"#/features/screens/seriesDetails/seriesDetails"
 		);
-		vi.mocked(updateSeriesStatus).mockResolvedValue(undefined);
+		vi.mocked(updateSeriesStatus).mockResolvedValue();
 
 		openDialog(seriesDetails);
 		fireEvent.click(screen.getAllByRole("combobox")[0]);
@@ -130,7 +130,7 @@ describe("EditSeriesDialog", () => {
 		const { updateNextItemStatus } = await import(
 			"#/features/screens/seriesDetails/seriesDetails"
 		);
-		vi.mocked(updateNextItemStatus).mockResolvedValue(undefined);
+		vi.mocked(updateNextItemStatus).mockResolvedValue();
 
 		openDialog(seriesDetails);
 		fireEvent.click(screen.getAllByRole("combobox")[1]);

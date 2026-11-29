@@ -2,18 +2,17 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { DetailsHeaderBackdrop } from "#/components/DetailsHeaderBackdrop";
 import { SeriesCompletionBadge } from "#/components/SeriesCompletionBadge";
-import { SeriesCoverMosaic } from "#/components/SeriesCoverMosaic";
 import { TypeBadge } from "#/components/TypeBadge";
 import { RatingStars } from "#/features/screens/mediaItemDetails/components/history/components/instance/rating/ratingStars/RatingStars";
 import { InstanceMetaLine } from "#/features/screens/mediaItemDetails/components/InstanceMetaLine";
 import type { SeriesDetails } from "#/features/screens/seriesDetails/seriesDetails";
 import {
-	getCoverImageUrls,
 	getSeriesCaptionLabels,
 	getSharedCreator,
 } from "#/features/screens/seriesDetails/seriesDetailsHeader";
-import { MediaItemStatus, MediaItemType } from "#/lib/enums";
+import { MediaItemStatus } from "#/lib/enums";
 import { EditSeriesDialog } from "./EditSeriesDialog";
+import { SeriesDetailsHeaderCover } from "./SeriesDetailsHeaderCover";
 
 interface SeriesDetailsHeaderProps {
 	seriesDetails: SeriesDetails;
@@ -28,7 +27,6 @@ export function SeriesDetailsHeader({
 }: SeriesDetailsHeaderProps) {
 	const { t } = useTranslation();
 	const sharedCreator = getSharedCreator(seriesDetails.items);
-	const isPodcast = seriesDetails.type === MediaItemType.PODCAST;
 
 	return (
 		<DetailsHeaderBackdrop>
@@ -42,17 +40,10 @@ export function SeriesDetailsHeader({
 				</div>
 
 				<div className="flex flex-col md:flex-row gap-5">
-					<div className="shrink-0 w-full max-w-40 mx-auto md:mx-0 md:max-w-none md:w-48">
-						<div
-							className={`${isPodcast ? "aspect-square" : "aspect-2/3"} bg-muted rounded-lg overflow-hidden`}
-						>
-							<SeriesCoverMosaic
-								coverImageUrls={getCoverImageUrls(seriesDetails.items)}
-								isPodcast={isPodcast}
-								className="w-full h-full"
-							/>
-						</div>
-					</div>
+					<SeriesDetailsHeaderCover
+						items={seriesDetails.items}
+						type={seriesDetails.type}
+					/>
 
 					<div
 						className="flex flex-col gap-2 flex-1 min-w-0 pr-10"

@@ -10,7 +10,7 @@ import {
 	type MissingSeriesItem,
 } from "#/features/screens/seriesDetails/seriesDetails";
 import { MediaItemType } from "#/lib/enums";
-import { MissingSeriesItemCard } from "./MissingSeriesItemCard";
+import { MissingSeriesItemsResults } from "./MissingSeriesItemsResults";
 
 /**
  * The media types an external provider can enumerate a series for. TV shows and
@@ -96,30 +96,14 @@ export function MissingSeriesItems({
 				)}
 			</div>
 
-			{hasSearched &&
-				(isLoading ? (
-					<p className="text-muted-foreground">
-						{t("seriesDetails.missingItemsLoading")}
-					</p>
-				) : isError ? (
-					<p className="text-muted-foreground">
-						{t("seriesDetails.missingItemsError")}
-					</p>
-				) : !missingItems || missingItems.length === 0 ? (
-					<p className="text-muted-foreground">
-						{t("seriesDetails.missingItemsEmpty")}
-					</p>
-				) : (
-					<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-						{missingItems.map((item) => (
-							<MissingSeriesItemCard
-								key={`${item.externalSource}:${item.externalId}`}
-								item={item}
-								onAdded={handleAdded}
-							/>
-						))}
-					</div>
-				))}
+			{hasSearched && (
+				<MissingSeriesItemsResults
+					isLoading={isLoading}
+					isError={isError}
+					missingItems={missingItems}
+					onAdded={handleAdded}
+				/>
+			)}
 		</div>
 	);
 }
