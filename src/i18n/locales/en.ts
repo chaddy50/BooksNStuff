@@ -587,6 +587,7 @@ export const en = {
 		items: "Works",
 		edit: "Edit Creator",
 		delete: "Delete Creator",
+		deleteFailed: "Failed to delete creator.",
 		biography: "Biography",
 		editDescription: "Update this creator's name and biography.",
 	},

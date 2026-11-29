@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DeleteButton } from "#/components/DeleteButton";
+import { useToast } from "#/components/hooks/useToast";
 import { TopBar } from "#/features/navigation/topBar/TopBar";
 import { CreatorInfo } from "./components/CreatorInfo";
 import { CreatorItems } from "./components/CreatorItems";
@@ -14,6 +15,7 @@ export function CreatorDetailsScreen() {
 	const creatorDetails = route.useLoaderData();
 	const navigate = useNavigate();
 	const { t } = useTranslation();
+	const { toast } = useToast();
 	const [isDeleting, setIsDeleting] = useState(false);
 
 	async function handleDelete() {
@@ -21,6 +23,8 @@ export function CreatorDetailsScreen() {
 		try {
 			await deleteCreator({ data: { creatorId: creatorDetails.id } });
 			await navigate({ to: "/" });
+		} catch {
+			toast(t("creatorDetails.deleteFailed"), { variant: "destructive" });
 		} finally {
 			setIsDeleting(false);
 		}
