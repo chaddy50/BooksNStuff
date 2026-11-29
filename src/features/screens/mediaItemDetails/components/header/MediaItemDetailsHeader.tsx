@@ -115,9 +115,7 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 						className="flex flex-col gap-2 flex-1 min-w-0"
 						data-testid="media-item-details-identity-column"
 					>
-						<div className="pr-10">
-							<Title mediaItemDetails={mediaItemDetails} />
-						</div>
+						<Title mediaItemDetails={mediaItemDetails} className="pr-10" />
 						<MediaItemDetailsHeaderMetaList
 							mediaItemDetails={mediaItemDetails}
 						/>

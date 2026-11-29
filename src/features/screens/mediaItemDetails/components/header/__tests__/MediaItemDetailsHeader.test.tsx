@@ -596,17 +596,17 @@ describe("MediaItemDetailsHeader", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("reserves space for the edit button only on the title row, not the whole column", () => {
+	it("reserves space for the edit button only on the title, not the whole column", () => {
 		renderMediaItemDetailsHeader();
 
-		const titleRow = screen.getByRole("heading", {
+		const title = screen.getByRole("heading", {
 			name: "A Memory Called Empire",
-		}).parentElement;
+		});
 		const identityColumn = screen.getByTestId(
 			"media-item-details-identity-column",
 		);
 
-		expect(titleRow).toHaveClass("pr-10");
+		expect(title).toHaveClass("pr-10");
 		expect(identityColumn).not.toHaveClass("pr-10");
 	});
 });

@@ -1,14 +1,16 @@
 import { TypeBadge } from "#/components/TypeBadge";
 import type { MediaItemDetails } from "#/features/screens/mediaItemDetails/mediaItemDetails";
+import { cn } from "#/lib/utils";
 
 interface TitleProps {
 	mediaItemDetails: MediaItemDetails;
+	className?: string;
 }
 
 export function Title(props: TitleProps) {
-	const { mediaItemDetails } = props;
+	const { mediaItemDetails, className } = props;
 	return (
-		<h1 className="text-3xl font-bold leading-tight">
+		<h1 className={cn("text-3xl font-bold leading-tight", className)}>
 			{mediaItemDetails.title}{" "}
 			<TypeBadge
 				type={mediaItemDetails.type}

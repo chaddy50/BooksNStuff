@@ -44,45 +44,57 @@ function MarkerSegment({
 	);
 }
 
-export function SeriesFinishedProgress({
+interface DroppedProgressBarProps {
+	finishedItemCount: number;
+	itemCount: number;
+	marker: Exclude<SeriesProgressMarker, null>;
+}
+
+// A dropped series has no further intention of finishing the rest, so the
+// bar shows only what was actually finished, not the full item count.
+function DroppedProgressBar({
 	finishedItemCount,
 	itemCount,
-	marker = null,
-}: SeriesFinishedProgressProps) {
-	if (itemCount === 0) {
-		return null;
-	}
+	marker,
+}: DroppedProgressBarProps) {
+	return (
+		<div
+			role="progressbar"
+			aria-valuenow={finishedItemCount}
+			aria-valuemin={0}
+			aria-valuemax={itemCount}
+			className="flex gap-1"
+		>
+			{finishedItemCount > MAX_SEGMENTS ? (
+				<div className="h-1.5 flex-1 rounded-full bg-[#a855f7]" />
+			) : (
+				Array.from({ length: finishedItemCount }, (_, index) => (
+					<div
+						// biome-ignore lint/suspicious/noArrayIndexKey: segments are positional and have no identity other than their index
+						key={index}
+						className="h-1.5 flex-1 rounded-full bg-[#a855f7]"
+					/>
+				))
+			)}
+			<MarkerSegment
+				marker={marker}
+				size={finishedItemCount > MAX_SEGMENTS ? "small" : "equal"}
+			/>
+		</div>
+	);
+}
 
-	// A dropped series has no further intention of finishing the rest, so the
-	// bar shows only what was actually finished, not the full item count.
-	if (marker === "dropped") {
-		return (
-			<div
-				role="progressbar"
-				aria-valuenow={finishedItemCount}
-				aria-valuemin={0}
-				aria-valuemax={itemCount}
-				className="flex gap-1"
-			>
-				{finishedItemCount > MAX_SEGMENTS ? (
-					<div className="h-1.5 flex-1 rounded-full bg-[#a855f7]" />
-				) : (
-					Array.from({ length: finishedItemCount }, (_, index) => (
-						<div
-							// biome-ignore lint/suspicious/noArrayIndexKey: segments are positional and have no identity other than their index
-							key={index}
-							className="h-1.5 flex-1 rounded-full bg-[#a855f7]"
-						/>
-					))
-				)}
-				<MarkerSegment
-					marker={marker}
-					size={finishedItemCount > MAX_SEGMENTS ? "small" : "equal"}
-				/>
-			</div>
-		);
-	}
+interface ItemProgressBarProps {
+	finishedItemCount: number;
+	itemCount: number;
+	marker: SeriesProgressMarker;
+}
 
+function ItemProgressBar({
+	finishedItemCount,
+	itemCount,
+	marker,
+}: ItemProgressBarProps) {
 	return (
 		<div
 			role="progressbar"
@@ -116,5 +128,33 @@ export function SeriesFinishedProgress({
 				/>
 			)}
 		</div>
+	);
+}
+
+export function SeriesFinishedProgress({
+	finishedItemCount,
+	itemCount,
+	marker = null,
+}: SeriesFinishedProgressProps) {
+	if (itemCount === 0) {
+		return null;
+	}
+
+	if (marker === "dropped") {
+		return (
+			<DroppedProgressBar
+				finishedItemCount={finishedItemCount}
+				itemCount={itemCount}
+				marker={marker}
+			/>
+		);
+	}
+
+	return (
+		<ItemProgressBar
+			finishedItemCount={finishedItemCount}
+			itemCount={itemCount}
+			marker={marker}
+		/>
 	);
 }
