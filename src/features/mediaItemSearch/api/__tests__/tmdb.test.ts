@@ -59,6 +59,76 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+const TV_SHOW_PART = {
+	id: 1399,
+	name: "Game of Thrones",
+	overview: "Nine noble families fight for control.",
+	poster_path: "/xyz.jpg",
+	first_air_date: "2011-04-17",
+};
+
+function moviesSearchResponse(movies: Array<typeof MOVIE_PART>) {
+	return jsonResponse({ results: movies });
+}
+
+function tvSearchResponse(shows: Array<typeof TV_SHOW_PART>) {
+	return jsonResponse({ results: shows });
+}
+
+/**
+ * Drives search("all") against the two fetches it makes in parallel — a
+ * movie search and a TV search — in call order.
+ */
+async function searchAllWith(
+	responses: unknown[],
+): Promise<{ results: ExternalSearchResult[] }> {
+	vi.stubEnv("TMDB_API_KEY", "test-key");
+
+	const fetchMock = vi.fn();
+	for (const response of responses) {
+		fetchMock.mockImplementationOnce(() =>
+			response instanceof Error ? Promise.reject(response) : response,
+		);
+	}
+	vi.stubGlobal("fetch", fetchMock);
+
+	vi.resetModules();
+	const tmdb = await import("#/features/mediaItemSearch/api/tmdb");
+	const results = await tmdb.search("query", "all");
+	return { results };
+}
+
+describe("tmdb.search", () => {
+	it("returns both movie and TV results when both calls succeed", async () => {
+		const { results } = await searchAllWith([
+			moviesSearchResponse([MOVIE_PART]),
+			tvSearchResponse([TV_SHOW_PART]),
+		]);
+
+		expect(results.map((r) => r.externalId)).toEqual(["120", "1399"]);
+	});
+
+	it("still returns movie results when the TV search call rejects", async () => {
+		const { results } = await searchAllWith([
+			moviesSearchResponse([MOVIE_PART]),
+			new Error("offline"),
+		]);
+
+		expect(results).toHaveLength(1);
+		expect(results[0]?.externalId).toBe("120");
+	});
+
+	it("still returns TV results when the movie search call rejects", async () => {
+		const { results } = await searchAllWith([
+			new Error("offline"),
+			tvSearchResponse([TV_SHOW_PART]),
+		]);
+
+		expect(results).toHaveLength(1);
+		expect(results[0]?.externalId).toBe("1399");
+	});
+});
+
 describe("tmdb.fetchCollectionMovies", () => {
 	it("maps each part of the collection to a result", async () => {
 		const { results } = await fetchCollectionMoviesWith([

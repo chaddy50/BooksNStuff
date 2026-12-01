@@ -30,61 +30,69 @@ function getApiKey(): string {
 }
 
 async function searchMovies(query: string): Promise<ExternalSearchResult[]> {
-	const params = new URLSearchParams({
-		query,
-		api_key: getApiKey(),
-		language: "en-US",
-		page: "1",
-	});
+	try {
+		const params = new URLSearchParams({
+			query,
+			api_key: getApiKey(),
+			language: "en-US",
+			page: "1",
+		});
 
-	const result = await fetch(
-		`https://api.themoviedb.org/3/search/movie?${params.toString()}`,
-	);
-	if (!result.ok) return [];
+		const result = await fetch(
+			`https://api.themoviedb.org/3/search/movie?${params.toString()}`,
+		);
+		if (!result.ok) return [];
 
-	const data: TmdbResponse<TmdbMovie> = await result.json();
+		const data: TmdbResponse<TmdbMovie> = await result.json();
 
-	return data.results.slice(0, 10).map((movie) => ({
-		externalId: String(movie.id),
-		externalSource: "tmdb",
-		type: MediaItemType.MOVIE,
-		title: movie.title,
-		description: movie.overview || undefined,
-		coverImageUrl: movie.poster_path
-			? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
-			: undefined,
-		releaseDate: movie.release_date || undefined,
-		metadata: {},
-	}));
+		return data.results.slice(0, 10).map((movie) => ({
+			externalId: String(movie.id),
+			externalSource: "tmdb",
+			type: MediaItemType.MOVIE,
+			title: movie.title,
+			description: movie.overview || undefined,
+			coverImageUrl: movie.poster_path
+				? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+				: undefined,
+			releaseDate: movie.release_date || undefined,
+			metadata: {},
+		}));
+	} catch {
+		return [];
+	}
 }
 
 async function searchTvShows(query: string): Promise<ExternalSearchResult[]> {
-	const params = new URLSearchParams({
-		query,
-		api_key: getApiKey(),
-		language: "en-US",
-		page: "1",
-	});
+	try {
+		const params = new URLSearchParams({
+			query,
+			api_key: getApiKey(),
+			language: "en-US",
+			page: "1",
+		});
 
-	const res = await fetch(
-		`https://api.themoviedb.org/3/search/tv?${params.toString()}`,
-	);
-	if (!res.ok) return [];
+		const res = await fetch(
+			`https://api.themoviedb.org/3/search/tv?${params.toString()}`,
+		);
+		if (!res.ok) return [];
 
-	const data: TmdbResponse<TmdbTvShow> = await res.json();
+		const data: TmdbResponse<TmdbTvShow> = await res.json();
 
-	return data.results.slice(0, 10).map((show) => ({
-		externalId: String(show.id),
-		externalSource: "tmdb",
-		type: MediaItemType.TV_SHOW,
-		title: show.name,
-		description: show.overview || undefined,
-		coverImageUrl: show.poster_path
-			? `https://image.tmdb.org/t/p/w500${show.poster_path}`
-			: undefined,
-		releaseDate: show.first_air_date || undefined,
-		metadata: {},
-	}));
+		return data.results.slice(0, 10).map((show) => ({
+			externalId: String(show.id),
+			externalSource: "tmdb",
+			type: MediaItemType.TV_SHOW,
+			title: show.name,
+			description: show.overview || undefined,
+			coverImageUrl: show.poster_path
+				? `https://image.tmdb.org/t/p/w500${show.poster_path}`
+				: undefined,
+			releaseDate: show.first_air_date || undefined,
+			metadata: {},
+		}));
+	} catch {
+		return [];
+	}
 }
 
 type TmdbMovieDetails = {
