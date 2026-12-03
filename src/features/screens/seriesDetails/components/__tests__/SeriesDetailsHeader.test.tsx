@@ -173,7 +173,7 @@ describe("SeriesDetailsHeader", () => {
 
 		const ratingStars = screen.getByTestId("rating-stars");
 		const captionLine = screen.getByText(
-			/seriesDetails\.nextItemCaption/,
+			/seriesDetails\.nextItemAvailable/,
 		).parentElement;
 
 		expect(ratingStars.parentElement).toBe(captionLine?.parentElement);

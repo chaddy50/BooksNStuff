@@ -84,13 +84,22 @@ export function getPageCount(
 	return (metadata as { pageCount?: number } | null)?.pageCount;
 }
 
-/** Plain-text status caption shown for a status with no unfinished instance, beneath the status heading — only Done has anything extra to say here. */
+/** Plain-text status caption shown for a status with no unfinished instance, beneath the status heading — Done and Waiting for Next Release are the only statuses with anything extra to say here. */
 export function getQueueCaptionLabels(
 	status: MediaItemStatus,
 	type: MediaItemType,
 	instances: Instance[],
+	expectedReleaseDate: string | null,
 	t: (key: string, options?: Record<string, unknown>) => string,
 ): string[] {
+	if (status === MediaItemStatus.WAITING_FOR_NEXT_RELEASE) {
+		if (!expectedReleaseDate) return [];
+		return [
+			t("mediaItemDetails.expectedRelease", {
+				date: formatDate(expectedReleaseDate),
+			}),
+		];
+	}
 	if (status !== MediaItemStatus.COMPLETED) return [];
 	const date = getMostRecentCompletedDate(instances);
 	if (!date) return [];

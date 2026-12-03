@@ -145,10 +145,10 @@ describe("MediaItemDetailsHeader", () => {
 		).toBeTruthy();
 	});
 
-	it("renders both the status and purchase status controls", () => {
+	it("never renders status/purchase status controls in the header — they live in the edit popup", () => {
 		renderMediaItemDetailsHeader();
 
-		expect(screen.getAllByRole("combobox")).toHaveLength(2);
+		expect(screen.queryAllByRole("combobox")).toHaveLength(0);
 	});
 
 	it("hides the status and purchase status controls when an instance is in progress", () => {
@@ -336,7 +336,7 @@ describe("MediaItemDetailsHeader", () => {
 		expect(screen.queryByTestId("rating-stars")).not.toBeInTheDocument();
 	});
 
-	it("puts the rating on its own row above status and purchase status", () => {
+	it("puts the rating on its own row above the status heading", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({
 				instances: [{ id: 1, rating: 4, startedAt: null, completedAt: null }],
@@ -344,13 +344,13 @@ describe("MediaItemDetailsHeader", () => {
 		});
 
 		const rating = screen.getByTestId("rating-stars");
-		const [statusCombobox] = screen.getAllByRole("combobox");
+		const statusHeading = screen.getByRole("heading", {
+			name: "status.in_progress",
+		});
 
-		expect(rating.parentElement).not.toBe(
-			statusCombobox.closest("button")?.parentElement,
-		);
+		expect(rating.parentElement).not.toBe(statusHeading.parentElement);
 		expect(
-			rating.compareDocumentPosition(statusCombobox) &
+			rating.compareDocumentPosition(statusHeading) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
 	});
@@ -379,7 +379,7 @@ describe("MediaItemDetailsHeader", () => {
 		expect(metaList.parentElement).not.toBe(heading);
 	});
 
-	it("shows only the start button and status/purchase controls when there are no instances at all", () => {
+	it("shows only the start button, with no status/purchase controls, when there are no instances at all", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({
 				status: "waiting_for_next_release",
@@ -391,7 +391,35 @@ describe("MediaItemDetailsHeader", () => {
 			screen.getByRole("button", { name: "mediaItemDetails.startReading" }),
 		).toBeInTheDocument();
 		expect(screen.queryByTestId("rating-stars")).not.toBeInTheDocument();
-		expect(screen.getAllByRole("combobox")).toHaveLength(2);
+		expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+	});
+
+	it("shows an expected-release caption once a release date is set, for a waiting item", () => {
+		renderMediaItemDetailsHeader({
+			mediaItemDetails: makeMediaItemDetails({
+				status: "waiting_for_next_release",
+				expectedReleaseDate: "2027-06-01",
+				instances: [],
+			}),
+		});
+
+		expect(
+			screen.getByText("mediaItemDetails.expectedRelease"),
+		).toBeInTheDocument();
+	});
+
+	it("shows no caption for a waiting item with no expected release date set", () => {
+		renderMediaItemDetailsHeader({
+			mediaItemDetails: makeMediaItemDetails({
+				status: "waiting_for_next_release",
+				expectedReleaseDate: null,
+				instances: [],
+			}),
+		});
+
+		expect(
+			screen.queryByText("mediaItemDetails.expectedRelease"),
+		).not.toBeInTheDocument();
 	});
 
 	it("hides the status and purchase status controls, and shows a Next Up secondary action, for a backlog item", () => {
@@ -562,7 +590,7 @@ describe("MediaItemDetailsHeader", () => {
 		expect(screen.queryAllByRole("combobox")).toHaveLength(0);
 	});
 
-	it("shows a Next Up secondary action for a waiting-for-next-release item, without hiding status/purchase controls", () => {
+	it("shows a Next Up secondary action for a waiting-for-next-release item, with no status/purchase controls", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({
 				status: "waiting_for_next_release",
@@ -576,7 +604,7 @@ describe("MediaItemDetailsHeader", () => {
 		expect(
 			screen.getByRole("button", { name: "status.next_up" }),
 		).toBeInTheDocument();
-		expect(screen.getAllByRole("combobox")).toHaveLength(2);
+		expect(screen.queryAllByRole("combobox")).toHaveLength(0);
 	});
 
 	it("shows the item's tags on their own line", () => {

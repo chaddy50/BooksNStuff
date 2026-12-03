@@ -92,7 +92,6 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 			mediaItemDetails={mediaItemDetails}
 			isUpdatingStatus={isUpdatingStatus}
 			onStatusChange={handleStatusChange}
-			onSeriesCompletionNeeded={onSeriesCompletionNeeded}
 		/>
 	);
 

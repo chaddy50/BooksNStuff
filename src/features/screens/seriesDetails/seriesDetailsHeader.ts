@@ -2,7 +2,7 @@ import type {
 	SeriesDetails,
 	SeriesItem,
 } from "#/features/screens/seriesDetails/seriesDetails";
-import { MediaItemStatus } from "#/lib/enums";
+import { MediaItemStatus, NextItemStatus } from "#/lib/enums";
 import { formatDate } from "#/lib/utils";
 
 export function getSharedCreator(
@@ -27,18 +27,6 @@ export function getSharedCreator(
 	return { id: firstItem.creatorId, name: firstItem.creatorName };
 }
 
-export function shouldShowNextItemCaption(
-	items: SeriesItem[],
-	isComplete: boolean,
-): boolean {
-	const hasUserCompletedAllItems = items.every(
-		(item) =>
-			item.status === MediaItemStatus.COMPLETED ||
-			item.status === MediaItemStatus.DROPPED,
-	);
-	return !hasUserCompletedAllItems || !isComplete;
-}
-
 function getSeriesCompletedAt(seriesDetails: SeriesDetails): string | null {
 	const { items, status } = seriesDetails;
 	const allItemsCompleted =
@@ -55,18 +43,57 @@ function getSeriesCompletedAt(seriesDetails: SeriesDetails): string | null {
 	return items[items.length - 1].completedAt ?? null;
 }
 
+/** The soonest expectedReleaseDate across the series' still-waiting items, or null. */
+function getSeriesExpectedReleaseDate(items: SeriesItem[]): string | null {
+	return (
+		items
+			.filter(
+				(item) =>
+					item.status === MediaItemStatus.WAITING_FOR_NEXT_RELEASE &&
+					item.expectedReleaseDate,
+			)
+			.map((item) => item.expectedReleaseDate as string)
+			.sort()[0] ?? null
+	);
+}
+
+function getNextItemCaption(
+	seriesDetails: SeriesDetails,
+	t: (key: string, options?: Record<string, unknown>) => string,
+): string | null {
+	const { nextItemStatus } = seriesDetails;
+
+	if (nextItemStatus === NextItemStatus.WAITING_FOR_RELEASE) {
+		const expectedReleaseDate = getSeriesExpectedReleaseDate(
+			seriesDetails.items,
+		);
+		return expectedReleaseDate
+			? t("seriesDetails.nextItemReleases", {
+					date: formatDate(expectedReleaseDate),
+				})
+			: t("seriesDetails.nextItemNotYetReleased");
+	}
+
+	if (nextItemStatus === NextItemStatus.PURCHASED) {
+		return t("seriesDetails.nextItemPurchased");
+	}
+
+	if (nextItemStatus === NextItemStatus.AVAILABLE) {
+		return t("seriesDetails.nextItemAvailable");
+	}
+
+	return null;
+}
+
 export function getSeriesCaptionLabels(
 	seriesDetails: SeriesDetails,
 	t: (key: string, options?: Record<string, unknown>) => string,
 ): string[] {
 	const labels: string[] = [];
 
-	if (seriesDetails.nextItemStatus) {
-		labels.push(
-			t("seriesDetails.nextItemCaption", {
-				status: t(`nextItemStatus.${seriesDetails.nextItemStatus}`),
-			}),
-		);
+	const nextItemCaption = getNextItemCaption(seriesDetails, t);
+	if (nextItemCaption) {
+		labels.push(nextItemCaption);
 	}
 
 	const seriesCompletedAt = getSeriesCompletedAt(seriesDetails);

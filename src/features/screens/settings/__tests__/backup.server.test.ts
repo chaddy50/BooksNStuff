@@ -322,10 +322,10 @@ describe("backupSchema no longer strips columns from v2 files", () => {
 		});
 	});
 
-	it("retains nextItemStatus on series", () => {
+	it("strips nextItemStatus from an old series row — it's derived, not stored, and was never widened back in", () => {
 		const parsed = backupSchema.parse(buildV2Backup());
 
-		expect(parsed.series[0].nextItemStatus).toBe(NextItemStatus.PURCHASED);
+		expect(parsed.series[0]).not.toHaveProperty("nextItemStatus");
 	});
 
 	it("retains seasonReviews and consumptionInfo on instances", () => {
@@ -347,8 +347,6 @@ describe("backupSchema optional and required fields", () => {
 			expectedReleaseDate: _expectedReleaseDate,
 			...itemWithoutNewColumns
 		} = backup.mediaItems[0];
-		const { nextItemStatus: _nextItemStatus, ...seriesWithoutNewColumns } =
-			backup.series[0];
 		const {
 			seasonReviews: _seasonReviews,
 			consumptionInfo: _consumptionInfo,
@@ -357,7 +355,6 @@ describe("backupSchema optional and required fields", () => {
 
 		const parsed = backupSchema.safeParse({
 			...backup,
-			series: [seriesWithoutNewColumns],
 			mediaItems: [itemWithoutNewColumns],
 			mediaItemInstances: [instanceWithoutNewColumns],
 		});

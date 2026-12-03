@@ -232,7 +232,6 @@ async function seedFullLibrary(userId: string) {
 		name: "Trilogy",
 		type: MediaItemType.MOVIE,
 		status: MediaItemStatus.IN_PROGRESS,
-		nextItemStatus: NextItemStatus.PURCHASED,
 		rating: "8.0",
 		description: "A series description",
 		isComplete: false,
@@ -411,17 +410,16 @@ describe("exportBackup", () => {
 		});
 	});
 
-	it("carries nextItemStatus on series", async () => {
+	it("no longer exports a nextItemStatus key on series — it's derived, not stored", async () => {
 		await insertSeries({
 			userId: USER_A,
 			name: "Trilogy",
 			type: MediaItemType.MOVIE,
-			nextItemStatus: NextItemStatus.PURCHASED,
 		});
 
 		const backup = await exportBackup(USER_A);
 
-		expect(backup.series[0].nextItemStatus).toBe(NextItemStatus.PURCHASED);
+		expect(backup.series[0]).not.toHaveProperty("nextItemStatus");
 	});
 
 	it("carries seasonReviews and consumptionInfo on instances", async () => {
@@ -592,15 +590,6 @@ describe("importBackup round trip", () => {
 		});
 	});
 
-	it("preserves series nextItemStatus", async () => {
-		await seedFullLibrary(USER_A);
-
-		await importBackup(await exportThroughJson(USER_A), USER_A);
-
-		const restored = await exportBackup(USER_A);
-		expect(restored.series[0].nextItemStatus).toBe(NextItemStatus.PURCHASED);
-	});
-
 	it("preserves instance seasonReviews and consumptionInfo", async () => {
 		await seedFullLibrary(USER_A);
 
@@ -675,13 +664,19 @@ describe("importBackup version 2 compatibility", () => {
 
 		const restored = await exportBackup(USER_A);
 		expect(restored.mediaItems[0].expectedReleaseDate).toBe("2027-03-01");
-		expect(restored.series[0].nextItemStatus).toBe(NextItemStatus.PURCHASED);
 		expect(restored.mediaItemInstances[0].seasonReviews).toEqual(
 			SEASON_REVIEWS,
 		);
 		expect(restored.mediaItemInstances[0].consumptionInfo).toEqual(
 			CONSUMPTION_INFO,
 		);
+	});
+
+	it("imports an older file that still carries a series nextItemStatus without error, silently dropping it", async () => {
+		await importBackup(backupSchema.parse(buildV2Backup()), USER_A);
+
+		const restored = await exportBackup(USER_A);
+		expect(restored.series[0]).not.toHaveProperty("nextItemStatus");
 	});
 
 	it("nulls creatorId and genreId, whose rows a v2 file never carried", async () => {
@@ -711,8 +706,6 @@ describe("importBackup version 2 compatibility", () => {
 			expectedReleaseDate: _expectedReleaseDate,
 			...itemWithoutNewColumns
 		} = backup.mediaItems[0];
-		const { nextItemStatus: _nextItemStatus, ...seriesWithoutNewColumns } =
-			backup.series[0];
 		const {
 			seasonReviews: _seasonReviews,
 			consumptionInfo: _consumptionInfo,
@@ -722,7 +715,6 @@ describe("importBackup version 2 compatibility", () => {
 		await importBackup(
 			backupSchema.parse({
 				...backup,
-				series: [seriesWithoutNewColumns],
 				mediaItems: [itemWithoutNewColumns],
 				mediaItemInstances: [instanceWithoutNewColumns],
 			}),
@@ -731,7 +723,6 @@ describe("importBackup version 2 compatibility", () => {
 
 		const restored = await exportBackup(USER_A);
 		expect(restored.mediaItems[0].expectedReleaseDate).toBeNull();
-		expect(restored.series[0].nextItemStatus).toBeNull();
 		expect(restored.mediaItemInstances[0].seasonReviews).toBeNull();
 		expect(restored.mediaItemInstances[0].consumptionInfo).toBeNull();
 	});

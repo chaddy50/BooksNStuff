@@ -22,7 +22,6 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("#/features/screens/seriesDetails/seriesDetails", () => ({
 	updateSeriesMetadata: vi.fn(),
 	updateSeriesStatus: vi.fn(),
-	updateNextItemStatus: vi.fn(),
 }));
 
 const toast = vi.fn();
@@ -48,16 +47,6 @@ const seriesDetails = {
 	nextItemStatus: null,
 	isComplete: false,
 	items: [{ status: MediaItemStatus.BACKLOG }],
-} as unknown as SeriesDetails;
-
-const COMPLETED_SERIES_DETAILS = {
-	id: 2,
-	name: "Finished Trilogy",
-	description: "",
-	status: MediaItemStatus.COMPLETED,
-	nextItemStatus: null,
-	isComplete: true,
-	items: [{ status: MediaItemStatus.COMPLETED }],
 } as unknown as SeriesDetails;
 
 function openDialog(
@@ -126,28 +115,11 @@ describe("EditSeriesDialog", () => {
 		expect(invalidate).toHaveBeenCalled();
 	});
 
-	it("saves a next-item status change immediately, sending null for the none option", async () => {
-		const { updateNextItemStatus } = await import(
-			"#/features/screens/seriesDetails/seriesDetails"
-		);
-		vi.mocked(updateNextItemStatus).mockResolvedValue();
-
+	it("never renders a separate Next Item control — nextItemStatus is derived, not manually editable", () => {
 		openDialog(seriesDetails);
-		fireEvent.click(screen.getAllByRole("combobox")[1]);
-		fireEvent.click(screen.getByText("nextItemStatus.available"));
-
-		await waitFor(() => {
-			expect(updateNextItemStatus).toHaveBeenCalledWith({
-				data: { seriesId: 9, nextItemStatus: "available" },
-			});
-		});
-		expect(invalidate).toHaveBeenCalled();
-	});
-
-	it("hides the next-item field once every item is completed/dropped and the series is marked complete", () => {
-		openDialog(COMPLETED_SERIES_DETAILS);
 
 		expect(screen.getAllByRole("combobox")).toHaveLength(1);
+		expect(screen.queryByText("nextItemStatus.label")).not.toBeInTheDocument();
 	});
 
 	it("shows a destructive toast when a status update fails", async () => {
@@ -164,25 +136,6 @@ describe("EditSeriesDialog", () => {
 			expect(toast).toHaveBeenCalledWith("seriesDetails.statusUpdateFailed", {
 				variant: "destructive",
 			}),
-		);
-		expect(screen.getByRole("dialog")).toBeInTheDocument();
-	});
-
-	it("shows a destructive toast when a next-item status update fails", async () => {
-		const { updateNextItemStatus } = await import(
-			"#/features/screens/seriesDetails/seriesDetails"
-		);
-		vi.mocked(updateNextItemStatus).mockRejectedValue(new Error("down"));
-
-		openDialog(seriesDetails);
-		fireEvent.click(screen.getAllByRole("combobox")[1]);
-		fireEvent.click(screen.getByText("nextItemStatus.available"));
-
-		await waitFor(() =>
-			expect(toast).toHaveBeenCalledWith(
-				"seriesDetails.nextItemStatusUpdateFailed",
-				{ variant: "destructive" },
-			),
 		);
 		expect(screen.getByRole("dialog")).toBeInTheDocument();
 	});

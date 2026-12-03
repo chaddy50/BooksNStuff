@@ -35,18 +35,12 @@ export const en = {
 		want_to_buy: "Want to Buy",
 		purchased: "Purchased",
 	},
-	nextItemStatus: {
-		label: "Next Item",
-		waiting_for_release: "Waiting for Release",
-		purchased: "Purchased",
-		available: "Available",
-	},
 	status: {
 		backlog: "Backlog",
 		next_up: "Next Up",
 		in_progress: "In Progress",
 		on_hold: "On Hold",
-		waiting_for_next_release: "Waiting",
+		waiting_for_next_release: "Waiting for Release",
 		done: "Done",
 		dropped: "Dropped",
 	},
@@ -121,6 +115,7 @@ export const en = {
 		lastWatched: "Last watched {{date}}",
 		lastListened: "Last listened {{date}}",
 		lastPlayed: "Last played {{date}}",
+		expectedRelease: "Expected to release {{date}}",
 		tabsLabel: "Media item sections",
 		expectedReleaseDate: "Expected Release",
 		expectedReleaseDateUpdateFailed:
@@ -225,7 +220,10 @@ export const en = {
 		complete: "Complete",
 		ongoing: "Ongoing",
 		details: "Details",
-		nextItemCaption: "Next item: {{status}}",
+		nextItemPurchased: "Next item purchased",
+		nextItemAvailable: "Next item available",
+		nextItemNotYetReleased: "Next item not yet released",
+		nextItemReleases: "Next item expected to release {{date}}",
 		completedOn: "Completed {{date}}",
 		edit: "Edit Series",
 		editDescription:
@@ -236,8 +234,6 @@ export const en = {
 			'Delete "{{name}}"? Items already in your library will stay, but will no longer be grouped as this series.',
 		deleteFailed: "Couldn't delete this series. Please try again.",
 		statusUpdateFailed: "Couldn't update the series status. Please try again.",
-		nextItemStatusUpdateFailed:
-			"Couldn't update the next item status. Please try again.",
 		missingItems: "Not in Your Library",
 		searchForItems: "Search for Items",
 		missingItemsLoading: "Loading…",
