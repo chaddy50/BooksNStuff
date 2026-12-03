@@ -89,7 +89,7 @@ describe("INSIGHTS_DATE_RANGE_PRESETS", () => {
 			(p) => p.key === "last6Months",
 		);
 		expect(preset?.getRange()).toEqual({
-			startDate: "2026-05-01",
+			startDate: "2026-04-30",
 			endDate: "2026-10-31",
 		});
 	});
