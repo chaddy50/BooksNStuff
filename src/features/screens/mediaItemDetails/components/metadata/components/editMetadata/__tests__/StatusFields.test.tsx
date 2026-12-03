@@ -15,8 +15,8 @@ vi.mock("@tanstack/react-router", () => ({
 
 vi.mock("#/features/screens/mediaItemDetails/mediaItemDetails", () => ({
 	updateMediaItemStatus: vi.fn().mockResolvedValue(null),
-	setPurchaseStatus: vi.fn().mockResolvedValue(undefined),
-	setMediaItemExpectedReleaseDate: vi.fn().mockResolvedValue(undefined),
+	setPurchaseStatus: vi.fn().mockResolvedValue(undefined), // skipcq: JS-W1042 (required by mockResolvedValue's arity)
+	setMediaItemExpectedReleaseDate: vi.fn().mockResolvedValue(undefined), // skipcq: JS-W1042 (required by mockResolvedValue's arity)
 }));
 
 vi.mock("#/components/hooks/useToast", () => ({
