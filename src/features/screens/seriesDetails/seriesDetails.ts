@@ -8,7 +8,6 @@ import {
 	mediaItemStatusEnum,
 	mediaItems,
 	mediaTypeEnum,
-	nextItemStatusEnum,
 	series,
 } from "#/database/schema";
 import { getLoggedInUser } from "#/features/screens/auth/session";
@@ -18,9 +17,9 @@ import {
 	updateSeriesMetadata as updateSeriesMetadataForUser,
 	updateSeriesStatus as updateSeriesStatusForUser,
 } from "#/features/screens/seriesDetails/seriesDetails.server";
-import { MediaItemStatus, NextItemStatus } from "#/lib/enums";
 import { attachRatingsAndProgress } from "#/lib/queries/ratingsAndProgressQuery.server";
 import { parseRatingColumn } from "#/lib/queries/ratingsQuery.server";
+import { deriveNextItemStatus } from "#/lib/queries/seriesStatus";
 
 export const getSeriesListByType = createServerFn({ method: "GET" })
 	.inputValidator(z.object({ type: z.enum(mediaTypeEnum.enumValues) }))
@@ -73,6 +72,7 @@ export const getSeriesDetails = createServerFn({ method: "GET" })
 				...row,
 				rating: parseRatingColumn(row.rating),
 				items: [],
+				nextItemStatus: deriveNextItemStatus([]),
 			};
 		}
 
@@ -82,6 +82,7 @@ export const getSeriesDetails = createServerFn({ method: "GET" })
 			...row,
 			rating: parseRatingColumn(row.rating),
 			items: itemsWithRatings,
+			nextItemStatus: deriveNextItemStatus(items),
 		};
 	});
 
@@ -121,28 +122,6 @@ export const confirmSeriesCompletion = createServerFn({ method: "POST" })
 	.handler(async ({ data: { seriesId } }) => {
 		const user = await getLoggedInUser();
 		return confirmSeriesCompletionForUser(seriesId, user.id);
-	});
-
-export const updateNextItemStatus = createServerFn({ method: "POST" })
-	.inputValidator(
-		z.object({
-			seriesId: z.number(),
-			nextItemStatus: z.enum(nextItemStatusEnum.enumValues).nullable(),
-		}),
-	)
-	.handler(async ({ data: { seriesId, nextItemStatus } }) => {
-		const user = await getLoggedInUser();
-
-		const updates: Partial<typeof series.$inferInsert> = { nextItemStatus };
-
-		if (nextItemStatus === NextItemStatus.WAITING_FOR_RELEASE) {
-			updates.status = MediaItemStatus.WAITING_FOR_NEXT_RELEASE;
-		}
-
-		await db
-			.update(series)
-			.set(updates)
-			.where(and(eq(series.id, seriesId), eq(series.userId, user.id)));
 	});
 
 export const updateSeriesMetadata = createServerFn({ method: "POST" })

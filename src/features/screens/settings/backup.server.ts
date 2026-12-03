@@ -122,7 +122,6 @@ const seriesBackupSchema = z.object({
 	rating: z.string().nullable(),
 	description: z.string().nullable(),
 	isComplete: z.boolean(),
-	nextItemStatus: z.string().nullable().optional(),
 	createdAt: z.string(),
 	updatedAt: z.string(),
 });
@@ -439,8 +438,6 @@ async function restoreSeries(
 				rating: seriesRow.rating,
 				description: seriesRow.description,
 				isComplete: seriesRow.isComplete,
-				nextItemStatus: (seriesRow.nextItemStatus ??
-					null) as typeof series.$inferInsert.nextItemStatus,
 				createdAt: new Date(seriesRow.createdAt),
 				updatedAt: new Date(seriesRow.updatedAt),
 			})

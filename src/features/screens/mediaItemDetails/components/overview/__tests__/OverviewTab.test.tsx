@@ -46,11 +46,11 @@ const mediaItemDetails = {
 afterEach(cleanup);
 
 describe("OverviewTab", () => {
-	it("renders expected release date, description, and metadata list, in that order", () => {
+	it("renders description, and metadata list, in that order", () => {
 		render(<OverviewTab mediaItemDetails={mediaItemDetails} />);
 
-		const order = ["expected-release-date", "description", "metadata-list"].map(
-			(testId) => screen.getByTestId(testId),
+		const order = ["description", "metadata-list"].map((testId) =>
+			screen.getByTestId(testId),
 		);
 
 		for (let i = 0; i < order.length - 1; i++) {
@@ -59,6 +59,14 @@ describe("OverviewTab", () => {
 					Node.DOCUMENT_POSITION_FOLLOWING,
 			).toBeTruthy();
 		}
+	});
+
+	it("no longer renders the expected-release-date input — it now lives next to the status control", () => {
+		render(<OverviewTab mediaItemDetails={mediaItemDetails} />);
+
+		expect(
+			screen.queryByTestId("expected-release-date"),
+		).not.toBeInTheDocument();
 	});
 
 	it("renders a 'Details' heading before the description and metadata content", () => {

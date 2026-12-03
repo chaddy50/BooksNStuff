@@ -217,25 +217,43 @@ describe("getQueueCaptionLabels", () => {
 				MediaItemStatus.BACKLOG,
 				MediaItemType.BOOK,
 				[],
+				null,
 				translate,
 			),
 		).toEqual([]);
 	});
 
-	it("returns no caption for next-up and waiting-for-next-release, since the status heading covers it", () => {
+	it("returns no caption for next-up, since the status heading covers it", () => {
 		expect(
 			getQueueCaptionLabels(
 				MediaItemStatus.NEXT_UP,
 				MediaItemType.BOOK,
 				[],
+				null,
 				translate,
 			),
 		).toEqual([]);
+	});
+
+	it("returns an expected-release caption for a waiting item with an expected release date", () => {
 		expect(
 			getQueueCaptionLabels(
 				MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
 				MediaItemType.BOOK,
 				[],
+				"2027-06-01",
+				translate,
+			),
+		).toEqual(['mediaItemDetails.expectedRelease:{"date":"Jun 01, 2027"}']);
+	});
+
+	it("returns no caption for a waiting item with no expected release date set", () => {
+		expect(
+			getQueueCaptionLabels(
+				MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+				MediaItemType.BOOK,
+				[],
+				null,
 				translate,
 			),
 		).toEqual([]);
@@ -252,6 +270,7 @@ describe("getQueueCaptionLabels", () => {
 				MediaItemStatus.COMPLETED,
 				MediaItemType.MOVIE,
 				instances,
+				null,
 				translate,
 			),
 		).toEqual(['mediaItemDetails.lastWatched:{"date":"Mar 01, 2026"}']);
@@ -263,6 +282,7 @@ describe("getQueueCaptionLabels", () => {
 				MediaItemStatus.COMPLETED,
 				MediaItemType.BOOK,
 				[],
+				null,
 				translate,
 			),
 		).toEqual([]);

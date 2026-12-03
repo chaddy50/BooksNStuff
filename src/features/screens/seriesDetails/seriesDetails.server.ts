@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "#/database/index";
 import { mediaItems, series } from "#/database/schema";
-import { MediaItemStatus, NextItemStatus } from "#/lib/enums";
+import { MediaItemStatus } from "#/lib/enums";
 import {
 	computeCompletedSeriesRating,
 	syncSeriesStatus,
@@ -82,18 +82,6 @@ export async function updateSeriesStatus(
 		updates.rating = await computeCompletedSeriesRating(
 			items.map((item) => item.id),
 		);
-	}
-
-	if (status === MediaItemStatus.WAITING_FOR_NEXT_RELEASE) {
-		updates.nextItemStatus = NextItemStatus.WAITING_FOR_RELEASE;
-	} else {
-		const [current] = await db
-			.select({ nextItemStatus: series.nextItemStatus })
-			.from(series)
-			.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
-		if (current?.nextItemStatus === NextItemStatus.WAITING_FOR_RELEASE) {
-			updates.nextItemStatus = null;
-		}
 	}
 
 	await db

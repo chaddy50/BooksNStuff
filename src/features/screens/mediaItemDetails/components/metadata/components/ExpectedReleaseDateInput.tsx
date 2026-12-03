@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useToast } from "#/components/hooks/useToast";
 import { Input } from "#/components/ui/input";
+import { FormField } from "#/features/screens/mediaItemDetails/components/metadata/components/editMetadata/FormField";
 import {
 	type MediaItemDetails,
 	setMediaItemExpectedReleaseDate,
@@ -40,16 +41,13 @@ export function ExpectedReleaseDateInput({
 	}
 
 	return (
-		<div className="flex gap-3 text-sm">
-			<span className="text-muted-foreground w-28 shrink-0">
-				{t("mediaItemDetails.expectedReleaseDate")}
-			</span>
+		<FormField label={t("mediaItemDetails.expectedReleaseDate")}>
 			<Input
 				type="date"
-				className="w-44 h-auto py-0 text-sm"
+				className="w-44"
 				value={mediaItemDetails.expectedReleaseDate ?? ""}
 				onChange={handleChange}
 			/>
-		</div>
+		</FormField>
 	);
 }

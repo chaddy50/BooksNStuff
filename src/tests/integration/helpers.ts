@@ -31,7 +31,6 @@ import type {
 	MediaItemStatus,
 	MediaItemType,
 	MovieConsumptionMethod,
-	NextItemStatus,
 	PurchaseStatus,
 	TvShowConsumptionMethod,
 } from "#/lib/enums";
@@ -192,7 +191,6 @@ type InsertSeriesOptions = {
 	name?: string;
 	type: MediaItemType;
 	status?: MediaItemStatus;
-	nextItemStatus?: NextItemStatus;
 	rating?: string;
 	description?: string;
 	isComplete?: boolean;
@@ -209,7 +207,6 @@ export async function insertSeries(
 			name: options.name ?? "Test Series",
 			type: options.type,
 			status: options.status ?? ("backlog" as MediaItemStatus),
-			nextItemStatus: options.nextItemStatus ?? null,
 			rating: options.rating ?? null,
 			description: options.description ?? null,
 			isComplete: options.isComplete ?? false,

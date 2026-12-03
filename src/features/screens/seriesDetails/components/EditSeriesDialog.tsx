@@ -28,12 +28,10 @@ import { Textarea } from "#/components/ui/textarea";
 import { FormField } from "#/features/screens/mediaItemDetails/components/metadata/components/editMetadata/FormField";
 import {
 	type SeriesDetails,
-	updateNextItemStatus,
 	updateSeriesMetadata,
 	updateSeriesStatus,
 } from "#/features/screens/seriesDetails/seriesDetails";
-import { shouldShowNextItemCaption } from "#/features/screens/seriesDetails/seriesDetailsHeader";
-import { MediaItemStatus, NextItemStatus } from "#/lib/enums";
+import { MediaItemStatus } from "#/lib/enums";
 
 interface EditSeriesDialogProps {
 	seriesDetails: SeriesDetails;
@@ -60,10 +58,6 @@ export function EditSeriesDialog({
 	const [isComplete, setIsComplete] = useState(seriesDetails.isComplete);
 
 	const isCompleteToggleId = useId();
-	const shouldShowNextItem = shouldShowNextItemCaption(
-		seriesDetails.items,
-		seriesDetails.isComplete,
-	);
 
 	async function handleStatusChange(status: string) {
 		try {
@@ -73,22 +67,6 @@ export function EditSeriesDialog({
 			router.invalidate();
 		} catch {
 			toast(t("seriesDetails.statusUpdateFailed"), { variant: "destructive" });
-		}
-	}
-
-	async function handleNextItemStatusChange(value: string) {
-		try {
-			await updateNextItemStatus({
-				data: {
-					seriesId: seriesDetails.id,
-					nextItemStatus: value === "none" ? null : (value as NextItemStatus),
-				},
-			});
-			router.invalidate();
-		} catch {
-			toast(t("seriesDetails.nextItemStatusUpdateFailed"), {
-				variant: "destructive",
-			});
 		}
 	}
 
@@ -170,27 +148,6 @@ export function EditSeriesDialog({
 							</SelectContent>
 						</Select>
 					</FormField>
-
-					{shouldShowNextItem && (
-						<FormField label={t("nextItemStatus.label")}>
-							<Select
-								value={seriesDetails.nextItemStatus ?? "none"}
-								onValueChange={handleNextItemStatusChange}
-							>
-								<SelectTrigger>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value="none">—</SelectItem>
-									{Object.values(NextItemStatus).map((status) => (
-										<SelectItem key={status} value={status}>
-											{t(`nextItemStatus.${status}`)}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</FormField>
-					)}
 
 					<div className="flex items-center gap-3">
 						<Switch

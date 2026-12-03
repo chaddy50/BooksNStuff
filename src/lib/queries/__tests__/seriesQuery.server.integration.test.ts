@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MediaItemStatus, MediaItemType, NextItemStatus } from "#/lib/enums";
+import {
+	MediaItemStatus,
+	MediaItemType,
+	NextItemStatus,
+	PurchaseStatus,
+} from "#/lib/enums";
 
 vi.mock("#/database/index", async () => {
 	const { testDb } = await import("#/tests/integration/db");
@@ -405,25 +410,174 @@ describe("sort by status", () => {
 			"The Beta",
 		]);
 	});
+});
 
-	it("leaves next item status ordering unchanged", async () => {
-		await insertSeries({
+// ---------------------------------------------------------------------------
+// nextItemStatus derivation (no longer a stored column)
+// ---------------------------------------------------------------------------
+
+describe("nextItemStatus derivation", () => {
+	it("reports WAITING_FOR_RELEASE whenever the series status is waiting, regardless of the next item's purchase state", async () => {
+		const seriesId = await makeSeries({
+			status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+		});
+		await insertMediaItem({
 			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+			purchaseStatus: PurchaseStatus.PURCHASED,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].nextItemStatus).toBe(
+			NextItemStatus.WAITING_FOR_RELEASE,
+		);
+	});
+
+	it("reports PURCHASED when the next item has been purchased", async () => {
+		const seriesId = await makeSeries();
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.BACKLOG,
+			purchaseStatus: PurchaseStatus.PURCHASED,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].nextItemStatus).toBe(NextItemStatus.PURCHASED);
+	});
+
+	it("reports AVAILABLE when the next item has not been purchased", async () => {
+		const seriesId = await makeSeries();
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.BACKLOG,
+			purchaseStatus: PurchaseStatus.NOT_PURCHASED,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].nextItemStatus).toBe(NextItemStatus.AVAILABLE);
+	});
+
+	it("reports null when no item is a candidate next item", async () => {
+		const seriesId = await makeSeries();
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.COMPLETED,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].nextItemStatus).toBeNull();
+	});
+});
+
+// ---------------------------------------------------------------------------
+// expectedReleaseDate (soonest across the series' WAITING_FOR_NEXT_RELEASE items)
+// ---------------------------------------------------------------------------
+
+describe("expectedReleaseDate", () => {
+	it("returns the waiting item's expected release date", async () => {
+		const seriesId = await makeSeries();
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+			expectedReleaseDate: "2027-06-01",
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].expectedReleaseDate).toBe("2027-06-01");
+	});
+
+	it("returns the soonest date when multiple items are waiting", async () => {
+		const seriesId = await makeSeries();
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+			expectedReleaseDate: "2027-09-01",
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+			expectedReleaseDate: "2027-06-01",
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].expectedReleaseDate).toBe("2027-06-01");
+	});
+
+	it("returns null when no waiting item carries an expected release date", async () => {
+		const seriesId = await makeSeries({
+			status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].expectedReleaseDate).toBeNull();
+	});
+
+	it("returns null for a series that is not waiting, even if one of its items carries a date", async () => {
+		const seriesId = await makeSeries();
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.ON_HOLD,
+			expectedReleaseDate: "2027-06-01",
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].expectedReleaseDate).toBeNull();
+	});
+});
+
+describe("sort by nextItemStatus", () => {
+	it("orders purchased ahead of available ahead of waiting for release", async () => {
+		const purchasedSeriesId = await makeSeries({ name: "Purchased" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId: purchasedSeriesId,
+			status: MediaItemStatus.BACKLOG,
+			purchaseStatus: PurchaseStatus.PURCHASED,
+		});
+
+		const availableSeriesId = await makeSeries({ name: "Available" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId: availableSeriesId,
+			status: MediaItemStatus.BACKLOG,
+			purchaseStatus: PurchaseStatus.NOT_PURCHASED,
+		});
+
+		await makeSeries({
 			name: "Waiting",
-			type: MediaItemType.BOOK,
-			nextItemStatus: NextItemStatus.WAITING_FOR_RELEASE,
-		});
-		await insertSeries({
-			userId: USER,
-			name: "Purchased",
-			type: MediaItemType.BOOK,
-			nextItemStatus: NextItemStatus.PURCHASED,
-		});
-		await insertSeries({
-			userId: USER,
-			name: "Available",
-			type: MediaItemType.BOOK,
-			nextItemStatus: NextItemStatus.AVAILABLE,
+			status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
 		});
 
 		const result = await runSeriesQuery(
@@ -435,6 +589,35 @@ describe("sort by status", () => {
 			"Purchased",
 			"Available",
 			"Waiting",
+		]);
+	});
+
+	it("sorts a series with no derivable next item after every other value", async () => {
+		const purchasedSeriesId = await makeSeries({ name: "Purchased" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId: purchasedSeriesId,
+			status: MediaItemStatus.BACKLOG,
+			purchaseStatus: PurchaseStatus.PURCHASED,
+		});
+
+		const noNextItemSeriesId = await makeSeries({ name: "No Next Item" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId: noNextItemSeriesId,
+			status: MediaItemStatus.COMPLETED,
+		});
+
+		const result = await runSeriesQuery(
+			{ sortBy: "nextItemStatus", sortDirection: "asc" },
+			USER,
+		);
+
+		expect(result.items.map((item) => item.name)).toEqual([
+			"Purchased",
+			"No Next Item",
 		]);
 	});
 });
@@ -595,7 +778,7 @@ describe("titleQuery filter", () => {
 // ---------------------------------------------------------------------------
 
 describe("syncSeriesStatus", () => {
-	it("clears a stale WAITING_FOR_RELEASE marker when the series moves to a different status", async () => {
+	it("derives WAITING_FOR_RELEASE once synced into that status, then the on-hold item's own next-item state once it leaves", async () => {
 		const seriesId = await makeSeries();
 		const droppedItemId = await insertMediaItem({
 			userId: USER,
@@ -611,11 +794,10 @@ describe("syncSeriesStatus", () => {
 		});
 
 		await syncSeriesStatus(seriesId, USER);
-		const [waiting] = await testDb
-			.select({ nextItemStatus: series.nextItemStatus })
-			.from(series)
-			.where(eq(series.id, seriesId));
-		expect(waiting?.nextItemStatus).toBe(NextItemStatus.WAITING_FOR_RELEASE);
+		const waitingResult = await runSeriesQuery({}, USER);
+		expect(waitingResult.items[0].nextItemStatus).toBe(
+			NextItemStatus.WAITING_FOR_RELEASE,
+		);
 
 		await testDb
 			.update(mediaItems)
@@ -624,34 +806,41 @@ describe("syncSeriesStatus", () => {
 		await syncSeriesStatus(seriesId, USER);
 
 		const [onHold] = await testDb
-			.select({ status: series.status, nextItemStatus: series.nextItemStatus })
+			.select({ status: series.status })
 			.from(series)
 			.where(eq(series.id, seriesId));
 		expect(onHold?.status).toBe(MediaItemStatus.ON_HOLD);
-		expect(onHold?.nextItemStatus).toBeNull();
+
+		const onHoldResult = await runSeriesQuery({}, USER);
+		expect(onHoldResult.items[0].nextItemStatus).toBeNull();
 	});
 
-	it("leaves a PURCHASED next-item marker untouched when the series status changes", async () => {
-		const seriesId = await insertSeries({
-			userId: USER,
-			name: "Test Series",
-			type: MediaItemType.BOOK,
-			nextItemStatus: NextItemStatus.PURCHASED,
-		});
+	it("keeps deriving PURCHASED for an already-purchased next item even as the series status changes around it", async () => {
+		const seriesId = await makeSeries({ name: "Test Series" });
 		await insertMediaItem({
 			userId: USER,
 			type: MediaItemType.BOOK,
 			seriesId,
 			status: MediaItemStatus.IN_PROGRESS,
 		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.BACKLOG,
+			purchaseStatus: PurchaseStatus.PURCHASED,
+		});
 
 		await syncSeriesStatus(seriesId, USER);
 
 		const [row] = await testDb
-			.select({ nextItemStatus: series.nextItemStatus })
+			.select({ status: series.status })
 			.from(series)
 			.where(eq(series.id, seriesId));
-		expect(row?.nextItemStatus).toBe(NextItemStatus.PURCHASED);
+		expect(row?.status).toBe(MediaItemStatus.IN_PROGRESS);
+
+		const result = await runSeriesQuery({}, USER);
+		expect(result.items[0].nextItemStatus).toBe(NextItemStatus.PURCHASED);
 	});
 
 	it("leaves the series at its current status instead of completing it when allowCompleting is false", async () => {

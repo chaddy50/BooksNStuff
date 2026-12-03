@@ -22,7 +22,6 @@ import {
 	MediaItemStatus,
 	MediaItemType,
 	type MovieConsumptionMethod,
-	NextItemStatus,
 	PurchaseStatus,
 	type TvShowConsumptionMethod,
 } from "#/lib/enums";
@@ -45,12 +44,6 @@ export const mediaItemStatusEnum = pgEnum("media_item_status", [
 	MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
 	MediaItemStatus.COMPLETED,
 	MediaItemStatus.DROPPED,
-]);
-
-export const nextItemStatusEnum = pgEnum("next_item_status", [
-	NextItemStatus.WAITING_FOR_RELEASE,
-	NextItemStatus.PURCHASED,
-	NextItemStatus.AVAILABLE,
 ]);
 
 export const purchaseStatusEnum = pgEnum("purchase_status", [
@@ -278,17 +271,6 @@ export const series = pgTable("series", {
 	rating: decimal("rating", { precision: 3, scale: 1 }),
 	description: text("description"),
 	isComplete: boolean("is_complete").notNull().default(false),
-	nextItemStatus: nextItemStatusEnum("next_item_status"),
-	nextItemStatusSortOrder: integer(
-		"next_item_status_sort_order",
-	).generatedAlwaysAs(
-		sql`CASE next_item_status
-			WHEN 'purchased' THEN 0
-			WHEN 'available' THEN 1
-			WHEN 'waiting_for_release' THEN 2
-			ELSE 99
-		END`,
-	),
 	sortName: text("sort_name").generatedAlwaysAs(
 		sql`CASE
 			WHEN LOWER(name) LIKE 'the %' THEN SUBSTRING(name FROM 5)

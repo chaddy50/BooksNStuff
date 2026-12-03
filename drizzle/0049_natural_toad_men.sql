@@ -1,0 +1,1 @@
+ALTER TABLE "series" DROP COLUMN "next_item_status_sort_order";

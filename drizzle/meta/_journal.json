@@ -344,6 +344,20 @@
       "when": 1793672331974,
       "tag": "0048_jazzy_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795994224555,
+      "tag": "0049_natural_toad_men",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795994242756,
+      "tag": "0050_slimy_thundra",
+      "breakpoints": true
     }
   ]
 }

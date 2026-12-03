@@ -6,7 +6,6 @@ import type {
 import {
 	getSeriesCaptionLabels,
 	getSharedCreator,
-	shouldShowNextItemCaption,
 } from "#/features/screens/seriesDetails/seriesDetailsHeader";
 import { MediaItemStatus, MediaItemType, PurchaseStatus } from "#/lib/enums";
 
@@ -68,29 +67,6 @@ describe("getSharedCreator", () => {
 	});
 });
 
-describe("shouldShowNextItemCaption", () => {
-	it("is true when not every item is completed/dropped", () => {
-		const items = [makeItem({ status: MediaItemStatus.IN_PROGRESS })];
-
-		expect(shouldShowNextItemCaption(items, true)).toBe(true);
-	});
-
-	it("is true when every item is completed/dropped but the series isn't marked complete", () => {
-		const items = [makeItem({ status: MediaItemStatus.COMPLETED })];
-
-		expect(shouldShowNextItemCaption(items, false)).toBe(true);
-	});
-
-	it("is false when every item is completed/dropped and the series is complete", () => {
-		const items = [
-			makeItem({ status: MediaItemStatus.COMPLETED }),
-			makeItem({ id: 2, status: MediaItemStatus.DROPPED }),
-		];
-
-		expect(shouldShowNextItemCaption(items, true)).toBe(false);
-	});
-});
-
 describe("getSeriesCaptionLabels", () => {
 	function buildSeriesDetails(
 		overrides: Partial<SeriesDetails> = {},
@@ -109,11 +85,87 @@ describe("getSeriesCaptionLabels", () => {
 		} as SeriesDetails;
 	}
 
-	it("includes the next-item caption with the translated status when a next item status is set", () => {
+	it("includes the next-item caption for the available status", () => {
 		const seriesDetails = buildSeriesDetails({ nextItemStatus: "available" });
 
 		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([
-			'seriesDetails.nextItemCaption:{"status":"nextItemStatus.available"}',
+			"seriesDetails.nextItemAvailable",
+		]);
+	});
+
+	it("uses the expected-release phrasing instead of the plain waiting caption, when a waiting item carries a date", () => {
+		const seriesDetails = buildSeriesDetails({
+			nextItemStatus: "waiting_for_release",
+			items: [
+				makeItem({
+					status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+					expectedReleaseDate: "2027-06-01",
+				}),
+			],
+		});
+
+		const expectedCaption = translate("seriesDetails.nextItemReleases", {
+			date: "Jun 01, 2027",
+		});
+		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([
+			expectedCaption,
+		]);
+	});
+
+	it("uses the soonest expected release date when several waiting items carry one", () => {
+		const seriesDetails = buildSeriesDetails({
+			nextItemStatus: "waiting_for_release",
+			items: [
+				makeItem({
+					id: 1,
+					status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+					expectedReleaseDate: "2027-09-01",
+				}),
+				makeItem({
+					id: 2,
+					status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+					expectedReleaseDate: "2027-06-01",
+				}),
+			],
+		});
+
+		const expectedCaption = translate("seriesDetails.nextItemReleases", {
+			date: "Jun 01, 2027",
+		});
+		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([
+			expectedCaption,
+		]);
+	});
+
+	it("falls back to the plain waiting caption when waiting for release but no waiting item carries a date", () => {
+		const seriesDetails = buildSeriesDetails({
+			nextItemStatus: "waiting_for_release",
+			items: [
+				makeItem({
+					status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+					expectedReleaseDate: null,
+				}),
+			],
+		});
+
+		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([
+			"seriesDetails.nextItemNotYetReleased",
+		]);
+	});
+
+	it("never appends a date for the purchased/available next-item statuses, even if an item happens to carry one", () => {
+		const seriesDetails = buildSeriesDetails({
+			nextItemStatus: "purchased",
+			items: [
+				makeItem({
+					status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
+					expectedReleaseDate: "2027-06-01",
+				}),
+			],
+		});
+
+		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([
+			"seriesDetails.nextItemPurchased",
 		]);
 	});
 
@@ -169,7 +221,7 @@ describe("getSeriesCaptionLabels", () => {
 		});
 
 		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([
-			'seriesDetails.nextItemCaption:{"status":"nextItemStatus.available"}',
+			"seriesDetails.nextItemAvailable",
 			'seriesDetails.completedOn:{"date":"Jan 15, 2026"}',
 		]);
 	});

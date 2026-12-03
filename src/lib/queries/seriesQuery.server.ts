@@ -21,6 +21,7 @@ import {
 	MediaItemStatus,
 	type MediaItemType,
 	NextItemStatus,
+	PurchaseStatus,
 } from "#/lib/enums";
 import {
 	fetchLatestRatingsByMediaItemId,
@@ -28,7 +29,6 @@ import {
 } from "#/lib/queries/ratingsQuery.server";
 import { inferSeriesStatus } from "#/lib/queries/seriesStatus";
 import { MAX_QUERY_LIMIT } from "#/lib/queries/types";
-import { findFirstMatchAfterIndex, findLastIndexWhere } from "#/lib/utils";
 
 // ---------------------------------------------------------------------------
 // runSeriesQuery
@@ -45,6 +45,7 @@ export type SeriesQueryItem = {
 	itemCount: number;
 	finishedItemCount: number;
 	coverImageUrls: (string | null)[];
+	expectedReleaseDate: string | null;
 };
 
 const PAGE_SIZE = 48;
@@ -137,6 +138,80 @@ export async function runSeriesQuery(
 		WHERE ranked.rn <= 4
 	)`;
 
+	const expectedReleaseDateSql = sql<string | null>`(
+		SELECT MIN(${mediaItems.expectedReleaseDate})
+		FROM ${mediaItems}
+		WHERE ${mediaItems.seriesId} = ${sql.raw('"series"."id"')}
+			AND ${mediaItems.userId} = ${userId}
+			AND ${mediaItems.status} = ${MediaItemStatus.WAITING_FOR_NEXT_RELEASE}
+	)`;
+
+	// Derives what used to be the stored `nextItemStatus` column at read time,
+	// mirroring deriveNextItemStatus/findNextSeriesItem: the first backlog item
+	// after the last engaged one (or the first item if nothing is engaged yet)
+	// wins and reports its purchase state; only when no such item exists do we
+	// fall back to "waiting for release", and only when every active (non-done)
+	// item shares that status — mirroring inferSeriesStatus's own rule. This
+	// deliberately does not consult series.status — that column can be stale
+	// (syncSeriesStatus leaves it untouched once every item regresses to
+	// BACKLOG), so it can't stand in for "is the next item actually still
+	// waiting for release".
+	const nextItemStatusSql = sql<NextItemStatus | null>`(
+		WITH ranked AS (
+			SELECT
+				${mediaItems.status} AS status,
+				${mediaItems.purchaseStatus} AS purchase_status,
+				ROW_NUMBER() OVER (
+					ORDER BY (NULLIF(${mediaItems.metadata}->>'seriesBookNumber', ''))::float ASC NULLS LAST,
+						${mediaItems.releaseDate} ASC,
+						${mediaItems.sortTitle} ASC,
+						${mediaItems.id} ASC
+				) AS rn
+			FROM ${mediaItems}
+			WHERE ${mediaItems.seriesId} = ${sql.raw('"series"."id"')}
+				AND ${mediaItems.userId} = ${userId}
+		),
+		last_engaged AS (
+			SELECT MAX(rn) AS rn FROM ranked WHERE status <> ${MediaItemStatus.BACKLOG}
+		),
+		next_backlog AS (
+			SELECT purchase_status
+			FROM ranked, last_engaged
+			WHERE (last_engaged.rn IS NULL AND ranked.rn = 1)
+				OR (ranked.status = ${MediaItemStatus.BACKLOG} AND ranked.rn > last_engaged.rn)
+			ORDER BY ranked.rn ASC
+			LIMIT 1
+		)
+		SELECT CASE
+			WHEN EXISTS (SELECT 1 FROM next_backlog) THEN (
+				SELECT CASE
+					WHEN purchase_status = ${PurchaseStatus.PURCHASED}
+						THEN ${NextItemStatus.PURCHASED}
+					ELSE ${NextItemStatus.AVAILABLE}
+				END
+				FROM next_backlog
+			)
+			WHEN EXISTS (
+				SELECT 1 FROM ranked
+				WHERE status NOT IN (${MediaItemStatus.COMPLETED}, ${MediaItemStatus.DROPPED})
+			) AND NOT EXISTS (
+				SELECT 1 FROM ranked
+				WHERE status NOT IN (${MediaItemStatus.COMPLETED}, ${MediaItemStatus.DROPPED})
+					AND status <> ${MediaItemStatus.WAITING_FOR_NEXT_RELEASE}
+			) THEN ${NextItemStatus.WAITING_FOR_RELEASE}
+			ELSE NULL
+		END
+	)`;
+
+	const nextItemStatusRankSql = sql`(
+		CASE ${nextItemStatusSql}
+			WHEN ${NextItemStatus.PURCHASED} THEN 0
+			WHEN ${NextItemStatus.AVAILABLE} THEN 1
+			WHEN ${NextItemStatus.WAITING_FOR_RELEASE} THEN 2
+			ELSE 99
+		END
+	)`;
+
 	const dbOrderClauses =
 		sortBy === "updatedAt"
 			? [dir(series.updatedAt)]
@@ -144,7 +219,7 @@ export async function runSeriesQuery(
 				? [dir(series.statusSortOrder), asc(series.sortName)]
 				: sortBy === "nextItemStatus"
 					? [
-							sql`${series.nextItemStatusSortOrder} ${sql.raw(sortDirection === "asc" ? "ASC" : "DESC")} NULLS LAST`,
+							sql`${nextItemStatusRankSql} ${sql.raw(sortDirection === "asc" ? "ASC" : "DESC")} NULLS LAST`,
 							asc(series.sortName),
 						]
 					: sortBy === "rating"
@@ -167,10 +242,11 @@ export async function runSeriesQuery(
 			status: series.status,
 			rating: series.rating,
 			isComplete: series.isComplete,
-			nextItemStatus: series.nextItemStatus,
+			nextItemStatus: nextItemStatusSql,
 			itemCount: itemCountSql,
 			finishedItemCount: finishedItemCountSql,
 			coverImageUrls: coverImageUrlsSql,
+			expectedReleaseDate: expectedReleaseDateSql,
 		})
 		.from(series)
 		.where(and(...conditions))
@@ -187,70 +263,6 @@ export async function runSeriesQuery(
 	}));
 
 	return { items, hasMore };
-}
-
-// ---------------------------------------------------------------------------
-// findNextSeriesItem / getNextItemInSeries
-// ---------------------------------------------------------------------------
-
-/**
- * Pure function: given an already-sorted list of series items, return the next
- * item the user should pick up. "Next" means the first BACKLOG item after the
- * last item the user has engaged with (any status other than BACKLOG).
- *
- * If no item has been engaged with yet (all are BACKLOG), returns the first
- * item in the list — the logical starting point for a new series.
- *
- * Returns null when the list is empty or no BACKLOG items remain after the
- * last engaged item.
- */
-export function findNextSeriesItem(
-	items: Array<{ id: number; status: MediaItemStatus; purchaseStatus: string }>,
-): { id: number; purchaseStatus: string } | null {
-	if (items.length === 0) {
-		return null;
-	}
-
-	const lastEngagedIndex = findLastIndexWhere(
-		items,
-		(item) => item.status !== MediaItemStatus.BACKLOG,
-	);
-
-	if (lastEngagedIndex === -1) {
-		// No item has been engaged with — return the first item as the starting point.
-		return items[0] ?? null;
-	}
-
-	const nextItem = findFirstMatchAfterIndex(
-		items,
-		lastEngagedIndex,
-		(item) => item.status === MediaItemStatus.BACKLOG,
-	);
-
-	return nextItem ?? null;
-}
-
-export async function getNextItemInSeries(
-	seriesId: number,
-	userId: string,
-): Promise<{ id: number; purchaseStatus: string } | null> {
-	const items = await db
-		.select({
-			id: mediaItems.id,
-			status: mediaItems.status,
-			purchaseStatus: mediaItems.purchaseStatus,
-		})
-		.from(mediaItems)
-		.where(
-			and(eq(mediaItems.seriesId, seriesId), eq(mediaItems.userId, userId)),
-		)
-		.orderBy(
-			sql`(NULLIF(${mediaItems.metadata}->>'seriesBookNumber', ''))::float ASC NULLS LAST`,
-			asc(mediaItems.releaseDate),
-			asc(mediaItems.sortTitle),
-		);
-
-	return findNextSeriesItem(items);
 }
 
 // ---------------------------------------------------------------------------
@@ -272,29 +284,6 @@ export async function computeCompletedSeriesRating(
 
 	const average = ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
 	return average.toFixed(1);
-}
-
-/** What the series' nextItemStatus should become now that its status is newStatus. */
-async function resolveNextItemStatus(
-	seriesId: number,
-	userId: string,
-	newStatus: MediaItemStatus,
-): Promise<NextItemStatus | null> {
-	if (newStatus === MediaItemStatus.COMPLETED) return null;
-	if (newStatus === MediaItemStatus.WAITING_FOR_NEXT_RELEASE) {
-		return NextItemStatus.WAITING_FOR_RELEASE;
-	}
-
-	// Leaving WAITING_FOR_NEXT_RELEASE for any other status clears a stale
-	// "waiting for release" marker, but leaves PURCHASED/AVAILABLE markers
-	// alone since those are set independently via updateNextItemStatus.
-	const [current] = await db
-		.select({ nextItemStatus: series.nextItemStatus })
-		.from(series)
-		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
-	return current?.nextItemStatus === NextItemStatus.WAITING_FOR_RELEASE
-		? null
-		: (current?.nextItemStatus ?? null);
 }
 
 type SeriesStatusRow = { status: MediaItemStatus; isComplete: boolean };
@@ -380,7 +369,6 @@ export async function syncSeriesStatus(
 	const seriesUpdates: Partial<typeof series.$inferInsert> = {
 		status: newStatus,
 		rating: newRating,
-		nextItemStatus: await resolveNextItemStatus(seriesId, userId, newStatus),
 	};
 
 	await db

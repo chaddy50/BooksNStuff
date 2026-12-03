@@ -7,7 +7,6 @@ import {
 	mediaItemStatusEnum,
 	mediaItems,
 	mediaTypeEnum,
-	series,
 } from "#/database/schema";
 import { getLoggedInUser } from "#/features/screens/auth/session";
 import {
@@ -21,9 +20,8 @@ import {
 	updateMediaItemSeries as updateMediaItemSeriesForUser,
 	updateMediaItemStatusForUser,
 } from "#/features/screens/mediaItemDetails/mediaItemDetails.server";
-import { MediaItemStatus, NextItemStatus, PurchaseStatus } from "#/lib/enums";
+import { MediaItemStatus, PurchaseStatus } from "#/lib/enums";
 import { transitionReleasedItems } from "#/lib/queries/itemQuery.server";
-import { getNextItemInSeries } from "#/lib/queries/seriesQuery.server";
 
 type InstanceDateRow = { startedAt: string | null; completedAt: string | null };
 
@@ -232,34 +230,12 @@ export const setPurchaseStatus = createServerFn({ method: "POST" })
 	.handler(async ({ data: { mediaItemId, purchaseStatus } }) => {
 		const user = await getLoggedInUser();
 
-		const [item] = await db
-			.select({ seriesId: mediaItems.seriesId })
-			.from(mediaItems)
-			.where(
-				and(eq(mediaItems.id, mediaItemId), eq(mediaItems.userId, user.id)),
-			);
-
 		await db
 			.update(mediaItems)
 			.set({ purchaseStatus })
 			.where(
 				and(eq(mediaItems.id, mediaItemId), eq(mediaItems.userId, user.id)),
 			);
-
-		if (item?.seriesId) {
-			const nextItem = await getNextItemInSeries(item.seriesId, user.id);
-			if (nextItem?.id === mediaItemId) {
-				await db
-					.update(series)
-					.set({
-						nextItemStatus:
-							purchaseStatus === PurchaseStatus.PURCHASED
-								? NextItemStatus.PURCHASED
-								: NextItemStatus.AVAILABLE,
-					})
-					.where(and(eq(series.id, item.seriesId), eq(series.userId, user.id)));
-			}
-		}
 	});
 
 export const removeFromLibrary = createServerFn({ method: "POST" })
