@@ -20,14 +20,14 @@ export type UpdateSeriesMetadataInput = {
 	seriesId: number;
 	name: string;
 	description?: string;
-	isComplete: boolean;
+	isOngoing: boolean;
 };
 
 export async function updateSeriesMetadata(
 	data: UpdateSeriesMetadataInput,
 	userId: string,
 ): Promise<void> {
-	const { seriesId, name, description, isComplete } = data;
+	const { seriesId, name, description, isOngoing } = data;
 
 	const [currentSeries] = await db
 		.select({ name: series.name })
@@ -36,7 +36,7 @@ export async function updateSeriesMetadata(
 
 	await db
 		.update(series)
-		.set({ name, description: description || null, isComplete })
+		.set({ name, description: description || null, isOngoing })
 		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
 
 	if (!currentSeries || currentSeries.name === name) return;
@@ -96,7 +96,7 @@ export async function confirmSeriesCompletion(
 ): Promise<void> {
 	await db
 		.update(series)
-		.set({ isComplete: true })
+		.set({ isOngoing: false })
 		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
 	await syncSeriesStatus(seriesId, userId);
 }

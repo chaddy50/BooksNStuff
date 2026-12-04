@@ -79,12 +79,12 @@ describe("countActiveFilters", () => {
 		expect(countActiveFilters({ creatorQuery: "tolkien" })).toBe(1);
 	});
 
-	it("counts isSeriesComplete when set to true", () => {
-		expect(countActiveFilters({ isSeriesComplete: true })).toBe(1);
+	it("counts isSeriesOngoing when set to true", () => {
+		expect(countActiveFilters({ isSeriesOngoing: true })).toBe(1);
 	});
 
-	it("counts isSeriesComplete when set to false", () => {
-		expect(countActiveFilters({ isSeriesComplete: false })).toBe(1);
+	it("counts isSeriesOngoing when set to false", () => {
+		expect(countActiveFilters({ isSeriesOngoing: false })).toBe(1);
 	});
 
 	it("does not count sortBy", () => {

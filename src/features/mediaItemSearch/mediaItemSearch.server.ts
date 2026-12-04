@@ -286,7 +286,6 @@ export async function handleAddPodcastArc(
 				userId,
 				name: data.podcastTitle,
 				type: MediaItemType.PODCAST,
-				isComplete: false,
 			})
 			.returning({ id: series.id });
 		if (!newSeries) throw new Error("Failed to create podcast series");
@@ -468,7 +467,6 @@ async function findOrCreateSeriesForItem(
 			name: seriesName,
 			type,
 			description: seriesInfo?.description ?? null,
-			isComplete: seriesInfo?.isComplete ?? false,
 		})
 		.returning({ id: series.id });
 	if (!newSeries) throw new Error("Failed to create series");

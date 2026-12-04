@@ -1113,6 +1113,7 @@ describe("saveInstanceForUser series completion confirmation", () => {
 			userId: USER_A,
 			name: "Ongoing Trilogy",
 			type: MediaItemType.BOOK,
+			isOngoing: true,
 		});
 		await insertMediaItem({
 			userId: USER_A,
@@ -1308,6 +1309,7 @@ describe("updateMediaItemStatusForUser", () => {
 			userId: USER_A,
 			name: "Ongoing Trilogy",
 			type: MediaItemType.BOOK,
+			isOngoing: true,
 		});
 		await insertMediaItem({
 			userId: USER_A,
@@ -1341,7 +1343,7 @@ describe("updateMediaItemStatusForUser", () => {
 			userId: USER_A,
 			name: "Finished Trilogy",
 			type: MediaItemType.BOOK,
-			isComplete: true,
+			isOngoing: false,
 		});
 		const itemId = await insertMediaItem({
 			userId: USER_A,
@@ -1396,6 +1398,7 @@ describe("deleteInstanceForUser", () => {
 			userId: USER_A,
 			name: "Ongoing Trilogy",
 			type: MediaItemType.BOOK,
+			isOngoing: true,
 		});
 		await insertMediaItem({
 			userId: USER_A,

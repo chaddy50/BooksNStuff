@@ -70,7 +70,7 @@ function buildSeriesDetails(
 		status: MediaItemStatus.BACKLOG,
 		rating: 3.6,
 		description: null,
-		isComplete: false,
+		isOngoing: false,
 		nextItemStatus: null,
 		items: [makeItem()],
 		...overrides,
@@ -96,14 +96,14 @@ function renderHeader(
 afterEach(cleanup);
 
 describe("SeriesDetailsHeader", () => {
-	it("renders the series name, type badge, and completion badge", () => {
-		renderHeader({ isComplete: true });
+	it("renders the series name, type badge, and ongoing badge", () => {
+		renderHeader({ isOngoing: true });
 
 		expect(
 			screen.getByRole("heading", { name: "The Dark Tower" }),
 		).toBeInTheDocument();
 		expect(screen.getByTestId("type-badge")).toBeInTheDocument();
-		expect(screen.getByText("seriesDetails.complete")).toBeInTheDocument();
+		expect(screen.getByText("seriesDetails.ongoing")).toBeInTheDocument();
 	});
 
 	it("renders no cover art", () => {
@@ -166,7 +166,7 @@ describe("SeriesDetailsHeader", () => {
 	it("renders rating stars as a direct sibling of the caption line, not the identity column", () => {
 		renderHeader({
 			status: MediaItemStatus.COMPLETED,
-			isComplete: false,
+			isOngoing: false,
 			nextItemStatus: "available",
 			rating: 3.6,
 		});

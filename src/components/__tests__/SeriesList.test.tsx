@@ -28,7 +28,7 @@ interface SeriesListItem {
 	name: string;
 	type: MediaItemType;
 	status: MediaItemStatus;
-	isComplete: boolean;
+	isOngoing: boolean;
 	itemCount: number;
 	finishedItemCount: number;
 	coverItems: { coverImageUrl: string | null; title: string }[];
@@ -40,7 +40,7 @@ function makeItem(overrides: Partial<SeriesListItem> = {}): SeriesListItem {
 		name: "The Chronicles of Narnia",
 		type: MediaItemType.BOOK,
 		status: MediaItemStatus.BACKLOG,
-		isComplete: false,
+		isOngoing: false,
 		itemCount: 7,
 		finishedItemCount: 4,
 		coverItems: [],

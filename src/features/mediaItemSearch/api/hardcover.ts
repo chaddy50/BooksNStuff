@@ -46,7 +46,7 @@ type SearchHit = {
 	release_year?: number;
 };
 
-// Step 3: fetch series description and completion status by name.
+// Step 3: fetch series description by name.
 // Ordered by books_count for the same duplicate-row reason as SERIES_BOOKS_QUERY
 // below — the stub duplicates carry no description.
 const SERIES_INFO_QUERY = `
@@ -57,7 +57,6 @@ const SERIES_INFO_QUERY = `
       limit: 1
     ) {
       description
-      is_completed
     }
   }
 `;
@@ -122,7 +121,6 @@ function buildSeriesBooksQuery(hasKnownAuthors: boolean): string {
 
 type SeriesInfoResult = {
 	description: string | null;
-	is_completed: boolean | null;
 };
 
 type SeriesBookDocument = {
@@ -194,7 +192,7 @@ function parseHits(results: unknown): SearchHit[] {
 
 export async function fetchSeriesInfo(
 	name: string,
-): Promise<{ description: string | null; isComplete: boolean } | null> {
+): Promise<{ description: string | null } | null> {
 	const data = await gql<{ series: SeriesInfoResult[] }>(SERIES_INFO_QUERY, {
 		name,
 	});
@@ -207,7 +205,6 @@ export async function fetchSeriesInfo(
 	}
 	return {
 		description: row.description ?? null,
-		isComplete: row.is_completed ?? false,
 	};
 }
 

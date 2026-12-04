@@ -35,7 +35,7 @@ const SERIES_DETAILS = {
 	description: "A sprawling space opera.",
 	status: MediaItemStatus.BACKLOG,
 	nextItemStatus: null,
-	isComplete: false,
+	isOngoing: false,
 	items: [{ status: MediaItemStatus.BACKLOG }],
 } as unknown as SeriesDetails;
 
@@ -45,7 +45,7 @@ const seriesDetails = {
 	description: "",
 	status: MediaItemStatus.BACKLOG,
 	nextItemStatus: null,
-	isComplete: false,
+	isOngoing: false,
 	items: [{ status: MediaItemStatus.BACKLOG }],
 } as unknown as SeriesDetails;
 
@@ -155,5 +155,40 @@ describe("EditSeriesDialog", () => {
 		expect(
 			screen.getByText("seriesDetails.delete").closest("button"),
 		).toBeDisabled();
+	});
+
+	it("shows the Ongoing switch checked when the series is marked Ongoing", () => {
+		openDialog({ ...seriesDetails, isOngoing: true });
+
+		expect(screen.getByRole("switch")).toBeChecked();
+		expect(screen.getByText("seriesDetails.ongoing")).toBeInTheDocument();
+	});
+
+	it("shows the Ongoing switch unchecked when the series is not marked Ongoing", () => {
+		openDialog({ ...seriesDetails, isOngoing: false });
+
+		expect(screen.getByRole("switch")).not.toBeChecked();
+	});
+
+	it("saves the toggled Ongoing value", async () => {
+		const { updateSeriesMetadata } = await import(
+			"#/features/screens/seriesDetails/seriesDetails"
+		);
+		vi.mocked(updateSeriesMetadata).mockResolvedValue();
+
+		openDialog({ ...seriesDetails, isOngoing: false });
+		fireEvent.click(screen.getByRole("switch"));
+		fireEvent.click(screen.getByText("common.save"));
+
+		await waitFor(() => {
+			expect(updateSeriesMetadata).toHaveBeenCalledWith({
+				data: {
+					seriesId: 9,
+					name: "The Expanse",
+					description: undefined,
+					isOngoing: true,
+				},
+			});
+		});
 	});
 });

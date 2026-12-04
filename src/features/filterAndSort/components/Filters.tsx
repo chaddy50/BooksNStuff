@@ -8,7 +8,7 @@ import type { ViewSubject } from "#/database/schema";
 import { MediaItemStatus, MediaItemType, PurchaseStatus } from "#/lib/enums";
 import { BLANK_FILTER_VALUE } from "#/lib/genres/constants";
 
-export type SeriesCompleteFilter = "all" | "complete" | "incomplete";
+export type SeriesOngoingFilter = "all" | "complete" | "ongoing";
 export type CompletionDateMode = "none" | "this-year" | "range";
 
 const ITEM_STATUSES = [
@@ -49,8 +49,8 @@ export interface FiltersProps {
 	onDateStartChange: (date: string) => void;
 	dateEnd: string;
 	onDateEndChange: (date: string) => void;
-	seriesCompleteFilter: SeriesCompleteFilter;
-	onSeriesCompleteFilterChange: (filter: SeriesCompleteFilter) => void;
+	seriesOngoingFilter: SeriesOngoingFilter;
+	onSeriesOngoingFilterChange: (filter: SeriesOngoingFilter) => void;
 	availableTags: string[];
 	selectedTags: string[];
 	onToggleTag: (tag: string) => void;
@@ -75,8 +75,8 @@ export function Filters({
 	onDateStartChange,
 	dateEnd,
 	onDateEndChange,
-	seriesCompleteFilter,
-	onSeriesCompleteFilterChange,
+	seriesOngoingFilter,
+	onSeriesOngoingFilterChange,
 	availableTags,
 	selectedTags,
 	onToggleTag,
@@ -191,16 +191,16 @@ export function Filters({
 				<div className="flex flex-col gap-1.5">
 					<Label>{t("views.form.seriesCompletion")}</Label>
 					<div className="flex gap-2">
-						{(["complete", "incomplete"] as const).map((option) => (
+						{(["complete", "ongoing"] as const).map((option) => (
 							<Toggle
 								key={option}
 								variant="outline"
-								pressed={seriesCompleteFilter === option}
+								pressed={seriesOngoingFilter === option}
 								onPressedChange={(pressed) => {
 									if (pressed) {
-										onSeriesCompleteFilterChange(option);
+										onSeriesOngoingFilterChange(option);
 									} else {
-										onSeriesCompleteFilterChange("all");
+										onSeriesOngoingFilterChange("all");
 									}
 								}}
 							>

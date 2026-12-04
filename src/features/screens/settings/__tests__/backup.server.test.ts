@@ -328,6 +328,23 @@ describe("backupSchema no longer strips columns from v2 files", () => {
 		expect(parsed.series[0]).not.toHaveProperty("nextItemStatus");
 	});
 
+	it("strips isComplete from an old series row — it's a different, unrelated column (isOngoing) now, never translated on import", () => {
+		const parsed = backupSchema.parse(buildV2Backup());
+
+		expect(parsed.series[0]).not.toHaveProperty("isComplete");
+	});
+
+	it("retains isOngoing on a current-format series row", () => {
+		const backup = {
+			...buildV2Backup(),
+			series: [{ ...buildV2Backup().series[0], isOngoing: true }],
+		};
+
+		const parsed = backupSchema.parse(backup);
+
+		expect(parsed.series[0]).toMatchObject({ isOngoing: true });
+	});
+
 	it("retains seasonReviews and consumptionInfo on instances", () => {
 		const parsed = backupSchema.parse(buildV2Backup());
 

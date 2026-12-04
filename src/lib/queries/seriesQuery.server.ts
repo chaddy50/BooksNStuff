@@ -15,6 +15,7 @@ import {
 	type FilterAndSortOptions,
 	mediaItems,
 	type SeriesSortField,
+	type SortDirection,
 	series,
 } from "#/database/schema";
 import {
@@ -45,7 +46,7 @@ export type SeriesQueryItem = {
 	type: MediaItemType;
 	status: MediaItemStatus;
 	rating: number;
-	isComplete: boolean;
+	isOngoing: boolean;
 	nextItemStatus: NextItemStatus | null;
 	itemCount: number;
 	finishedItemCount: number;
@@ -55,14 +56,36 @@ export type SeriesQueryItem = {
 
 const PAGE_SIZE = 48;
 
-export async function runSeriesQuery(
+/** Matches series by name, or by any item's title/author/director/creator/developer, within the series' own items. */
+function buildTitleQueryCondition(titleQuery: string, userId: string) {
+	return or(
+		ilike(series.name, `%${titleQuery}%`),
+		exists(
+			db
+				.select({ one: sql`1` })
+				.from(mediaItems)
+				.where(
+					and(
+						eq(mediaItems.seriesId, series.id),
+						eq(mediaItems.userId, userId),
+						or(
+							ilike(mediaItems.title, `%${titleQuery}%`),
+							sql`${mediaItems.metadata}->>'author' ILIKE ${`%${titleQuery}%`}`,
+							sql`${mediaItems.metadata}->>'director' ILIKE ${`%${titleQuery}%`}`,
+							sql`${mediaItems.metadata}->>'creator' ILIKE ${`%${titleQuery}%`}`,
+							sql`${mediaItems.metadata}->>'developer' ILIKE ${`%${titleQuery}%`}`,
+						),
+					),
+				),
+		),
+	);
+}
+
+function buildSeriesQueryConditions(
 	filters: FilterAndSortOptions,
 	userId: string,
-	offset = 0,
-	limit: number = PAGE_SIZE,
-): Promise<{ items: SeriesQueryItem[]; hasMore: boolean }> {
-	const pageLimit = Math.min(limit, MAX_QUERY_LIMIT);
-	const conditions = [
+) {
+	return [
 		eq(series.userId, userId),
 		filters.mediaTypes?.length
 			? inArray(series.type, filters.mediaTypes)
@@ -70,33 +93,66 @@ export async function runSeriesQuery(
 		filters.statuses?.length
 			? inArray(series.status, filters.statuses)
 			: undefined,
-		filters.isSeriesComplete !== undefined
-			? eq(series.isComplete, filters.isSeriesComplete)
+		filters.isSeriesOngoing !== undefined
+			? eq(series.isOngoing, filters.isSeriesOngoing)
 			: undefined,
 		filters.titleQuery
-			? or(
-					ilike(series.name, `%${filters.titleQuery}%`),
-					exists(
-						db
-							.select({ one: sql`1` })
-							.from(mediaItems)
-							.where(
-								and(
-									eq(mediaItems.seriesId, series.id),
-									eq(mediaItems.userId, userId),
-									or(
-										ilike(mediaItems.title, `%${filters.titleQuery}%`),
-										sql`${mediaItems.metadata}->>'author' ILIKE ${`%${filters.titleQuery}%`}`,
-										sql`${mediaItems.metadata}->>'director' ILIKE ${`%${filters.titleQuery}%`}`,
-										sql`${mediaItems.metadata}->>'creator' ILIKE ${`%${filters.titleQuery}%`}`,
-										sql`${mediaItems.metadata}->>'developer' ILIKE ${`%${filters.titleQuery}%`}`,
-									),
-								),
-							),
-					),
-				)
+			? buildTitleQueryCondition(filters.titleQuery, userId)
 			: undefined,
-	].filter((c) => c !== undefined);
+	].filter((condition) => condition !== undefined);
+}
+
+function sqlSortDirection(sortDirection: SortDirection) {
+	return sql.raw(sortDirection === "asc" ? "ASC" : "DESC");
+}
+
+type SeriesOrderClauseDeps = {
+	dir: typeof asc;
+	sortDirection: SortDirection;
+	itemCountSql: ReturnType<typeof sql>;
+	nextItemStatusRankSql: ReturnType<typeof sql>;
+};
+
+const SERIES_ORDER_CLAUSE_BUILDERS = {
+	name: ({ dir }: SeriesOrderClauseDeps) => [dir(series.sortName)],
+	updatedAt: ({ dir }: SeriesOrderClauseDeps) => [dir(series.updatedAt)],
+	status: ({ dir }: SeriesOrderClauseDeps) => [
+		dir(series.statusSortOrder),
+		asc(series.sortName),
+	],
+	nextItemStatus: ({
+		nextItemStatusRankSql,
+		sortDirection,
+	}: SeriesOrderClauseDeps) => [
+		sql`${nextItemStatusRankSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
+		asc(series.sortName),
+	],
+	rating: ({ sortDirection }: SeriesOrderClauseDeps) => [
+		sql`${series.rating} ${sqlSortDirection(sortDirection)} NULLS LAST`,
+		asc(series.sortName),
+	],
+	itemCount: ({ itemCountSql, sortDirection }: SeriesOrderClauseDeps) => [
+		sql`${itemCountSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
+		asc(series.sortName),
+	],
+} satisfies Record<SeriesSortField, (deps: SeriesOrderClauseDeps) => unknown[]>;
+
+function buildSeriesQueryOrderClauses(
+	sortBy: SeriesSortField,
+	sortDirection: SortDirection,
+	deps: Omit<SeriesOrderClauseDeps, "sortDirection">,
+) {
+	return SERIES_ORDER_CLAUSE_BUILDERS[sortBy]({ ...deps, sortDirection });
+}
+
+export async function runSeriesQuery(
+	filters: FilterAndSortOptions,
+	userId: string,
+	offset = 0,
+	limit: number = PAGE_SIZE,
+): Promise<{ items: SeriesQueryItem[]; hasMore: boolean }> {
+	const pageLimit = Math.min(limit, MAX_QUERY_LIMIT);
+	const conditions = buildSeriesQueryConditions(filters, userId);
 
 	const sortBy = (filters.sortBy as SeriesSortField | undefined) ?? "name";
 	const sortDirection = filters.sortDirection ?? "asc";
@@ -229,27 +285,11 @@ export async function runSeriesQuery(
 		END
 	)`;
 
-	const dbOrderClauses =
-		sortBy === "updatedAt"
-			? [dir(series.updatedAt)]
-			: sortBy === "status"
-				? [dir(series.statusSortOrder), asc(series.sortName)]
-				: sortBy === "nextItemStatus"
-					? [
-							sql`${nextItemStatusRankSql} ${sql.raw(sortDirection === "asc" ? "ASC" : "DESC")} NULLS LAST`,
-							asc(series.sortName),
-						]
-					: sortBy === "rating"
-						? [
-								sql`${series.rating} ${sql.raw(sortDirection === "asc" ? "ASC" : "DESC")} NULLS LAST`,
-								asc(series.sortName),
-							]
-						: sortBy === "itemCount"
-							? [
-									sql`${itemCountSql} ${sql.raw(sortDirection === "asc" ? "ASC" : "DESC")} NULLS LAST`,
-									asc(series.sortName),
-								]
-							: [dir(series.sortName)];
+	const dbOrderClauses = buildSeriesQueryOrderClauses(sortBy, sortDirection, {
+		dir,
+		itemCountSql,
+		nextItemStatusRankSql,
+	});
 
 	const rawRows = await db
 		.select({
@@ -258,7 +298,7 @@ export async function runSeriesQuery(
 			type: series.type,
 			status: series.status,
 			rating: series.rating,
-			isComplete: series.isComplete,
+			isOngoing: series.isOngoing,
 			nextItemStatus: nextItemStatusSql,
 			itemCount: itemCountSql,
 			finishedItemCount: finishedItemCountSql,
@@ -303,7 +343,7 @@ export async function computeCompletedSeriesRating(
 	return average.toFixed(1);
 }
 
-type SeriesStatusRow = { status: MediaItemStatus; isComplete: boolean };
+type SeriesStatusRow = { status: MediaItemStatus; isOngoing: boolean };
 
 /** A series the user chose to keep "waiting" shouldn't silently complete just because an unrelated, already-finished item was touched again. */
 function isStuckWaitingForRelease(
@@ -314,7 +354,7 @@ function isStuckWaitingForRelease(
 	if (seriesRow.status !== MediaItemStatus.WAITING_FOR_NEXT_RELEASE) {
 		return false;
 	}
-	return !seriesRow.isComplete;
+	return seriesRow.isOngoing;
 }
 
 function isBlockedFromCompleting(
@@ -354,7 +394,7 @@ export async function syncSeriesStatus(
 	{ allowCompleting = true }: { allowCompleting?: boolean } = {},
 ) {
 	const [seriesRow] = await db
-		.select({ status: series.status, isComplete: series.isComplete })
+		.select({ status: series.status, isOngoing: series.isOngoing })
 		.from(series)
 		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
 	if (!seriesRow) return;
@@ -405,10 +445,10 @@ async function checkSeriesCompletionConfirmation(
 	userId: string,
 ): Promise<SeriesCompletionConfirmation | null> {
 	const [seriesRow] = await db
-		.select({ name: series.name, isComplete: series.isComplete })
+		.select({ name: series.name, isOngoing: series.isOngoing })
 		.from(series)
 		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
-	if (!seriesRow || seriesRow.isComplete) return null;
+	if (!seriesRow || !seriesRow.isOngoing) return null;
 
 	const items = await db
 		.select({ status: mediaItems.status })

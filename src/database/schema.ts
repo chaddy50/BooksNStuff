@@ -137,7 +137,7 @@ export type FilterAndSortOptions = {
 	completedThisYear?: boolean;
 	completedDateStart?: string;
 	completedDateEnd?: string;
-	isSeriesComplete?: boolean;
+	isSeriesOngoing?: boolean;
 	tags?: string[];
 	genres?: string[];
 	sortBy?: ItemSortField | SeriesSortField;
@@ -270,7 +270,7 @@ export const series = pgTable("series", {
 	),
 	rating: decimal("rating", { precision: 3, scale: 1 }),
 	description: text("description"),
-	isComplete: boolean("is_complete").notNull().default(false),
+	isOngoing: boolean("is_ongoing").notNull().default(false),
 	sortName: text("sort_name").generatedAlwaysAs(
 		sql`CASE
 			WHEN LOWER(name) LIKE 'the %' THEN SUBSTRING(name FROM 5)

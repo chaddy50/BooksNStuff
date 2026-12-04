@@ -14,7 +14,7 @@ import type {
 import type {
 	CompletionDateMode,
 	FiltersProps,
-	SeriesCompleteFilter,
+	SeriesOngoingFilter,
 } from "./components/Filters";
 import type { SortingOptionsProps } from "./components/SortingOptions";
 
@@ -47,12 +47,12 @@ export function useFilterAndSortFormState(
 		initialFilters.completedDateStart ?? "",
 	);
 	const [dateEnd, setDateEnd] = useState(initialFilters.completedDateEnd ?? "");
-	const [seriesCompleteFilter, setSeriesCompleteFilter] =
-		useState<SeriesCompleteFilter>(
-			initialFilters.isSeriesComplete === true
-				? "complete"
-				: initialFilters.isSeriesComplete === false
-					? "incomplete"
+	const [seriesOngoingFilter, setSeriesOngoingFilter] =
+		useState<SeriesOngoingFilter>(
+			initialFilters.isSeriesOngoing === true
+				? "ongoing"
+				: initialFilters.isSeriesOngoing === false
+					? "complete"
 					: "all",
 		);
 	const [selectedTags, setSelectedTags] = useState<string[]>(
@@ -158,10 +158,10 @@ export function useFilterAndSortFormState(
 		}
 
 		if (subject === "series") {
-			if (seriesCompleteFilter === "complete") {
-				filters.isSeriesComplete = true;
-			} else if (seriesCompleteFilter === "incomplete") {
-				filters.isSeriesComplete = false;
+			if (seriesOngoingFilter === "ongoing") {
+				filters.isSeriesOngoing = true;
+			} else if (seriesOngoingFilter === "complete") {
+				filters.isSeriesOngoing = false;
 			}
 		}
 
@@ -185,8 +185,8 @@ export function useFilterAndSortFormState(
 		onDateStartChange: setDateStart,
 		dateEnd,
 		onDateEndChange: setDateEnd,
-		seriesCompleteFilter,
-		onSeriesCompleteFilterChange: setSeriesCompleteFilter,
+		seriesOngoingFilter,
+		onSeriesOngoingFilterChange: setSeriesOngoingFilter,
 		availableTags,
 		selectedTags,
 		onToggleTag: toggleTag,

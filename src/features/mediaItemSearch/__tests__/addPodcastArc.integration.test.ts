@@ -72,6 +72,15 @@ describe("handleAddPodcastArc", () => {
 			.from(mediaItems);
 		expect(metadataCount?.count).toBe(1);
 	});
+
+	it("creates the podcast series with isOngoing false", async () => {
+		await handleAddPodcastArc(BASE_ARC_INPUT, USER);
+
+		const [seriesRow] = await testDb
+			.select({ isOngoing: series.isOngoing })
+			.from(series);
+		expect(seriesRow?.isOngoing).toBe(false);
+	});
 });
 
 // ---------------------------------------------------------------------------

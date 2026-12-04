@@ -45,7 +45,7 @@ async function makeSeries(
 		name?: string;
 		type?: MediaItemType;
 		status?: MediaItemStatus;
-		isComplete?: boolean;
+		isOngoing?: boolean;
 		rating?: string;
 	} = {},
 ): Promise<number> {
@@ -74,10 +74,10 @@ async function addItemToSeries(
 	});
 }
 
-/** Set isComplete and/or rating directly on a series row (fields not exposed by insertSeries). */
+/** Set isOngoing and/or rating directly on a series row (fields not exposed by insertSeries). */
 async function patchSeries(
 	seriesId: number,
-	patch: { isComplete?: boolean; rating?: string },
+	patch: { isOngoing?: boolean; rating?: string },
 ) {
 	await testDb.update(series).set(patch).where(eq(series.id, seriesId));
 }
@@ -302,33 +302,33 @@ describe("status filter", () => {
 	});
 });
 
-describe("isSeriesComplete filter", () => {
-	it("returns only complete series when isSeriesComplete is true", async () => {
-		const completeId = await makeSeries({ name: "Complete" });
-		await makeSeries({ name: "Ongoing" });
-		await patchSeries(completeId, { isComplete: true });
+describe("isSeriesOngoing filter", () => {
+	it("returns only ongoing series when isSeriesOngoing is true", async () => {
+		const ongoingId = await makeSeries({ name: "Ongoing" });
+		await makeSeries({ name: "Complete" });
+		await patchSeries(ongoingId, { isOngoing: true });
 
-		const result = await runSeriesQuery({ isSeriesComplete: true }, USER);
-
-		expect(result.items).toHaveLength(1);
-		expect(result.items[0].name).toBe("Complete");
-	});
-
-	it("returns only incomplete series when isSeriesComplete is false", async () => {
-		const completeId = await makeSeries({ name: "Complete" });
-		await makeSeries({ name: "Ongoing" });
-		await patchSeries(completeId, { isComplete: true });
-
-		const result = await runSeriesQuery({ isSeriesComplete: false }, USER);
+		const result = await runSeriesQuery({ isSeriesOngoing: true }, USER);
 
 		expect(result.items).toHaveLength(1);
 		expect(result.items[0].name).toBe("Ongoing");
 	});
 
-	it("returns all series when isSeriesComplete is not set", async () => {
-		const completeId = await makeSeries({ name: "Complete" });
-		await makeSeries({ name: "Ongoing" });
-		await patchSeries(completeId, { isComplete: true });
+	it("returns only complete series when isSeriesOngoing is false", async () => {
+		const ongoingId = await makeSeries({ name: "Ongoing" });
+		await makeSeries({ name: "Complete" });
+		await patchSeries(ongoingId, { isOngoing: true });
+
+		const result = await runSeriesQuery({ isSeriesOngoing: false }, USER);
+
+		expect(result.items).toHaveLength(1);
+		expect(result.items[0].name).toBe("Complete");
+	});
+
+	it("returns all series when isSeriesOngoing is not set", async () => {
+		const ongoingId = await makeSeries({ name: "Ongoing" });
+		await makeSeries({ name: "Complete" });
+		await patchSeries(ongoingId, { isOngoing: true });
 
 		const result = await runSeriesQuery({}, USER);
 
@@ -927,6 +927,7 @@ describe("syncSeriesStatus", () => {
 			seriesId,
 			status: MediaItemStatus.COMPLETED,
 		});
+		await patchSeries(seriesId, { isOngoing: true });
 
 		await syncSeriesStatus(seriesId, USER);
 
@@ -948,7 +949,6 @@ describe("syncSeriesStatus", () => {
 			seriesId,
 			status: MediaItemStatus.COMPLETED,
 		});
-		await patchSeries(seriesId, { isComplete: true });
 
 		await syncSeriesStatus(seriesId, USER);
 
@@ -967,6 +967,7 @@ describe("syncSeriesStatus", () => {
 describe("syncSeriesStatusWithCompletionConfirmation", () => {
 	it("returns a confirmation and leaves the series status untouched when the item newly completing would finish an Ongoing series", async () => {
 		const seriesId = await makeSeries({ name: "Ongoing Trilogy" });
+		await patchSeries(seriesId, { isOngoing: true });
 		await insertMediaItem({
 			userId: USER,
 			type: MediaItemType.BOOK,
@@ -996,7 +997,6 @@ describe("syncSeriesStatusWithCompletionConfirmation", () => {
 
 	it("completes the series normally with no confirmation when the series is already marked Complete", async () => {
 		const seriesId = await makeSeries();
-		await patchSeries(seriesId, { isComplete: true });
 		await insertMediaItem({
 			userId: USER,
 			type: MediaItemType.BOOK,

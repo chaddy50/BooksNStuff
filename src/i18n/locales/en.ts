@@ -217,7 +217,6 @@ export const en = {
 		itemCount_one: "{{count}} item",
 		itemCount_other: "{{count}} items",
 		rateSeries: "Rate Series",
-		complete: "Complete",
 		ongoing: "Ongoing",
 		details: "Details",
 		nextItemPurchased: "Next item purchased",
@@ -490,7 +489,7 @@ export const en = {
 			seriesCompletion: "Series completion",
 			seriesCompletionOption: {
 				complete: "Complete",
-				incomplete: "Incomplete",
+				ongoing: "Ongoing",
 			},
 			tags: "Tags",
 			genres: "Genre",

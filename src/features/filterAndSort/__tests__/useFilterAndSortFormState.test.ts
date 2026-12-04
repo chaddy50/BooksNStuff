@@ -49,13 +49,13 @@ describe("useFilterAndSortFormState — buildFilters", () => {
 		expect(filters.completedDateEnd).toBe("2024-12-31");
 	});
 
-	it("sets isSeriesComplete when subject is series and filter is complete", () => {
+	it("sets isSeriesOngoing when subject is series and filter is ongoing", () => {
 		const { result } = renderHook(() =>
-			useFilterAndSortFormState("series", { isSeriesComplete: true }),
+			useFilterAndSortFormState("series", { isSeriesOngoing: true }),
 		);
 
 		const filters = result.current.buildFilters();
-		expect(filters.isSeriesComplete).toBe(true);
+		expect(filters.isSeriesOngoing).toBe(true);
 	});
 
 	it("toggles a media type on and then off", () => {

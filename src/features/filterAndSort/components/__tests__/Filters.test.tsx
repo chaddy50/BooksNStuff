@@ -22,8 +22,8 @@ const baseProps: FiltersProps = {
 	onDateStartChange: vi.fn(),
 	dateEnd: "",
 	onDateEndChange: vi.fn(),
-	seriesCompleteFilter: "all",
-	onSeriesCompleteFilterChange: vi.fn(),
+	seriesOngoingFilter: "all",
+	onSeriesOngoingFilterChange: vi.fn(),
 	availableTags: [],
 	selectedTags: [],
 	onToggleTag: vi.fn(),
@@ -51,6 +51,34 @@ describe("Filters", () => {
 		render(<Filters {...baseProps} subject="series" />);
 		expect(screen.getByText("views.form.seriesCompletion")).toBeInTheDocument();
 		expect(screen.queryByText("views.form.purchased")).not.toBeInTheDocument();
+	});
+
+	it("shows Complete and Ongoing as the series completion filter options", () => {
+		render(<Filters {...baseProps} subject="series" />);
+
+		expect(
+			screen.getByText("views.form.seriesCompletionOption.complete"),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText("views.form.seriesCompletionOption.ongoing"),
+		).toBeInTheDocument();
+	});
+
+	it("calls onSeriesOngoingFilterChange with 'ongoing' when the Ongoing toggle is pressed", () => {
+		const onSeriesOngoingFilterChange = vi.fn();
+		render(
+			<Filters
+				{...baseProps}
+				subject="series"
+				onSeriesOngoingFilterChange={onSeriesOngoingFilterChange}
+			/>,
+		);
+
+		fireEvent.click(
+			screen.getByText("views.form.seriesCompletionOption.ongoing"),
+		);
+
+		expect(onSeriesOngoingFilterChange).toHaveBeenCalledWith("ongoing");
 	});
 
 	it("lists status filter options in display order", () => {

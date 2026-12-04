@@ -65,7 +65,7 @@ describe("updateSeriesMetadata", () => {
 		});
 
 		await updateSeriesMetadata(
-			{ seriesId, name: "New Name", isComplete: false },
+			{ seriesId, name: "New Name", isOngoing: false },
 			USER_A,
 		);
 
@@ -98,7 +98,7 @@ describe("updateSeriesMetadata", () => {
 		});
 
 		await updateSeriesMetadata(
-			{ seriesId, name: "New Name", isComplete: false },
+			{ seriesId, name: "New Name", isOngoing: false },
 			USER_A,
 		);
 
@@ -124,7 +124,7 @@ describe("updateSeriesMetadata", () => {
 		});
 
 		await updateSeriesMetadata(
-			{ seriesId, name: "The Expanse", isComplete: false },
+			{ seriesId, name: "The Expanse", isOngoing: false },
 			USER_A,
 		);
 
@@ -149,7 +149,7 @@ describe("updateSeriesMetadata", () => {
 			.where(eq(mediaItems.id, itemId));
 
 		await updateSeriesMetadata(
-			{ seriesId, name: "New Name", isComplete: false },
+			{ seriesId, name: "New Name", isOngoing: false },
 			USER_A,
 		);
 
@@ -174,7 +174,7 @@ describe("updateSeriesMetadata", () => {
 				seriesId,
 				name: "Same",
 				description: "New description",
-				isComplete: true,
+				isOngoing: true,
 			},
 			USER_A,
 		);
@@ -188,7 +188,7 @@ describe("updateSeriesMetadata", () => {
 			.from(series)
 			.where(eq(series.id, seriesId));
 		expect(row?.description).toBe("New description");
-		expect(row?.isComplete).toBe(true);
+		expect(row?.isOngoing).toBe(true);
 	});
 
 	it("is a no-op for a series owned by another user", async () => {
@@ -205,7 +205,7 @@ describe("updateSeriesMetadata", () => {
 		});
 
 		await updateSeriesMetadata(
-			{ seriesId: seriesB, name: "Hijacked", isComplete: false },
+			{ seriesId: seriesB, name: "Hijacked", isOngoing: false },
 			USER_A,
 		);
 
@@ -311,6 +311,7 @@ describe("confirmSeriesCompletion", () => {
 			userId: USER_A,
 			name: "Ongoing Trilogy",
 			type: MediaItemType.BOOK,
+			isOngoing: true,
 		});
 		await insertMediaItem({
 			userId: USER_A,
@@ -322,10 +323,10 @@ describe("confirmSeriesCompletion", () => {
 		await confirmSeriesCompletion(seriesId, USER_A);
 
 		const [row] = await testDb
-			.select({ isComplete: series.isComplete, status: series.status })
+			.select({ isOngoing: series.isOngoing, status: series.status })
 			.from(series)
 			.where(eq(series.id, seriesId));
-		expect(row?.isComplete).toBe(true);
+		expect(row?.isOngoing).toBe(false);
 		expect(row?.status).toBe(MediaItemStatus.COMPLETED);
 	});
 
@@ -334,14 +335,15 @@ describe("confirmSeriesCompletion", () => {
 			userId: USER_B,
 			name: "B's series",
 			type: MediaItemType.BOOK,
+			isOngoing: true,
 		});
 
 		await confirmSeriesCompletion(seriesB, USER_A);
 
 		const [row] = await testDb
-			.select({ isComplete: series.isComplete })
+			.select({ isOngoing: series.isOngoing })
 			.from(series)
 			.where(eq(series.id, seriesB));
-		expect(row?.isComplete).toBe(false);
+		expect(row?.isOngoing).toBe(true);
 	});
 });
