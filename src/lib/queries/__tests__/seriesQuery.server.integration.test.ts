@@ -206,10 +206,10 @@ describe("finished item count", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Cover image URLs (the correlated subquery)
+// Cover items (the correlated subquery)
 // ---------------------------------------------------------------------------
 
-describe("cover image urls", () => {
+describe("cover items", () => {
 	it("returns at most 4 covers, ordered by seriesBookNumber", async () => {
 		const seriesId = await makeSeries({ name: "Six Books" });
 		for (let bookNumber = 1; bookNumber <= 6; bookNumber++) {
@@ -217,6 +217,7 @@ describe("cover image urls", () => {
 				userId: USER,
 				type: MediaItemType.BOOK,
 				seriesId,
+				title: `Book ${bookNumber}`,
 				coverImageUrl: `/book-${bookNumber}.jpg`,
 				metadata: { seriesBookNumber: String(bookNumber) },
 			});
@@ -224,20 +225,21 @@ describe("cover image urls", () => {
 
 		const result = await runSeriesQuery({}, USER);
 
-		expect(result.items[0].coverImageUrls).toEqual([
-			"/book-1.jpg",
-			"/book-2.jpg",
-			"/book-3.jpg",
-			"/book-4.jpg",
+		expect(result.items[0].coverItems).toEqual([
+			{ coverImageUrl: "/book-1.jpg", title: "Book 1" },
+			{ coverImageUrl: "/book-2.jpg", title: "Book 2" },
+			{ coverImageUrl: "/book-3.jpg", title: "Book 3" },
+			{ coverImageUrl: "/book-4.jpg", title: "Book 4" },
 		]);
 	});
 
-	it("keeps an item with no cover as a null slot instead of skipping it", async () => {
+	it("keeps an item with no cover, alongside its title, instead of skipping it", async () => {
 		const seriesId = await makeSeries({ name: "Missing Cover" });
 		await insertMediaItem({
 			userId: USER,
 			type: MediaItemType.BOOK,
 			seriesId,
+			title: "Has Cover",
 			coverImageUrl: "/has-cover.jpg",
 			metadata: { seriesBookNumber: "1" },
 		});
@@ -245,12 +247,16 @@ describe("cover image urls", () => {
 			userId: USER,
 			type: MediaItemType.BOOK,
 			seriesId,
+			title: "No Cover",
 			metadata: { seriesBookNumber: "2" },
 		});
 
 		const result = await runSeriesQuery({}, USER);
 
-		expect(result.items[0].coverImageUrls).toEqual(["/has-cover.jpg", null]);
+		expect(result.items[0].coverItems).toEqual([
+			{ coverImageUrl: "/has-cover.jpg", title: "Has Cover" },
+			{ coverImageUrl: null, title: "No Cover" },
+		]);
 	});
 
 	it("returns an empty array for a series with no items", async () => {
@@ -258,7 +264,7 @@ describe("cover image urls", () => {
 
 		const result = await runSeriesQuery({}, USER);
 
-		expect(result.items[0].coverImageUrls).toEqual([]);
+		expect(result.items[0].coverItems).toEqual([]);
 	});
 });
 

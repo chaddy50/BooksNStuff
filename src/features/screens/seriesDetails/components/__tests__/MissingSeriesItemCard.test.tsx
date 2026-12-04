@@ -169,10 +169,11 @@ describe("MissingSeriesItemCard", () => {
 		expect(getAddButton()).not.toBeDisabled();
 	});
 
-	it("renders the placeholder when the item has no artwork", () => {
-		renderCard(buildMissingItem({ coverImageUrl: undefined }));
+	it("shows the item's title in place of artwork when it has none", () => {
+		const item = buildMissingItem({ coverImageUrl: undefined });
+		renderCard(item);
 
 		expect(screen.queryByRole("img")).not.toBeInTheDocument();
-		expect(screen.getByText("No Cover")).toBeInTheDocument();
+		expect(screen.getAllByText(item.title)).toHaveLength(2);
 	});
 });

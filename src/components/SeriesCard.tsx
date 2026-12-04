@@ -1,5 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { SeriesCoverMosaic } from "#/components/SeriesCoverMosaic";
+import {
+	SeriesCoverMosaic,
+	type SeriesMosaicCoverItem,
+} from "#/components/SeriesCoverMosaic";
 import { SeriesFinishedProgress } from "#/components/SeriesFinishedProgress";
 import { StatusBadge } from "#/components/StatusBadge";
 import { TypeBadge } from "#/components/TypeBadge";
@@ -13,7 +16,7 @@ type SeriesCardItem = {
 	isComplete: boolean;
 	itemCount: number;
 	finishedItemCount: number;
-	coverImageUrls: (string | null)[];
+	coverItems: SeriesMosaicCoverItem[];
 };
 
 interface SeriesCardProps {
@@ -40,7 +43,7 @@ export function SeriesCard({ series }: SeriesCardProps) {
 		>
 			<div className="relative aspect-2/3 w-full">
 				<SeriesCoverMosaic
-					coverImageUrls={series.coverImageUrls}
+					coverItems={series.coverItems}
 					isPodcast={series.type === MediaItemType.PODCAST}
 					className="w-full h-full"
 				/>

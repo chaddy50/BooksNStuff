@@ -368,7 +368,11 @@ const COVER_IMAGE_URL = "https://example.com/dune.jpg";
 
 function getAspectBox() {
 	const frameChild =
-		screen.queryByAltText(baseItem.title) ?? screen.getByText("No Cover");
+		screen.queryByAltText(baseItem.title) ??
+		screen.getByText(baseItem.title).parentElement;
+	if (!frameChild) {
+		throw new Error("Expected the title placeholder to have a wrapper");
+	}
 	const aspectBox = frameChild.parentElement;
 	if (!aspectBox) {
 		throw new Error("Expected the cover to be wrapped in an aspect box");
@@ -474,10 +478,10 @@ describe("MediaItemCard layout contract", () => {
 		);
 	});
 
-	it("fills the frame with the placeholder without letting it drive layout", () => {
+	it("fills the frame with the title placeholder without letting it drive layout", () => {
 		renderMediaItemCard();
 
-		expect(screen.getByText("No Cover")).toHaveClass(
+		expect(screen.getByText(baseItem.title).parentElement).toHaveClass(
 			"absolute",
 			"inset-0",
 			"w-full",
@@ -486,6 +490,13 @@ describe("MediaItemCard layout contract", () => {
 			"items-center",
 			"justify-center",
 		);
+	});
+
+	it("shows the item's title instead of a generic placeholder when there is no cover", () => {
+		renderMediaItemCard({ title: "Neuromancer" });
+
+		expect(screen.getByText("Neuromancer")).toBeInTheDocument();
+		expect(screen.queryByText("No Cover")).not.toBeInTheDocument();
 	});
 
 	// A second in-flow sibling would reintroduce the content-driven height.
@@ -721,12 +732,12 @@ describe("MediaItemCard layout contract across its calling surfaces", () => {
 	it.each(SURFACES)(
 		"%s frames a card with no cover at full width in 2:3",
 		(_, renderSurface) => {
-			renderSurface([buildSurfaceItem({ coverImageUrl: null })]);
+			const [item] = [buildSurfaceItem({ coverImageUrl: null })];
+			renderSurface([item]);
 
-			expect(screen.getByText("No Cover").parentElement).toHaveClass(
-				"aspect-2/3",
-				"w-full",
-			);
+			expect(
+				screen.getByText(item.title).parentElement?.parentElement,
+			).toHaveClass("aspect-2/3", "w-full");
 		},
 	);
 

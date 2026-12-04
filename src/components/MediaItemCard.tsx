@@ -76,8 +76,10 @@ export function MediaItemCard({
 					}}
 				/>
 			) : (
-				<div className="absolute inset-0 w-full h-full flex items-center justify-center text-muted-foreground text-sm">
-					No Cover
+				<div className="absolute inset-0 w-full h-full flex items-center justify-center px-1.5 text-center">
+					<span className="text-base font-medium leading-tight line-clamp-6">
+						{mediaItem.title}
+					</span>
 				</div>
 			)}
 

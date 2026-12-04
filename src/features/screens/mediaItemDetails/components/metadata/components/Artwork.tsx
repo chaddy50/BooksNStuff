@@ -19,8 +19,10 @@ export function Artwork(props: ArtworkProps) {
 						className="w-full h-full object-fill"
 					/>
 				) : (
-					<div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
-						No Cover
+					<div className="w-full h-full flex items-center justify-center px-1.5 text-center">
+						<span className="text-base font-medium leading-tight line-clamp-6">
+							{mediaItemDetails.title}
+						</span>
 					</div>
 				)}
 			</div>

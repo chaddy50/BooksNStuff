@@ -1,13 +1,17 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { SeriesCoverMosaic } from "#/components/SeriesCoverMosaic";
 
 afterEach(cleanup);
 
+function cover(coverImageUrl: string | null, title = "Untitled") {
+	return { coverImageUrl, title };
+}
+
 describe("SeriesCoverMosaic", () => {
 	it("renders a placeholder tile and no image when given no covers", () => {
-		const { container } = render(<SeriesCoverMosaic coverImageUrls={[]} />);
+		const { container } = render(<SeriesCoverMosaic coverItems={[]} />);
 
 		expect(container.querySelectorAll("img")).toHaveLength(0);
 		expect(container.querySelectorAll(".bg-muted")).toHaveLength(1);
@@ -15,7 +19,7 @@ describe("SeriesCoverMosaic", () => {
 
 	it("renders exactly one image when given one cover", () => {
 		const { container } = render(
-			<SeriesCoverMosaic coverImageUrls={["/cover.jpg"]} />,
+			<SeriesCoverMosaic coverItems={[cover("/cover.jpg")]} />,
 		);
 
 		expect(container.querySelectorAll("img")).toHaveLength(1);
@@ -23,15 +27,21 @@ describe("SeriesCoverMosaic", () => {
 
 	it("stretches covers to fill their tile instead of cropping them, matching MediaItemCard", () => {
 		const { container } = render(
-			<SeriesCoverMosaic coverImageUrls={["/cover.jpg"]} />,
+			<SeriesCoverMosaic coverItems={[cover("/cover.jpg")]} />,
 		);
 
 		expect(container.querySelector("img")).toHaveClass("object-fill");
 	});
 
+	it("shows the item's title instead of a generic placeholder when the only item has no cover", () => {
+		render(<SeriesCoverMosaic coverItems={[cover(null, "Neuromancer")]} />);
+
+		expect(screen.getByText("Neuromancer")).toBeInTheDocument();
+	});
+
 	it("places two covers diagonally — first top-left, second bottom-right — with blank tiles between", () => {
 		const { container } = render(
-			<SeriesCoverMosaic coverImageUrls={["/a.jpg", "/b.jpg"]} />,
+			<SeriesCoverMosaic coverItems={[cover("/a.jpg"), cover("/b.jpg")]} />,
 		);
 
 		const wrapper = container.firstElementChild as HTMLElement;
@@ -44,9 +54,19 @@ describe("SeriesCoverMosaic", () => {
 		expect(tiles[3]).toHaveAttribute("src", "/b.jpg");
 	});
 
+	it("shows the title of a real item that has no cover, rather than a blank filler tile", () => {
+		render(
+			<SeriesCoverMosaic coverItems={[cover(null, "Dune"), cover("/b.jpg")]} />,
+		);
+
+		expect(screen.getByText("Dune")).toBeInTheDocument();
+	});
+
 	it("centers the first cover in the top row at a normal tile's width instead of stretching it", () => {
 		const { container } = render(
-			<SeriesCoverMosaic coverImageUrls={["/a.jpg", "/b.jpg", "/c.jpg"]} />,
+			<SeriesCoverMosaic
+				coverItems={[cover("/a.jpg"), cover("/b.jpg"), cover("/c.jpg")]}
+			/>,
 		);
 
 		const wrapper = container.firstElementChild as HTMLElement;
@@ -71,7 +91,12 @@ describe("SeriesCoverMosaic", () => {
 	it("renders four tiles in a 2x2 layout when given four covers", () => {
 		const { container } = render(
 			<SeriesCoverMosaic
-				coverImageUrls={["/a.jpg", "/b.jpg", "/c.jpg", "/d.jpg"]}
+				coverItems={[
+					cover("/a.jpg"),
+					cover("/b.jpg"),
+					cover("/c.jpg"),
+					cover("/d.jpg"),
+				]}
 			/>,
 		);
 
@@ -80,33 +105,38 @@ describe("SeriesCoverMosaic", () => {
 		expect(wrapper).toHaveClass("grid-cols-2", "grid-rows-2");
 	});
 
-	it("renders a placeholder tile at a null slot within a 4-cover mosaic instead of skipping it", () => {
+	it("shows the item's title at its slot within a 4-cover mosaic instead of a blank tile", () => {
 		const { container } = render(
 			<SeriesCoverMosaic
-				coverImageUrls={["/a.jpg", null, "/c.jpg", "/d.jpg"]}
+				coverItems={[
+					cover("/a.jpg"),
+					cover(null, "Missing Cover Book"),
+					cover("/c.jpg"),
+					cover("/d.jpg"),
+				]}
 			/>,
 		);
 
 		expect(container.querySelectorAll("img")).toHaveLength(3);
-		expect(container.querySelectorAll(".bg-muted")).toHaveLength(1);
+		expect(screen.getByText("Missing Cover Book")).toBeInTheDocument();
 	});
 
 	it("still shows a later item's cover in its bottom-right slot even when an earlier item has none", () => {
 		const { container } = render(
-			<SeriesCoverMosaic coverImageUrls={[null, "/b.jpg"]} />,
+			<SeriesCoverMosaic
+				coverItems={[cover(null, "Untitled"), cover("/b.jpg")]}
+			/>,
 		);
 
 		const wrapper = container.firstElementChild as HTMLElement;
 		const tiles = wrapper.children;
 		expect(tiles).toHaveLength(4);
-		expect(tiles[0]).toHaveClass("bg-muted");
 		expect(tiles[3]).toHaveAttribute("src", "/b.jpg");
-		expect(container.querySelectorAll(".bg-muted")).toHaveLength(3);
 	});
 
 	it("contains podcast covers instead of stretching them, matching MediaItemCard", () => {
 		const { container } = render(
-			<SeriesCoverMosaic coverImageUrls={["/cover.jpg"]} isPodcast />,
+			<SeriesCoverMosaic coverItems={[cover("/cover.jpg")]} isPodcast />,
 		);
 
 		expect(container.querySelector("img")).toHaveClass("object-contain");
@@ -115,7 +145,9 @@ describe("SeriesCoverMosaic", () => {
 
 	it("collapses to a single image when both covers are identical", () => {
 		const { container } = render(
-			<SeriesCoverMosaic coverImageUrls={["/show.jpg", "/show.jpg"]} />,
+			<SeriesCoverMosaic
+				coverItems={[cover("/show.jpg"), cover("/show.jpg")]}
+			/>,
 		);
 
 		const images = container.querySelectorAll("img");
@@ -126,7 +158,12 @@ describe("SeriesCoverMosaic", () => {
 	it("collapses to a single image when all four covers are identical", () => {
 		const { container } = render(
 			<SeriesCoverMosaic
-				coverImageUrls={["/show.jpg", "/show.jpg", "/show.jpg", "/show.jpg"]}
+				coverItems={[
+					cover("/show.jpg"),
+					cover("/show.jpg"),
+					cover("/show.jpg"),
+					cover("/show.jpg"),
+				]}
 			/>,
 		);
 
