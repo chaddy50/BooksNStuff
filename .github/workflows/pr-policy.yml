@@ -1,5 +1,8 @@
 name: PR Policy
 
+# Re-saved after the repo rename (Compendia -> BooksNStuff) left this
+# workflow's pull_request_target registration stuck returning
+# startup_failure on every run.
 on:
   pull_request_target:
     types: [opened, edited, synchronize, reopened]
