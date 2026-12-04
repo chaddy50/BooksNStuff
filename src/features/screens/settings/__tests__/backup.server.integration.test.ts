@@ -234,7 +234,7 @@ async function seedFullLibrary(userId: string) {
 		status: MediaItemStatus.IN_PROGRESS,
 		rating: "8.0",
 		description: "A series description",
-		isComplete: false,
+		isOngoing: false,
 	});
 	const creatorId = await insertCreator({ userId, name: "Denis Villeneuve" });
 	const genreId = await insertGenre({ userId, name: "Science Fiction" });
@@ -677,6 +677,14 @@ describe("importBackup version 2 compatibility", () => {
 
 		const restored = await exportBackup(USER_A);
 		expect(restored.series[0]).not.toHaveProperty("nextItemStatus");
+	});
+
+	it("imports an older file that still carries a series isComplete without error, restoring isOngoing at its default instead", async () => {
+		await importBackup(backupSchema.parse(buildV2Backup()), USER_A);
+
+		const restored = await exportBackup(USER_A);
+		expect(restored.series[0]).not.toHaveProperty("isComplete");
+		expect(restored.series[0].isOngoing).toBe(false);
 	});
 
 	it("nulls creatorId and genreId, whose rows a v2 file never carried", async () => {

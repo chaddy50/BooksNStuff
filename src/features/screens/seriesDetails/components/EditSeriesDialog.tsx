@@ -55,9 +55,9 @@ export function EditSeriesDialog({
 	const [description, setDescription] = useState(
 		seriesDetails.description ?? "",
 	);
-	const [isComplete, setIsComplete] = useState(seriesDetails.isComplete);
+	const [isOngoing, setIsOngoing] = useState(seriesDetails.isOngoing);
 
-	const isCompleteToggleId = useId();
+	const isOngoingToggleId = useId();
 
 	async function handleStatusChange(status: string) {
 		try {
@@ -78,7 +78,7 @@ export function EditSeriesDialog({
 					seriesId: seriesDetails.id,
 					name,
 					description: description || undefined,
-					isComplete,
+					isOngoing,
 				},
 			});
 			router.invalidate();
@@ -151,12 +151,12 @@ export function EditSeriesDialog({
 
 					<div className="flex items-center gap-3">
 						<Switch
-							id={isCompleteToggleId}
-							checked={isComplete}
-							onCheckedChange={setIsComplete}
+							id={isOngoingToggleId}
+							checked={isOngoing}
+							onCheckedChange={setIsOngoing}
 						/>
-						<Label htmlFor={isCompleteToggleId}>
-							{t("seriesDetails.complete")}
+						<Label htmlFor={isOngoingToggleId}>
+							{t("seriesDetails.ongoing")}
 						</Label>
 					</div>
 				</ResponsiveDialogBody>

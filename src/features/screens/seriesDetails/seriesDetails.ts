@@ -130,7 +130,7 @@ export const updateSeriesMetadata = createServerFn({ method: "POST" })
 			seriesId: z.number(),
 			name: z.string(),
 			description: z.string().optional(),
-			isComplete: z.boolean(),
+			isOngoing: z.boolean(),
 		}),
 	)
 	.handler(async ({ data }) => {

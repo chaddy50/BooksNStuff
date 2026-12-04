@@ -35,7 +35,7 @@ type SeriesCardItem = {
 	name: string;
 	type: MediaItemType;
 	status: MediaItemStatus;
-	isComplete: boolean;
+	isOngoing: boolean;
 	itemCount: number;
 	finishedItemCount: number;
 	coverImageUrls: (string | null)[];
@@ -47,7 +47,7 @@ function makeSeries(overrides: Partial<SeriesCardItem> = {}): SeriesCardItem {
 		name: "The Chronicles of Narnia",
 		type: MediaItemType.BOOK,
 		status: MediaItemStatus.BACKLOG,
-		isComplete: true,
+		isOngoing: false,
 		itemCount: 7,
 		finishedItemCount: 4,
 		coverImageUrls: [],
@@ -96,13 +96,13 @@ describe("SeriesCard", () => {
 	});
 
 	it("shows an unknown-progress marker for an ongoing series", () => {
-		renderSeriesCard(makeSeries({ isComplete: false }));
+		renderSeriesCard(makeSeries({ isOngoing: true }));
 
 		expect(screen.getByText("?")).toBeInTheDocument();
 	});
 
 	it("shows no marker for a complete series", () => {
-		renderSeriesCard(makeSeries({ isComplete: true }));
+		renderSeriesCard(makeSeries({ isOngoing: false }));
 
 		expect(screen.queryByText("?")).not.toBeInTheDocument();
 		expect(screen.queryByText("X")).not.toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("SeriesCard", () => {
 
 	it("shows a dropped marker, taking priority over the ongoing marker", () => {
 		renderSeriesCard(
-			makeSeries({ status: MediaItemStatus.DROPPED, isComplete: false }),
+			makeSeries({ status: MediaItemStatus.DROPPED, isOngoing: true }),
 		);
 
 		expect(screen.getByText("X")).toBeInTheDocument();

@@ -193,7 +193,7 @@ type InsertSeriesOptions = {
 	status?: MediaItemStatus;
 	rating?: string | null;
 	description?: string | null;
-	isComplete?: boolean;
+	isOngoing?: boolean;
 };
 
 /** Inserts a `series` row and returns its id. */
@@ -204,11 +204,11 @@ export async function insertSeries({
 	status = "backlog" as MediaItemStatus,
 	rating = null,
 	description = null,
-	isComplete = false,
+	isOngoing = false,
 }: InsertSeriesOptions): Promise<number> {
 	const [row] = await testDb
 		.insert(series)
-		.values({ userId, name, type, status, rating, description, isComplete })
+		.values({ userId, name, type, status, rating, description, isOngoing })
 		.returning({ id: series.id });
 
 	if (!row) throw new Error("insertSeries failed");

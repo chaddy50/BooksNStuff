@@ -10,7 +10,7 @@ type SeriesCardItem = {
 	name: string;
 	type: MediaItemType;
 	status: MediaItemStatus;
-	isComplete: boolean;
+	isOngoing: boolean;
 	itemCount: number;
 	finishedItemCount: number;
 	coverImageUrls: (string | null)[];
@@ -25,7 +25,7 @@ function getProgressMarker(
 	series: SeriesCardItem,
 ): "unknown" | "dropped" | null {
 	if (series.status === MediaItemStatus.DROPPED) return "dropped";
-	if (!series.isComplete) return "unknown";
+	if (series.isOngoing) return "unknown";
 	return null;
 }
 

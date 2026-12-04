@@ -8,7 +8,7 @@ interface SeriesListItem {
 	name: string;
 	type: MediaItemType;
 	status: MediaItemStatus;
-	isComplete: boolean;
+	isOngoing: boolean;
 	itemCount: number;
 	finishedItemCount: number;
 	coverImageUrls: (string | null)[];

@@ -85,6 +85,15 @@ describe("handleAddToLibrary", () => {
 		expect(firstResult.mediaItemId).toBe(secondResult.mediaItemId);
 	});
 
+	it("creates a new series with isOngoing false, regardless of Hardcover's completion signal", async () => {
+		await handleAddToLibrary(BASE_BOOK_INPUT, USER);
+
+		const [seriesRow] = await testDb
+			.select({ isOngoing: series.isOngoing })
+			.from(series);
+		expect(seriesRow?.isOngoing).toBe(false);
+	});
+
 	it("links to an existing series instead of creating a new one", async () => {
 		const existingSeriesId = await insertSeries({
 			userId: USER,

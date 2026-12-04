@@ -78,7 +78,7 @@ describe("getSeriesCaptionLabels", () => {
 			status: MediaItemStatus.BACKLOG,
 			rating: 0,
 			description: null,
-			isComplete: false,
+			isOngoing: false,
 			nextItemStatus: null,
 			items: [],
 			...overrides,
@@ -178,7 +178,7 @@ describe("getSeriesCaptionLabels", () => {
 	it("includes the completed-date caption when every item is completed and status isn't waiting-for-next-release", () => {
 		const seriesDetails = buildSeriesDetails({
 			status: MediaItemStatus.COMPLETED,
-			isComplete: true,
+			isOngoing: true,
 			items: [
 				makeItem({
 					status: MediaItemStatus.COMPLETED,
@@ -195,7 +195,7 @@ describe("getSeriesCaptionLabels", () => {
 	it("omits the completed-date caption when status is waiting-for-next-release", () => {
 		const seriesDetails = buildSeriesDetails({
 			status: MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
-			isComplete: false,
+			isOngoing: false,
 			items: [
 				makeItem({
 					status: MediaItemStatus.COMPLETED,
@@ -210,7 +210,7 @@ describe("getSeriesCaptionLabels", () => {
 	it("includes both captions, next-item first, when both apply", () => {
 		const seriesDetails = buildSeriesDetails({
 			status: MediaItemStatus.COMPLETED,
-			isComplete: true,
+			isOngoing: true,
 			nextItemStatus: "available",
 			items: [
 				makeItem({
@@ -229,7 +229,7 @@ describe("getSeriesCaptionLabels", () => {
 	it("returns an empty list when no item is completed", () => {
 		const seriesDetails = buildSeriesDetails({
 			status: MediaItemStatus.COMPLETED,
-			isComplete: true,
+			isOngoing: true,
 			items: [
 				makeItem({ status: MediaItemStatus.COMPLETED, completedAt: null }),
 			],

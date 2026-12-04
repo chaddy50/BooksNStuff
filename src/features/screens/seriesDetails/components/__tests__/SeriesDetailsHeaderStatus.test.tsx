@@ -43,7 +43,7 @@ function buildSeriesDetails(
 		status: MediaItemStatus.BACKLOG,
 		rating: 3.6,
 		description: null,
-		isComplete: false,
+		isOngoing: false,
 		nextItemStatus: null,
 		items: [makeItem()],
 		...overrides,
@@ -105,7 +105,7 @@ describe("SeriesDetailsHeaderStatus", () => {
 			<SeriesDetailsHeaderStatus
 				seriesDetails={buildSeriesDetails({
 					status: MediaItemStatus.BACKLOG,
-					isComplete: true,
+					isOngoing: true,
 					items: [makeItem({ status: MediaItemStatus.DROPPED })],
 				})}
 			/>,

@@ -18,7 +18,7 @@ function buildSeriesDetails(
 		status: MediaItemStatus.BACKLOG,
 		rating: 0,
 		description: null,
-		isComplete: false,
+		isOngoing: false,
 		nextItemStatus: null,
 		items: [],
 		...overrides,

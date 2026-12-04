@@ -40,7 +40,7 @@ export type SeriesQueryItem = {
 	type: MediaItemType;
 	status: MediaItemStatus;
 	rating: number;
-	isComplete: boolean;
+	isOngoing: boolean;
 	nextItemStatus: NextItemStatus | null;
 	itemCount: number;
 	finishedItemCount: number;
@@ -65,8 +65,8 @@ export async function runSeriesQuery(
 		filters.statuses?.length
 			? inArray(series.status, filters.statuses)
 			: undefined,
-		filters.isSeriesComplete !== undefined
-			? eq(series.isComplete, filters.isSeriesComplete)
+		filters.isSeriesOngoing !== undefined
+			? eq(series.isOngoing, filters.isSeriesOngoing)
 			: undefined,
 		filters.titleQuery
 			? or(
@@ -241,7 +241,7 @@ export async function runSeriesQuery(
 			type: series.type,
 			status: series.status,
 			rating: series.rating,
-			isComplete: series.isComplete,
+			isOngoing: series.isOngoing,
 			nextItemStatus: nextItemStatusSql,
 			itemCount: itemCountSql,
 			finishedItemCount: finishedItemCountSql,
@@ -286,7 +286,7 @@ export async function computeCompletedSeriesRating(
 	return average.toFixed(1);
 }
 
-type SeriesStatusRow = { status: MediaItemStatus; isComplete: boolean };
+type SeriesStatusRow = { status: MediaItemStatus; isOngoing: boolean };
 
 /** A series the user chose to keep "waiting" shouldn't silently complete just because an unrelated, already-finished item was touched again. */
 function isStuckWaitingForRelease(
@@ -297,7 +297,7 @@ function isStuckWaitingForRelease(
 	if (seriesRow.status !== MediaItemStatus.WAITING_FOR_NEXT_RELEASE) {
 		return false;
 	}
-	return !seriesRow.isComplete;
+	return seriesRow.isOngoing;
 }
 
 function isBlockedFromCompleting(
@@ -337,7 +337,7 @@ export async function syncSeriesStatus(
 	{ allowCompleting = true }: { allowCompleting?: boolean } = {},
 ) {
 	const [seriesRow] = await db
-		.select({ status: series.status, isComplete: series.isComplete })
+		.select({ status: series.status, isOngoing: series.isOngoing })
 		.from(series)
 		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
 	if (!seriesRow) return;
@@ -388,10 +388,10 @@ async function checkSeriesCompletionConfirmation(
 	userId: string,
 ): Promise<SeriesCompletionConfirmation | null> {
 	const [seriesRow] = await db
-		.select({ name: series.name, isComplete: series.isComplete })
+		.select({ name: series.name, isOngoing: series.isOngoing })
 		.from(series)
 		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
-	if (!seriesRow || seriesRow.isComplete) return null;
+	if (!seriesRow || !seriesRow.isOngoing) return null;
 
 	const items = await db
 		.select({ status: mediaItems.status })
