@@ -38,7 +38,7 @@ type SeriesCardItem = {
 	isComplete: boolean;
 	itemCount: number;
 	finishedItemCount: number;
-	coverImageUrls: (string | null)[];
+	coverItems: { coverImageUrl: string | null; title: string }[];
 };
 
 function makeSeries(overrides: Partial<SeriesCardItem> = {}): SeriesCardItem {
@@ -50,7 +50,7 @@ function makeSeries(overrides: Partial<SeriesCardItem> = {}): SeriesCardItem {
 		isComplete: true,
 		itemCount: 7,
 		finishedItemCount: 4,
-		coverImageUrls: [],
+		coverItems: [],
 		...overrides,
 	};
 }
@@ -121,7 +121,7 @@ describe("SeriesCard", () => {
 		const { container } = renderSeriesCard(
 			makeSeries({
 				type: MediaItemType.PODCAST,
-				coverImageUrls: ["/show.jpg"],
+				coverItems: [{ coverImageUrl: "/show.jpg", title: "Episode 1" }],
 			}),
 		);
 

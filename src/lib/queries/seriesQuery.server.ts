@@ -34,6 +34,11 @@ import { MAX_QUERY_LIMIT } from "#/lib/queries/types";
 // runSeriesQuery
 // ---------------------------------------------------------------------------
 
+export type SeriesCoverItem = {
+	coverImageUrl: string | null;
+	title: string;
+};
+
 export type SeriesQueryItem = {
 	id: number;
 	name: string;
@@ -44,7 +49,7 @@ export type SeriesQueryItem = {
 	nextItemStatus: NextItemStatus | null;
 	itemCount: number;
 	finishedItemCount: number;
-	coverImageUrls: (string | null)[];
+	coverItems: SeriesCoverItem[];
 	expectedReleaseDate: string | null;
 };
 
@@ -119,13 +124,25 @@ export async function runSeriesQuery(
 	)`;
 
 	// Ordered the same way getNextItemInSeries already orders a series' items, capped at 4.
-	// array_agg doesn't guarantee input order on its own, so rank first, then aggregate
+	// jsonb_agg doesn't guarantee input order on its own, so rank first, then aggregate
 	// ordered by that rank, rather than relying on the inner SELECT's own ORDER BY.
-	const coverImageUrlsSql = sql<(string | null)[]>`(
-		SELECT COALESCE(array_agg(ranked.cover_image_url ORDER BY ranked.rn), '{}')
+	// Titles travel alongside each cover (rather than as a parallel array) so a
+	// missing cover can still show which item it belongs to.
+	const coverItemsSql = sql<SeriesCoverItem[]>`(
+		SELECT COALESCE(
+			jsonb_agg(
+				jsonb_build_object(
+					'coverImageUrl', ranked.cover_image_url,
+					'title', ranked.title
+				)
+				ORDER BY ranked.rn
+			),
+			'[]'::jsonb
+		)
 		FROM (
 			SELECT
 				${mediaItems.coverImageUrl} AS cover_image_url,
+				${mediaItems.title} AS title,
 				ROW_NUMBER() OVER (
 					ORDER BY (NULLIF(${mediaItems.metadata}->>'seriesBookNumber', ''))::float ASC NULLS LAST,
 						${mediaItems.releaseDate} ASC,
@@ -245,7 +262,7 @@ export async function runSeriesQuery(
 			nextItemStatus: nextItemStatusSql,
 			itemCount: itemCountSql,
 			finishedItemCount: finishedItemCountSql,
-			coverImageUrls: coverImageUrlsSql,
+			coverItems: coverItemsSql,
 			expectedReleaseDate: expectedReleaseDateSql,
 		})
 		.from(series)

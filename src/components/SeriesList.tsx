@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { SeriesCard } from "#/components/SeriesCard";
+import type { SeriesMosaicCoverItem } from "#/components/SeriesCoverMosaic";
 import type { MediaItemStatus, MediaItemType } from "#/lib/enums";
 
 interface SeriesListItem {
@@ -11,7 +12,7 @@ interface SeriesListItem {
 	isComplete: boolean;
 	itemCount: number;
 	finishedItemCount: number;
-	coverImageUrls: (string | null)[];
+	coverItems: SeriesMosaicCoverItem[];
 }
 
 interface SeriesListProps {

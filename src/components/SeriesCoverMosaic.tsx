@@ -1,11 +1,19 @@
+export interface SeriesMosaicCoverItem {
+	coverImageUrl: string | null;
+	title: string;
+}
+
 interface SeriesCoverMosaicProps {
-	coverImageUrls: (string | null)[];
+	coverItems: SeriesMosaicCoverItem[];
 	isPodcast?: boolean;
 	className?: string;
 }
 
 interface MosaicTileProps {
-	coverImageUrl: string | null;
+	// null means the slot is a layout filler with no corresponding item,
+	// distinct from a real item that simply has no cover (which still has a
+	// title to fall back on).
+	coverItem: SeriesMosaicCoverItem | null;
 	objectFitClassName: string;
 	// Required rather than defaulted — a default size class here would sit
 	// alongside a caller's own size override (e.g. "w-1/2") in the same class
@@ -16,17 +24,29 @@ interface MosaicTileProps {
 }
 
 function MosaicTile({
-	coverImageUrl,
+	coverItem,
 	objectFitClassName,
 	sizeClassName,
 }: MosaicTileProps) {
-	if (!coverImageUrl) {
+	if (!coverItem) {
 		return <div className={`bg-muted ${sizeClassName}`} />;
+	}
+
+	if (!coverItem.coverImageUrl) {
+		return (
+			<div
+				className={`bg-muted flex items-center justify-center px-1 text-center ${sizeClassName}`}
+			>
+				<span className="text-xs font-medium leading-tight line-clamp-3">
+					{coverItem.title}
+				</span>
+			</div>
+		);
 	}
 
 	return (
 		<img
-			src={coverImageUrl}
+			src={coverItem.coverImageUrl}
 			alt=""
 			className={`${objectFitClassName} ${sizeClassName}`}
 		/>
@@ -40,27 +60,29 @@ function MosaicTile({
  * a duplicate, just sparse, so this only fires once there are at least two
  * actual covers to compare.
  */
-function areAllCoversTheSameImage(coverImageUrls: (string | null)[]): boolean {
-	const realCovers = coverImageUrls.filter(
-		(coverImageUrl): coverImageUrl is string => coverImageUrl !== null,
-	);
+function areAllCoversTheSameImage(
+	coverItems: SeriesMosaicCoverItem[],
+): boolean {
+	const realCovers = coverItems
+		.map((coverItem) => coverItem.coverImageUrl)
+		.filter((coverImageUrl): coverImageUrl is string => coverImageUrl !== null);
 	return realCovers.length >= 2 && new Set(realCovers).size === 1;
 }
 
 // One item (or none) isn't enough to tile at all, and repeated copies of
 // the same cover don't belong in a grid either — just show the one cover.
-function shouldRenderSingleCover(coverImageUrls: (string | null)[]): boolean {
-	return coverImageUrls.length <= 1 || areAllCoversTheSameImage(coverImageUrls);
+function shouldRenderSingleCover(coverItems: SeriesMosaicCoverItem[]): boolean {
+	return coverItems.length <= 1 || areAllCoversTheSameImage(coverItems);
 }
 
 interface SingleCoverMosaicTileProps {
-	coverImageUrl: string | null;
+	coverItem: SeriesMosaicCoverItem | null;
 	wrapperClassName: string;
 	objectFitClassName: string;
 }
 
 function SingleCoverMosaicTile({
-	coverImageUrl,
+	coverItem,
 	wrapperClassName,
 	objectFitClassName,
 }: SingleCoverMosaicTileProps) {
@@ -69,9 +91,11 @@ function SingleCoverMosaicTile({
 		// contained podcast cover) — MosaicTile already supplies its own
 		// bg-muted for the no-cover placeholder, so adding it here too
 		// would just double up on that case.
-		<div className={`${wrapperClassName} ${coverImageUrl ? "bg-muted" : ""}`}>
+		<div
+			className={`${wrapperClassName} ${coverItem?.coverImageUrl ? "bg-muted" : ""}`}
+		>
 			<MosaicTile
-				coverImageUrl={coverImageUrl}
+				coverItem={coverItem}
 				objectFitClassName={objectFitClassName}
 				sizeClassName="w-full h-full"
 			/>
@@ -80,7 +104,7 @@ function SingleCoverMosaicTile({
 }
 
 interface MosaicTileLayout {
-	coverImageUrl: string | null;
+	coverItem: SeriesMosaicCoverItem | null;
 	isSpanning?: boolean;
 }
 
@@ -90,26 +114,26 @@ interface MosaicTileLayout {
 //  - 3 covers: first spans the full top row, second and third fill the
 //    bottom row normally.
 function buildMosaicTileLayout(
-	coverImageUrls: (string | null)[],
+	coverItems: SeriesMosaicCoverItem[],
 ): MosaicTileLayout[] {
-	if (coverImageUrls.length === 2) {
+	if (coverItems.length === 2) {
 		return [
-			{ coverImageUrl: coverImageUrls[0] },
-			{ coverImageUrl: null },
-			{ coverImageUrl: null },
-			{ coverImageUrl: coverImageUrls[1] },
+			{ coverItem: coverItems[0] },
+			{ coverItem: null },
+			{ coverItem: null },
+			{ coverItem: coverItems[1] },
 		];
 	}
 
-	if (coverImageUrls.length === 3) {
+	if (coverItems.length === 3) {
 		return [
-			{ coverImageUrl: coverImageUrls[0], isSpanning: true },
-			{ coverImageUrl: coverImageUrls[1] },
-			{ coverImageUrl: coverImageUrls[2] },
+			{ coverItem: coverItems[0], isSpanning: true },
+			{ coverItem: coverItems[1] },
+			{ coverItem: coverItems[2] },
 		];
 	}
 
-	return coverImageUrls.map((coverImageUrl) => ({ coverImageUrl }));
+	return coverItems.map((coverItem) => ({ coverItem }));
 }
 
 interface GridMosaicTileProps {
@@ -125,7 +149,7 @@ function GridMosaicTile({ tile, objectFitClassName }: GridMosaicTileProps) {
 			// padding on each side rather than stretched to fill the row.
 			<div className="col-span-2 flex justify-center bg-muted">
 				<MosaicTile
-					coverImageUrl={tile.coverImageUrl}
+					coverItem={tile.coverItem}
 					objectFitClassName={objectFitClassName}
 					sizeClassName="w-1/2 h-full"
 				/>
@@ -135,7 +159,7 @@ function GridMosaicTile({ tile, objectFitClassName }: GridMosaicTileProps) {
 
 	return (
 		<MosaicTile
-			coverImageUrl={tile.coverImageUrl}
+			coverItem={tile.coverItem}
 			objectFitClassName={objectFitClassName}
 			sizeClassName="w-full h-full"
 		/>
@@ -143,7 +167,7 @@ function GridMosaicTile({ tile, objectFitClassName }: GridMosaicTileProps) {
 }
 
 export function SeriesCoverMosaic({
-	coverImageUrls,
+	coverItems,
 	isPodcast = false,
 	className,
 }: SeriesCoverMosaicProps) {
@@ -154,17 +178,17 @@ export function SeriesCoverMosaic({
 	const wrapperClassName = `shrink-0 ${className ?? ""}`.trim();
 	const objectFitClassName = isPodcast ? "object-contain" : "object-fill";
 
-	if (shouldRenderSingleCover(coverImageUrls)) {
+	if (shouldRenderSingleCover(coverItems)) {
 		return (
 			<SingleCoverMosaicTile
-				coverImageUrl={coverImageUrls[0] ?? null}
+				coverItem={coverItems[0] ?? null}
 				wrapperClassName={wrapperClassName}
 				objectFitClassName={objectFitClassName}
 			/>
 		);
 	}
 
-	const tiles = buildMosaicTileLayout(coverImageUrls);
+	const tiles = buildMosaicTileLayout(coverItems);
 
 	return (
 		<div

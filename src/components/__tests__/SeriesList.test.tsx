@@ -31,7 +31,7 @@ interface SeriesListItem {
 	isComplete: boolean;
 	itemCount: number;
 	finishedItemCount: number;
-	coverImageUrls: (string | null)[];
+	coverItems: { coverImageUrl: string | null; title: string }[];
 }
 
 function makeItem(overrides: Partial<SeriesListItem> = {}): SeriesListItem {
@@ -43,7 +43,7 @@ function makeItem(overrides: Partial<SeriesListItem> = {}): SeriesListItem {
 		isComplete: false,
 		itemCount: 7,
 		finishedItemCount: 4,
-		coverImageUrls: [],
+		coverItems: [],
 		...overrides,
 	};
 }
