@@ -47,8 +47,14 @@ type InsightsDateRangePreset = {
 
 function getRollingMonthsRange(monthsBack: number): InsightsDateRange {
 	const today = new Date();
-	const start = new Date(today);
-	start.setMonth(start.getMonth() - monthsBack);
+	const start = new Date(today.getFullYear(), today.getMonth() - monthsBack, 1);
+	// Clamp instead of letting setDate overflow when the target month is shorter than today's day-of-month.
+	const lastDayOfStartMonth = new Date(
+		start.getFullYear(),
+		start.getMonth() + 1,
+		0,
+	).getDate();
+	start.setDate(Math.min(today.getDate(), lastDayOfStartMonth));
 	return {
 		startDate: getLocalDateString(start),
 		endDate: getLocalDateString(today),
