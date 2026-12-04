@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 describe("SeriesOngoingBadge", () => {
 	it("renders the Ongoing badge when isOngoing is true", () => {
-		render(<SeriesOngoingBadge isOngoing={true} />);
+		render(<SeriesOngoingBadge isOngoing />);
 
 		expect(screen.getByText("seriesDetails.ongoing")).toBeInTheDocument();
 	});
