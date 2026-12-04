@@ -101,42 +101,43 @@ function sqlSortDirection(sortDirection: SortDirection) {
 	return sql.raw(sortDirection === "asc" ? "ASC" : "DESC");
 }
 
+type SeriesOrderClauseDeps = {
+	dir: typeof asc;
+	sortDirection: SortDirection;
+	itemCountSql: ReturnType<typeof sql>;
+	nextItemStatusRankSql: ReturnType<typeof sql>;
+};
+
+const SERIES_ORDER_CLAUSE_BUILDERS = {
+	name: ({ dir }: SeriesOrderClauseDeps) => [dir(series.sortName)],
+	updatedAt: ({ dir }: SeriesOrderClauseDeps) => [dir(series.updatedAt)],
+	status: ({ dir }: SeriesOrderClauseDeps) => [
+		dir(series.statusSortOrder),
+		asc(series.sortName),
+	],
+	nextItemStatus: ({
+		nextItemStatusRankSql,
+		sortDirection,
+	}: SeriesOrderClauseDeps) => [
+		sql`${nextItemStatusRankSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
+		asc(series.sortName),
+	],
+	rating: ({ sortDirection }: SeriesOrderClauseDeps) => [
+		sql`${series.rating} ${sqlSortDirection(sortDirection)} NULLS LAST`,
+		asc(series.sortName),
+	],
+	itemCount: ({ itemCountSql, sortDirection }: SeriesOrderClauseDeps) => [
+		sql`${itemCountSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
+		asc(series.sortName),
+	],
+} satisfies Record<SeriesSortField, (deps: SeriesOrderClauseDeps) => unknown[]>;
+
 function buildSeriesQueryOrderClauses(
 	sortBy: SeriesSortField,
 	sortDirection: SortDirection,
-	{
-		dir,
-		itemCountSql,
-		nextItemStatusRankSql,
-	}: {
-		dir: typeof asc;
-		itemCountSql: ReturnType<typeof sql>;
-		nextItemStatusRankSql: ReturnType<typeof sql>;
-	},
+	deps: Omit<SeriesOrderClauseDeps, "sortDirection">,
 ) {
-	switch (sortBy) {
-		case "updatedAt":
-			return [dir(series.updatedAt)];
-		case "status":
-			return [dir(series.statusSortOrder), asc(series.sortName)];
-		case "nextItemStatus":
-			return [
-				sql`${nextItemStatusRankSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
-				asc(series.sortName),
-			];
-		case "rating":
-			return [
-				sql`${series.rating} ${sqlSortDirection(sortDirection)} NULLS LAST`,
-				asc(series.sortName),
-			];
-		case "itemCount":
-			return [
-				sql`${itemCountSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
-				asc(series.sortName),
-			];
-		default:
-			return [dir(series.sortName)];
-	}
+	return SERIES_ORDER_CLAUSE_BUILDERS[sortBy]({ ...deps, sortDirection });
 }
 
 export async function runSeriesQuery(
