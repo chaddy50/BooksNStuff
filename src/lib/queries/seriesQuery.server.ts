@@ -15,6 +15,7 @@ import {
 	type FilterAndSortOptions,
 	mediaItems,
 	type SeriesSortField,
+	type SortDirection,
 	series,
 } from "#/database/schema";
 import {
@@ -50,14 +51,36 @@ export type SeriesQueryItem = {
 
 const PAGE_SIZE = 48;
 
-export async function runSeriesQuery(
+/** Matches series by name, or by any item's title/author/director/creator/developer, within the series' own items. */
+function buildTitleQueryCondition(titleQuery: string, userId: string) {
+	return or(
+		ilike(series.name, `%${titleQuery}%`),
+		exists(
+			db
+				.select({ one: sql`1` })
+				.from(mediaItems)
+				.where(
+					and(
+						eq(mediaItems.seriesId, series.id),
+						eq(mediaItems.userId, userId),
+						or(
+							ilike(mediaItems.title, `%${titleQuery}%`),
+							sql`${mediaItems.metadata}->>'author' ILIKE ${`%${titleQuery}%`}`,
+							sql`${mediaItems.metadata}->>'director' ILIKE ${`%${titleQuery}%`}`,
+							sql`${mediaItems.metadata}->>'creator' ILIKE ${`%${titleQuery}%`}`,
+							sql`${mediaItems.metadata}->>'developer' ILIKE ${`%${titleQuery}%`}`,
+						),
+					),
+				),
+		),
+	);
+}
+
+function buildSeriesQueryConditions(
 	filters: FilterAndSortOptions,
 	userId: string,
-	offset = 0,
-	limit: number = PAGE_SIZE,
-): Promise<{ items: SeriesQueryItem[]; hasMore: boolean }> {
-	const pageLimit = Math.min(limit, MAX_QUERY_LIMIT);
-	const conditions = [
+) {
+	return [
 		eq(series.userId, userId),
 		filters.mediaTypes?.length
 			? inArray(series.type, filters.mediaTypes)
@@ -69,29 +92,61 @@ export async function runSeriesQuery(
 			? eq(series.isOngoing, filters.isSeriesOngoing)
 			: undefined,
 		filters.titleQuery
-			? or(
-					ilike(series.name, `%${filters.titleQuery}%`),
-					exists(
-						db
-							.select({ one: sql`1` })
-							.from(mediaItems)
-							.where(
-								and(
-									eq(mediaItems.seriesId, series.id),
-									eq(mediaItems.userId, userId),
-									or(
-										ilike(mediaItems.title, `%${filters.titleQuery}%`),
-										sql`${mediaItems.metadata}->>'author' ILIKE ${`%${filters.titleQuery}%`}`,
-										sql`${mediaItems.metadata}->>'director' ILIKE ${`%${filters.titleQuery}%`}`,
-										sql`${mediaItems.metadata}->>'creator' ILIKE ${`%${filters.titleQuery}%`}`,
-										sql`${mediaItems.metadata}->>'developer' ILIKE ${`%${filters.titleQuery}%`}`,
-									),
-								),
-							),
-					),
-				)
+			? buildTitleQueryCondition(filters.titleQuery, userId)
 			: undefined,
-	].filter((c) => c !== undefined);
+	].filter((condition) => condition !== undefined);
+}
+
+function sqlSortDirection(sortDirection: SortDirection) {
+	return sql.raw(sortDirection === "asc" ? "ASC" : "DESC");
+}
+
+function buildSeriesQueryOrderClauses(
+	sortBy: SeriesSortField,
+	sortDirection: SortDirection,
+	{
+		dir,
+		itemCountSql,
+		nextItemStatusRankSql,
+	}: {
+		dir: typeof asc;
+		itemCountSql: ReturnType<typeof sql>;
+		nextItemStatusRankSql: ReturnType<typeof sql>;
+	},
+) {
+	switch (sortBy) {
+		case "updatedAt":
+			return [dir(series.updatedAt)];
+		case "status":
+			return [dir(series.statusSortOrder), asc(series.sortName)];
+		case "nextItemStatus":
+			return [
+				sql`${nextItemStatusRankSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
+				asc(series.sortName),
+			];
+		case "rating":
+			return [
+				sql`${series.rating} ${sqlSortDirection(sortDirection)} NULLS LAST`,
+				asc(series.sortName),
+			];
+		case "itemCount":
+			return [
+				sql`${itemCountSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
+				asc(series.sortName),
+			];
+		default:
+			return [dir(series.sortName)];
+	}
+}
+
+export async function runSeriesQuery(
+	filters: FilterAndSortOptions,
+	userId: string,
+	offset = 0,
+	limit: number = PAGE_SIZE,
+): Promise<{ items: SeriesQueryItem[]; hasMore: boolean }> {
+	const pageLimit = Math.min(limit, MAX_QUERY_LIMIT);
+	const conditions = buildSeriesQueryConditions(filters, userId);
 
 	const sortBy = (filters.sortBy as SeriesSortField | undefined) ?? "name";
 	const sortDirection = filters.sortDirection ?? "asc";
@@ -212,27 +267,11 @@ export async function runSeriesQuery(
 		END
 	)`;
 
-	const dbOrderClauses =
-		sortBy === "updatedAt"
-			? [dir(series.updatedAt)]
-			: sortBy === "status"
-				? [dir(series.statusSortOrder), asc(series.sortName)]
-				: sortBy === "nextItemStatus"
-					? [
-							sql`${nextItemStatusRankSql} ${sql.raw(sortDirection === "asc" ? "ASC" : "DESC")} NULLS LAST`,
-							asc(series.sortName),
-						]
-					: sortBy === "rating"
-						? [
-								sql`${series.rating} ${sql.raw(sortDirection === "asc" ? "ASC" : "DESC")} NULLS LAST`,
-								asc(series.sortName),
-							]
-						: sortBy === "itemCount"
-							? [
-									sql`${itemCountSql} ${sql.raw(sortDirection === "asc" ? "ASC" : "DESC")} NULLS LAST`,
-									asc(series.sortName),
-								]
-							: [dir(series.sortName)];
+	const dbOrderClauses = buildSeriesQueryOrderClauses(sortBy, sortDirection, {
+		dir,
+		itemCountSql,
+		nextItemStatusRankSql,
+	});
 
 	const rawRows = await db
 		.select({
