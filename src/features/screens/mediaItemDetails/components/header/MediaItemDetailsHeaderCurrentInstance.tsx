@@ -1,9 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useUserSettings } from "#/components/hooks/useUserSettings";
-import { Button } from "#/components/ui/button";
 import { getDefaultConsumptionInfo } from "#/features/screens/mediaItemDetails/components/history/components/instance/consumptionUtils";
 import { ProgressField } from "#/features/screens/mediaItemDetails/components/history/components/instance/ProgressField";
 import {
@@ -12,10 +11,7 @@ import {
 	resolveEffectivePageCount,
 } from "#/features/screens/mediaItemDetails/components/history/components/instance/progressInputUtils";
 import { InstanceMetaLine } from "#/features/screens/mediaItemDetails/components/InstanceMetaLine";
-import {
-	getConsumptionLabel,
-	getDateSegment,
-} from "#/features/screens/mediaItemDetails/instanceMetaLabels";
+import { getCurrentInstanceCaptionLabels } from "#/features/screens/mediaItemDetails/instanceMetaLabels";
 import {
 	type MediaItemDetails,
 	updateInstanceProgress,
@@ -23,6 +19,7 @@ import {
 } from "#/features/screens/mediaItemDetails/mediaItemDetails";
 import { MediaItemStatus, type MediaItemType } from "#/lib/enums";
 import { getLocalDateString } from "#/lib/utils";
+import { MediaItemDetailsHeaderCurrentInstanceActions } from "./components/MediaItemDetailsHeaderCurrentInstanceActions";
 
 interface MediaItemDetailsHeaderCurrentInstanceProps {
 	instance: MediaItemDetails["instances"][number];
@@ -67,11 +64,13 @@ export function MediaItemDetailsHeaderCurrentInstance(
 
 	const isInProgress = status === MediaItemStatus.IN_PROGRESS;
 	const isOnHold = status === MediaItemStatus.ON_HOLD;
-	const captionLabels = [
-		getDateSegment(status, statusChangedAt, instance, t as never),
-		getConsumptionLabel(effectiveConsumptionInfo, t as (key: string) => string),
-		status === MediaItemStatus.DROPPED ? droppedReason : null,
-	].filter((label): label is string => label !== null);
+	const captionLabels = getCurrentInstanceCaptionLabels(
+		status,
+		statusChangedAt,
+		droppedReason,
+		{ ...instance, consumptionInfo: effectiveConsumptionInfo },
+		t as never,
+	);
 
 	async function handleProgressBlur() {
 		const parsedProgressPercent = parseProgressInputValue(
@@ -123,45 +122,15 @@ export function MediaItemDetailsHeaderCurrentInstance(
 			)}
 
 			<div className="flex items-center gap-2">
-				{isInProgress ? (
-					<Fragment>
-						<Button onClick={onReviewAndComplete} disabled={isUpdatingStatus}>
-							{t("mediaItemDetails.reviewAndComplete")}
-						</Button>
-						<Button
-							variant="outline"
-							onClick={() => handleStatusChange(MediaItemStatus.ON_HOLD)}
-							disabled={isUpdatingStatus}
-						>
-							{t("status.on_hold")}
-						</Button>
-						<Button
-							variant="outline"
-							onClick={onRequestDrop}
-							disabled={isUpdatingStatus}
-						>
-							{t("mediaItemDetails.markAsDropped")}
-						</Button>
-					</Fragment>
-				) : (
-					<Fragment>
-						<Button
-							onClick={() => handleStatusChange(MediaItemStatus.IN_PROGRESS)}
-							disabled={isUpdatingStatus}
-						>
-							{t("mediaItemDetails.resume")}
-						</Button>
-						{isOnHold && (
-							<Button
-								variant="outline"
-								onClick={onRequestDrop}
-								disabled={isUpdatingStatus}
-							>
-								{t("mediaItemDetails.markAsDropped")}
-							</Button>
-						)}
-					</Fragment>
-				)}
+				<MediaItemDetailsHeaderCurrentInstanceActions
+					isInProgress={isInProgress}
+					isOnHold={isOnHold}
+					isUpdatingStatus={isUpdatingStatus}
+					onReviewAndComplete={onReviewAndComplete}
+					onPutOnHold={() => handleStatusChange(MediaItemStatus.ON_HOLD)}
+					onResume={() => handleStatusChange(MediaItemStatus.IN_PROGRESS)}
+					onRequestDrop={onRequestDrop}
+				/>
 			</div>
 		</div>
 	);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	getCurrentInstanceCaptionLabels,
 	getDateSegment,
 	getInstanceMetaLabels,
 } from "#/features/screens/mediaItemDetails/instanceMetaLabels";
@@ -113,5 +114,65 @@ describe("getInstanceMetaLabels", () => {
 		);
 
 		expect(labels).toEqual([]);
+	});
+});
+
+describe("getCurrentInstanceCaptionLabels", () => {
+	it("combines the date segment and consumption label while in progress", () => {
+		const labels = getCurrentInstanceCaptionLabels(
+			MediaItemStatus.IN_PROGRESS,
+			null,
+			null,
+			{ ...baseInstance, consumptionInfo: { method: "ebook" } },
+			translate,
+		);
+
+		expect(labels).toEqual([
+			"Started Jan 01, 2026",
+			"consumption.method.ebook",
+		]);
+	});
+
+	it("appends the drop reason after the dropped-on date when dropped with a reason", () => {
+		const labels = getCurrentInstanceCaptionLabels(
+			MediaItemStatus.DROPPED,
+			"2026-03-05",
+			"Lost interest",
+			baseInstance,
+			translate,
+		);
+
+		expect(labels).toEqual([
+			'mediaItemDetails.droppedOn:{"date":"Mar 05, 2026"}',
+			"Lost interest",
+		]);
+	});
+
+	it("omits a drop reason label while not dropped, even if one is somehow set", () => {
+		const labels = getCurrentInstanceCaptionLabels(
+			MediaItemStatus.ON_HOLD,
+			"2026-02-10",
+			"Lost interest",
+			baseInstance,
+			translate,
+		);
+
+		expect(labels).toEqual([
+			'mediaItemDetails.onHoldSince:{"date":"Feb 10, 2026"}',
+		]);
+	});
+
+	it("omits the drop reason label when dropped with no reason stored", () => {
+		const labels = getCurrentInstanceCaptionLabels(
+			MediaItemStatus.DROPPED,
+			"2026-03-05",
+			null,
+			baseInstance,
+			translate,
+		);
+
+		expect(labels).toEqual([
+			'mediaItemDetails.droppedOn:{"date":"Mar 05, 2026"}',
+		]);
 	});
 });
