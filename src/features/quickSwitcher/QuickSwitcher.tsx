@@ -81,17 +81,42 @@ function moveFocusOnArrowDown(
 	}
 }
 
-/** Arrow-up moves to the previous result, or back to the input from the first one. */
+/** Arrow-up moves to the previous result, or back to the input from the first one. No-ops when focus isn't on a result. */
 function moveFocusOnArrowUp(
 	resultElements: HTMLElement[],
 	resultIndex: number,
 	focusInput: () => void,
 ) {
+	if (resultIndex < 0) return;
 	if (resultIndex === 0) {
 		focusInput();
 		return;
 	}
 	resultElements[resultIndex - 1]?.focus();
+}
+
+/** Activates the focused result row. No-ops when focus isn't on a result. */
+function activateFocusedResult(
+	keyboardEvent: KeyboardEvent<HTMLElement>,
+	resultIndex: number,
+	activeElement: HTMLElement,
+) {
+	if (resultIndex < 0) return;
+	keyboardEvent.preventDefault();
+	activeElement.click();
+}
+
+type ResultsAreaState = "searching" | "results" | "no-matches" | "idle";
+
+function resolveResultsAreaState(
+	isSearching: boolean,
+	hasQuery: boolean,
+	hasResults: boolean,
+): ResultsAreaState {
+	if (isSearching) return "searching";
+	if (hasResults) return "results";
+	if (hasQuery) return "no-matches";
+	return "idle";
 }
 
 export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
@@ -168,7 +193,6 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 		const activeElement = document.activeElement as HTMLElement;
 		const isOnInput = activeElement === inputRef.current;
 		const resultIndex = resultElements.indexOf(activeElement);
-		const isOnResult = resultIndex >= 0;
 
 		switch (keyboardEvent.key) {
 			case "ArrowDown":
@@ -177,22 +201,23 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 				break;
 			case "ArrowUp":
 				keyboardEvent.preventDefault();
-				if (isOnResult) {
-					moveFocusOnArrowUp(resultElements, resultIndex, () =>
-						inputRef.current?.focus(),
-					);
-				}
+				moveFocusOnArrowUp(resultElements, resultIndex, () =>
+					inputRef.current?.focus(),
+				);
 				break;
 			case "Enter":
-				if (isOnResult) {
-					keyboardEvent.preventDefault();
-					activeElement.click();
-				}
+				activateFocusedResult(keyboardEvent, resultIndex, activeElement);
 				break;
 			default:
 				break;
 		}
 	}
+
+	const resultsAreaState = resolveResultsAreaState(
+		isSearching,
+		hasQuery,
+		hasResults,
+	);
 
 	return (
 		<>
@@ -222,14 +247,13 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 					data-testid="quick-switcher-results"
 					className="min-h-24 overflow-y-auto max-h-[60vh] px-2 py-2"
 				>
-					{isSearching && (
+					{resultsAreaState === "searching" && (
 						<p className="py-6 text-center text-sm text-muted-foreground">
 							{t("quickSwitcher.searching")}
 						</p>
 					)}
 
-					{!isSearching &&
-						hasResults &&
+					{resultsAreaState === "results" &&
 						results.map((result, index) => (
 							<button
 								type="button"
@@ -243,7 +267,7 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 							</button>
 						))}
 
-					{!isSearching && hasQuery && !hasResults && (
+					{resultsAreaState === "no-matches" && (
 						<NoMatchesNote query={trimmedQuery} />
 					)}
 				</div>
