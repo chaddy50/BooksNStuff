@@ -23,6 +23,7 @@ import {
 	insertCreator,
 	insertInstance,
 	insertMediaItem,
+	insertResourceLink,
 	insertSeries,
 	truncateAll,
 } from "#/tests/integration/helpers";
@@ -1526,5 +1527,28 @@ describe("deleteInstanceForUser", () => {
 			.from(mediaItems)
 			.where(eq(mediaItems.id, itemId));
 		expect(row?.statusChangedAt).toBe("2024-06-01");
+	});
+});
+
+describe("getMediaItemDetailsForUser resource links", () => {
+	it("includes a previously added resource link", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+		});
+		await insertResourceLink({
+			mediaItemId: itemId,
+			url: "https://thehistoryblog.com/bath",
+			title: "Walking Jane Austen's Bath",
+		});
+
+		const details = await getMediaItemDetailsForUser(itemId, USER_A);
+
+		expect(details.resourceLinks).toEqual([
+			expect.objectContaining({
+				url: "https://thehistoryblog.com/bath",
+				title: "Walking Jane Austen's Bath",
+			}),
+		]);
 	});
 });

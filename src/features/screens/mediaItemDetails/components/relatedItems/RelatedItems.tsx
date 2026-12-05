@@ -8,7 +8,11 @@ import { SectionLabel } from "#/components/SectionLabel";
 import { Button } from "#/components/ui/button";
 import type { MediaItemDetails } from "#/features/screens/mediaItemDetails/mediaItemDetails";
 import { removeRelatedMediaItem } from "#/features/screens/mediaItemDetails/relatedItems";
+import { removeResourceLink } from "#/features/screens/mediaItemDetails/resourceLinks";
+import { AddRelatedDropdown } from "./AddRelatedDropdown";
 import { AddRelatedItemDialog } from "./AddRelatedItemDialog";
+import { AddRelatedLinkDialog } from "./AddRelatedLinkDialog";
+import { ResourceLinkCard } from "./ResourceLinkCard";
 
 interface RelatedItemsProps {
 	mediaItemDetails: MediaItemDetails;
@@ -17,8 +21,10 @@ interface RelatedItemsProps {
 export function RelatedItems({ mediaItemDetails }: RelatedItemsProps) {
 	const { t } = useTranslation();
 	const router = useRouter();
-	const [isDialogOpen, setIsDialogOpen] = useState(false);
+	const [isItemDialogOpen, setIsItemDialogOpen] = useState(false);
+	const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false);
 	const [removingId, setRemovingId] = useState<number | null>(null);
+	const [removingLinkId, setRemovingLinkId] = useState<number | null>(null);
 
 	async function handleRemove(relatedMediaItemId: number) {
 		setRemovingId(relatedMediaItemId);
@@ -32,17 +38,26 @@ export function RelatedItems({ mediaItemDetails }: RelatedItemsProps) {
 		}
 	}
 
+	async function handleRemoveLink(resourceLinkId: number) {
+		setRemovingLinkId(resourceLinkId);
+		try {
+			await removeResourceLink({
+				data: { mediaItemId: mediaItemDetails.id, resourceLinkId },
+			});
+			router.invalidate();
+		} finally {
+			setRemovingLinkId(null);
+		}
+	}
+
 	return (
 		<div>
 			<div className="flex items-center justify-between mb-3">
 				<SectionLabel>{t("relatedItems.title")}</SectionLabel>
-				<Button
-					variant="outline"
-					size="sm"
-					onClick={() => setIsDialogOpen(true)}
-				>
-					{t("relatedItems.addButton")}
-				</Button>
+				<AddRelatedDropdown
+					onSelectItem={() => setIsItemDialogOpen(true)}
+					onSelectLink={() => setIsLinkDialogOpen(true)}
+				/>
 			</div>
 
 			{mediaItemDetails.relatedItems.length === 0 ? (
@@ -69,10 +84,28 @@ export function RelatedItems({ mediaItemDetails }: RelatedItemsProps) {
 				</div>
 			)}
 
+			{mediaItemDetails.resourceLinks.length > 0 && (
+				<div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+					{mediaItemDetails.resourceLinks.map((link) => (
+						<ResourceLinkCard
+							key={link.id}
+							resourceLink={link}
+							onRemove={() => handleRemoveLink(link.id)}
+							isRemoving={removingLinkId === link.id}
+						/>
+					))}
+				</div>
+			)}
+
 			<AddRelatedItemDialog
 				mediaItemId={mediaItemDetails.id}
-				isOpen={isDialogOpen}
-				onOpenChange={setIsDialogOpen}
+				isOpen={isItemDialogOpen}
+				onOpenChange={setIsItemDialogOpen}
+			/>
+			<AddRelatedLinkDialog
+				mediaItemId={mediaItemDetails.id}
+				isOpen={isLinkDialogOpen}
+				onOpenChange={setIsLinkDialogOpen}
 			/>
 		</div>
 	);

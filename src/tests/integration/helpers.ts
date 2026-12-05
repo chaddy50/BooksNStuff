@@ -9,6 +9,7 @@ import {
 	mediaItemInstances,
 	mediaItemProgressUpdates,
 	mediaItemRelations,
+	mediaItemResourceLinks,
 	mediaItems,
 	mediaItemTags,
 	nextUpItemOrder,
@@ -62,6 +63,7 @@ export async function truncateAll() {
 			media_item_instances,
 			media_item_tags,
 			media_item_relations,
+			media_item_resource_links,
 			view_item_order,
 			next_up_item_order,
 			media_items,
@@ -387,6 +389,29 @@ export async function insertMediaItemRelation(
 		mediaItemIdA: options.mediaItemIdA,
 		mediaItemIdB: options.mediaItemIdB,
 	});
+}
+
+type InsertResourceLinkOptions = {
+	mediaItemId: number;
+	url?: string;
+	title?: string;
+};
+
+/** Inserts a `media_item_resource_links` row and returns its id. */
+export async function insertResourceLink(
+	options: InsertResourceLinkOptions,
+): Promise<number> {
+	const [row] = await testDb
+		.insert(mediaItemResourceLinks)
+		.values({
+			mediaItemId: options.mediaItemId,
+			url: options.url ?? "https://example.com/article",
+			title: options.title ?? "Test Resource Link",
+		})
+		.returning({ id: mediaItemResourceLinks.id });
+
+	if (!row) throw new Error("insertResourceLink failed");
+	return row.id;
 }
 
 type InsertUserSettingsOptions = {

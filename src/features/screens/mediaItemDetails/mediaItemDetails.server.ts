@@ -26,6 +26,7 @@ import {
 import { getLocalDateString } from "#/lib/utils";
 import { inferStatusFromInstances } from "./mediaItemDetails";
 import { getRelatedMediaItems } from "./relatedItems.server";
+import { getResourceLinks } from "./resourceLinks.server";
 
 /**
  * The read and write logic behind the media item details screen.
@@ -102,6 +103,7 @@ export async function getMediaItemDetailsForUser(id: number, userId: string) {
 			progressPercent: parseProgressPercentColumn(i.progressPercent),
 		})),
 		relatedItems: await getRelatedMediaItems(id, userId),
+		resourceLinks: await getResourceLinks(id, userId),
 	};
 }
 
