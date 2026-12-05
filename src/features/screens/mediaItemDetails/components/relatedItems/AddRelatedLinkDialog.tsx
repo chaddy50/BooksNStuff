@@ -48,6 +48,7 @@ export function AddRelatedLinkDialog({
 			await addResourceLink({ data: { mediaItemId, url } });
 			router.invalidate();
 			setUrl("");
+			onOpenChange(false);
 		} catch {
 			setErrorMessage(t("relatedItems.linkAddFailed"));
 		} finally {

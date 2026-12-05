@@ -21,6 +21,8 @@ vi.mock("@tanstack/react-router", () => ({
 	useRouter: () => ({ invalidate }),
 }));
 
+const onOpenChange = vi.fn();
+
 const searchRelatedItemCandidates = vi.fn();
 const addRelatedMediaItem = vi.fn();
 vi.mock("#/features/screens/mediaItemDetails/relatedItems", () => ({
@@ -41,7 +43,7 @@ function renderDialog() {
 				<AddRelatedItemDialog
 					mediaItemId={MEDIA_ITEM_ID}
 					isOpen
-					onOpenChange={vi.fn()}
+					onOpenChange={onOpenChange}
 				/>
 			</TooltipProvider>
 		</QueryClientProvider>,
@@ -102,7 +104,7 @@ describe("AddRelatedItemDialog", () => {
 		).toBeInTheDocument();
 	});
 
-	it("adds the selected item and refreshes the page when a result is clicked", async () => {
+	it("adds the selected item, refreshes the page, and closes the dialog", async () => {
 		searchRelatedItemCandidates.mockResolvedValue([
 			{
 				id: 2,
@@ -122,6 +124,7 @@ describe("AddRelatedItemDialog", () => {
 				data: { mediaItemId: MEDIA_ITEM_ID, relatedMediaItemId: 2 },
 			});
 			expect(invalidate).toHaveBeenCalled();
+			expect(onOpenChange).toHaveBeenCalledWith(false);
 		});
 	});
 
