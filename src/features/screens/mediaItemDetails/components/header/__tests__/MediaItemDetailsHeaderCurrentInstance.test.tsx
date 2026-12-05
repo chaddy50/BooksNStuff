@@ -40,12 +40,16 @@ const baseProps: {
 	mediaItemId: number;
 	mediaItemType: MediaItemType;
 	statusChangedAt: string | null;
+	droppedReason: string | null;
 	onReviewAndComplete: () => void;
+	onRequestDrop: () => void;
 } = {
 	mediaItemId: 9,
 	mediaItemType: MediaItemType.BOOK,
 	statusChangedAt: null,
+	droppedReason: null,
 	onReviewAndComplete: vi.fn(),
+	onRequestDrop: vi.fn(),
 };
 
 function renderCurrentInstance(
@@ -182,23 +186,13 @@ describe("MediaItemDetailsHeaderCurrentInstance", () => {
 		).toBeInTheDocument();
 	});
 
-	it("drops the item when the tertiary Drop action is clicked", async () => {
-		const { updateMediaItemStatus } = await import(
-			"#/features/screens/mediaItemDetails/mediaItemDetails"
-		);
-		vi.mocked(updateMediaItemStatus).mockClear();
-		renderCurrentInstance();
+	it("requests the drop confirmation dialog, without dropping directly, when the tertiary Drop action is clicked while in progress", () => {
+		const onRequestDrop = vi.fn();
+		renderCurrentInstance({}, { onRequestDrop });
 
 		fireEvent.click(screen.getByText("mediaItemDetails.markAsDropped"));
 
-		await vi.waitFor(() =>
-			expect(updateMediaItemStatus).toHaveBeenCalledWith({
-				data: expect.objectContaining({
-					mediaItemId: 9,
-					status: MediaItemStatus.DROPPED,
-				}),
-			}),
-		);
+		expect(onRequestDrop).toHaveBeenCalledTimes(1);
 	});
 
 	it("shows 'On Hold since', a Resume action, and a Drop secondary action, with no editable progress field, while on hold", () => {
@@ -225,26 +219,46 @@ describe("MediaItemDetailsHeaderCurrentInstance", () => {
 		expect(dropButton).toHaveAttribute("data-variant", "outline");
 	});
 
-	it("drops the item when Drop is clicked while on hold", async () => {
-		const { updateMediaItemStatus } = await import(
-			"#/features/screens/mediaItemDetails/mediaItemDetails"
-		);
-		vi.mocked(updateMediaItemStatus).mockClear();
+	it("requests the drop confirmation dialog, without dropping directly, when Drop is clicked while on hold", () => {
+		const onRequestDrop = vi.fn();
 		renderCurrentInstance(
 			{},
-			{ status: MediaItemStatus.ON_HOLD, statusChangedAt: "2026-02-10" },
+			{
+				status: MediaItemStatus.ON_HOLD,
+				statusChangedAt: "2026-02-10",
+				onRequestDrop,
+			},
 		);
 
 		fireEvent.click(screen.getByText("mediaItemDetails.markAsDropped"));
 
-		await vi.waitFor(() =>
-			expect(updateMediaItemStatus).toHaveBeenCalledWith({
-				data: expect.objectContaining({
-					mediaItemId: 9,
-					status: MediaItemStatus.DROPPED,
-				}),
-			}),
+		expect(onRequestDrop).toHaveBeenCalledTimes(1);
+	});
+
+	it("shows the drop reason alongside the dropped-on date when one is stored", () => {
+		renderCurrentInstance(
+			{},
+			{
+				status: MediaItemStatus.DROPPED,
+				statusChangedAt: "2026-03-05",
+				droppedReason: "Lost interest",
+			},
 		);
+
+		expect(screen.getByText("Lost interest")).toBeInTheDocument();
+	});
+
+	it("shows only the dropped-on date, with no extra label, when no reason is stored", () => {
+		renderCurrentInstance(
+			{},
+			{
+				status: MediaItemStatus.DROPPED,
+				statusChangedAt: "2026-03-05",
+				droppedReason: null,
+			},
+		);
+
+		expect(screen.getByText("mediaItemDetails.droppedOn")).toBeInTheDocument();
 	});
 
 	it("resumes the item when Resume is clicked while dropped, with no Drop action shown", async () => {

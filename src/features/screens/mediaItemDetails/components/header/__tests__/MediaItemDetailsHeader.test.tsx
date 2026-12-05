@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "#/components/ui/tooltip";
@@ -563,6 +569,107 @@ describe("MediaItemDetailsHeader", () => {
 		expect(
 			screen.queryByRole("button", { name: "status.next_up" }),
 		).not.toBeInTheDocument();
+	});
+
+	it("shows a Drop quick action alongside Start and Next Up for a backlog item", () => {
+		renderMediaItemDetailsHeader({
+			mediaItemDetails: makeMediaItemDetails({
+				status: "backlog",
+				instances: [],
+			}),
+		});
+
+		expect(
+			screen.getByRole("button", { name: "mediaItemDetails.markAsDropped" }),
+		).toBeInTheDocument();
+	});
+
+	it("does not show a Drop quick action for non-backlog queue-action statuses", () => {
+		for (const status of ["next_up", "waiting_for_next_release", "done"]) {
+			renderMediaItemDetailsHeader({
+				mediaItemDetails: makeMediaItemDetails({ status, instances: [] }),
+			});
+			expect(
+				screen.queryByRole("button", {
+					name: "mediaItemDetails.markAsDropped",
+				}),
+			).not.toBeInTheDocument();
+			cleanup();
+		}
+	});
+
+	it("opens the drop confirmation dialog, without dropping directly, when the backlog Drop action is clicked", async () => {
+		const { updateMediaItemStatus } = await import(
+			"#/features/screens/mediaItemDetails/mediaItemDetails"
+		);
+		renderMediaItemDetailsHeader({
+			mediaItemDetails: makeMediaItemDetails({
+				status: "backlog",
+				instances: [],
+			}),
+		});
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.markAsDropped" }),
+		);
+
+		expect(
+			screen.getByText("mediaItemDetails.dropDialogTitle"),
+		).toBeInTheDocument();
+		expect(updateMediaItemStatus).not.toHaveBeenCalled();
+	});
+
+	it("drops a backlog item with the typed reason once the drop dialog is confirmed", async () => {
+		const { updateMediaItemStatus } = await import(
+			"#/features/screens/mediaItemDetails/mediaItemDetails"
+		);
+		renderMediaItemDetailsHeader({
+			mediaItemDetails: makeMediaItemDetails({
+				id: 7,
+				status: "backlog",
+				instances: [],
+			}),
+		});
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.markAsDropped" }),
+		);
+		const dialog = screen.getByRole("dialog");
+		fireEvent.change(within(dialog).getByRole("textbox"), {
+			target: { value: "Lost interest" },
+		});
+		fireEvent.click(within(dialog).getByText("mediaItemDetails.markAsDropped"));
+
+		await vi.waitFor(() =>
+			expect(updateMediaItemStatus).toHaveBeenCalledWith({
+				data: expect.objectContaining({
+					mediaItemId: 7,
+					status: "dropped",
+					dropReason: "Lost interest",
+				}),
+			}),
+		);
+		await vi.waitFor(() =>
+			expect(
+				screen.queryByText("mediaItemDetails.dropDialogTitle"),
+			).not.toBeInTheDocument(),
+		);
+	});
+
+	it("opens the drop confirmation dialog, without dropping directly, when Drop is clicked while in progress", () => {
+		renderMediaItemDetailsHeader({
+			mediaItemDetails: makeMediaItemDetails({
+				instances: [
+					{ id: 99, rating: 0, startedAt: "2026-01-01", completedAt: null },
+				],
+			}),
+		});
+
+		fireEvent.click(screen.getByText("mediaItemDetails.markAsDropped"));
+
+		expect(
+			screen.getByText("mediaItemDetails.dropDialogTitle"),
+		).toBeInTheDocument();
 	});
 
 	it("shows the most recent rating, a last-read caption, and a type-specific reread button when the item is done, with no status/purchase controls", () => {

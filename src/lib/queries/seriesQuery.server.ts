@@ -30,6 +30,7 @@ import {
 } from "#/lib/queries/ratingsQuery.server";
 import { inferSeriesStatus } from "#/lib/queries/seriesStatus";
 import { MAX_QUERY_LIMIT } from "#/lib/queries/types";
+import { getLocalDateString } from "#/lib/utils";
 
 // ---------------------------------------------------------------------------
 // runSeriesQuery
@@ -423,9 +424,13 @@ export async function syncSeriesStatus(
 		items.map((item) => item.id),
 	);
 
+	const hasSeriesStatusChanged = newStatus !== seriesRow.status;
 	const seriesUpdates: Partial<typeof series.$inferInsert> = {
 		status: newStatus,
 		rating: newRating,
+		...(hasSeriesStatusChanged && {
+			statusChangedAt: getLocalDateString(new Date()),
+		}),
 	};
 
 	await db

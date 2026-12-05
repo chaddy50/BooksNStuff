@@ -30,8 +30,10 @@ interface MediaItemDetailsHeaderCurrentInstanceProps {
 	mediaItemType: MediaItemType;
 	status: MediaItemStatus;
 	statusChangedAt: string | null;
+	droppedReason: string | null;
 	pageCount?: number;
 	onReviewAndComplete: () => void;
+	onRequestDrop: () => void;
 }
 
 export function MediaItemDetailsHeaderCurrentInstance(
@@ -42,8 +44,10 @@ export function MediaItemDetailsHeaderCurrentInstance(
 		mediaItemId,
 		status,
 		statusChangedAt,
+		droppedReason,
 		pageCount,
 		onReviewAndComplete,
+		onRequestDrop,
 	} = props;
 	const { t } = useTranslation();
 	const router = useRouter();
@@ -66,6 +70,7 @@ export function MediaItemDetailsHeaderCurrentInstance(
 	const captionLabels = [
 		getDateSegment(status, statusChangedAt, instance, t as never),
 		getConsumptionLabel(effectiveConsumptionInfo, t as (key: string) => string),
+		status === MediaItemStatus.DROPPED ? droppedReason : null,
 	].filter((label): label is string => label !== null);
 
 	async function handleProgressBlur() {
@@ -132,7 +137,7 @@ export function MediaItemDetailsHeaderCurrentInstance(
 						</Button>
 						<Button
 							variant="outline"
-							onClick={() => handleStatusChange(MediaItemStatus.DROPPED)}
+							onClick={onRequestDrop}
 							disabled={isUpdatingStatus}
 						>
 							{t("mediaItemDetails.markAsDropped")}
@@ -149,7 +154,7 @@ export function MediaItemDetailsHeaderCurrentInstance(
 						{isOnHold && (
 							<Button
 								variant="outline"
-								onClick={() => handleStatusChange(MediaItemStatus.DROPPED)}
+								onClick={onRequestDrop}
 								disabled={isUpdatingStatus}
 							>
 								{t("mediaItemDetails.markAsDropped")}

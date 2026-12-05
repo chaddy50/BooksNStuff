@@ -218,6 +218,8 @@ describe("getQueueCaptionLabels", () => {
 				MediaItemType.BOOK,
 				[],
 				null,
+				null,
+				null,
 				translate,
 			),
 		).toEqual([]);
@@ -229,6 +231,8 @@ describe("getQueueCaptionLabels", () => {
 				MediaItemStatus.NEXT_UP,
 				MediaItemType.BOOK,
 				[],
+				null,
+				null,
 				null,
 				translate,
 			),
@@ -242,6 +246,8 @@ describe("getQueueCaptionLabels", () => {
 				MediaItemType.BOOK,
 				[],
 				"2027-06-01",
+				null,
+				null,
 				translate,
 			),
 		).toEqual(['mediaItemDetails.expectedRelease:{"date":"Jun 01, 2027"}']);
@@ -253,6 +259,8 @@ describe("getQueueCaptionLabels", () => {
 				MediaItemStatus.WAITING_FOR_NEXT_RELEASE,
 				MediaItemType.BOOK,
 				[],
+				null,
+				null,
 				null,
 				translate,
 			),
@@ -271,6 +279,8 @@ describe("getQueueCaptionLabels", () => {
 				MediaItemType.MOVIE,
 				instances,
 				null,
+				null,
+				null,
 				translate,
 			),
 		).toEqual(['mediaItemDetails.lastWatched:{"date":"Mar 01, 2026"}']);
@@ -282,6 +292,53 @@ describe("getQueueCaptionLabels", () => {
 				MediaItemStatus.COMPLETED,
 				MediaItemType.BOOK,
 				[],
+				null,
+				null,
+				null,
+				translate,
+			),
+		).toEqual([]);
+	});
+
+	it("returns a dropped-on caption for a dropped item with no reason", () => {
+		expect(
+			getQueueCaptionLabels(
+				MediaItemStatus.DROPPED,
+				MediaItemType.BOOK,
+				[],
+				null,
+				"2026-04-01",
+				null,
+				translate,
+			),
+		).toEqual(['mediaItemDetails.droppedOn:{"date":"Apr 01, 2026"}']);
+	});
+
+	it("appends the drop reason after the dropped-on caption when one is present", () => {
+		expect(
+			getQueueCaptionLabels(
+				MediaItemStatus.DROPPED,
+				MediaItemType.BOOK,
+				[],
+				null,
+				"2026-04-01",
+				"Lost interest",
+				translate,
+			),
+		).toEqual([
+			'mediaItemDetails.droppedOn:{"date":"Apr 01, 2026"}',
+			"Lost interest",
+		]);
+	});
+
+	it("returns no caption for a dropped item with no statusChangedAt stamped", () => {
+		expect(
+			getQueueCaptionLabels(
+				MediaItemStatus.DROPPED,
+				MediaItemType.BOOK,
+				[],
+				null,
+				null,
 				null,
 				translate,
 			),

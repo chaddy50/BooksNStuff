@@ -271,6 +271,7 @@ export const series = pgTable("series", {
 	rating: decimal("rating", { precision: 3, scale: 1 }),
 	description: text("description"),
 	isOngoing: boolean("is_ongoing").notNull().default(false),
+	statusChangedAt: date("status_changed_at"),
 	sortName: text("sort_name").generatedAlwaysAs(
 		sql`CASE
 			WHEN LOWER(name) LIKE 'the %' THEN SUBSTRING(name FROM 5)
@@ -400,6 +401,7 @@ export const mediaItems = pgTable(
 			.default("not_purchased"),
 		expectedReleaseDate: date("expected_release_date"),
 		statusChangedAt: date("status_changed_at"),
+		droppedReason: text("dropped_reason"),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		updatedAt: timestamp("updated_at")
 			.defaultNow()

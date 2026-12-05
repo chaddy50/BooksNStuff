@@ -103,5 +103,16 @@ export function getSeriesCaptionLabels(
 		);
 	}
 
+	if (
+		seriesDetails.status === MediaItemStatus.DROPPED &&
+		seriesDetails.statusChangedAt
+	) {
+		labels.push(
+			t("seriesDetails.droppedOn", {
+				date: formatDate(seriesDetails.statusChangedAt),
+			}),
+		);
+	}
+
 	return labels;
 }

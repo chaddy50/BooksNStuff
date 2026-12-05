@@ -1304,6 +1304,62 @@ describe("updateMediaItemStatusForUser", () => {
 		expect(details.instances[0]?.completedAt).toBeNull();
 	});
 
+	it("stores the drop reason when dropping an item", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			status: MediaItemStatus.BACKLOG,
+		});
+
+		await updateMediaItemStatusForUser(
+			itemId,
+			MediaItemStatus.DROPPED,
+			USER_A,
+			undefined,
+			"Lost interest",
+		);
+
+		const details = await getMediaItemDetailsForUser(itemId, USER_A);
+		expect(details.droppedReason).toBe("Lost interest");
+	});
+
+	it("stores no drop reason when dropping without one", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			status: MediaItemStatus.BACKLOG,
+		});
+
+		await updateMediaItemStatusForUser(itemId, MediaItemStatus.DROPPED, USER_A);
+
+		const details = await getMediaItemDetailsForUser(itemId, USER_A);
+		expect(details.droppedReason).toBeNull();
+	});
+
+	it("clears the drop reason once a dropped item is resumed", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			status: MediaItemStatus.BACKLOG,
+		});
+		await updateMediaItemStatusForUser(
+			itemId,
+			MediaItemStatus.DROPPED,
+			USER_A,
+			undefined,
+			"Lost interest",
+		);
+
+		await updateMediaItemStatusForUser(
+			itemId,
+			MediaItemStatus.IN_PROGRESS,
+			USER_A,
+		);
+
+		const details = await getMediaItemDetailsForUser(itemId, USER_A);
+		expect(details.droppedReason).toBeNull();
+	});
+
 	it("returns a confirmation and leaves the series status unchanged when completing the last active item of an Ongoing series", async () => {
 		const seriesId = await insertSeries({
 			userId: USER_A,

@@ -76,6 +76,7 @@ describe("getSeriesCaptionLabels", () => {
 			name: "The Expanse",
 			type: MediaItemType.BOOK,
 			status: MediaItemStatus.BACKLOG,
+			statusChangedAt: null,
 			rating: 0,
 			description: null,
 			isOngoing: false,
@@ -233,6 +234,35 @@ describe("getSeriesCaptionLabels", () => {
 			items: [
 				makeItem({ status: MediaItemStatus.COMPLETED, completedAt: null }),
 			],
+		});
+
+		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([]);
+	});
+
+	it("includes the dropped-date caption when the series itself is Dropped", () => {
+		const seriesDetails = buildSeriesDetails({
+			status: MediaItemStatus.DROPPED,
+			statusChangedAt: "2026-04-01",
+		});
+
+		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([
+			'seriesDetails.droppedOn:{"date":"Apr 01, 2026"}',
+		]);
+	});
+
+	it("omits the dropped-date caption when the series is Dropped but has no stamped date", () => {
+		const seriesDetails = buildSeriesDetails({
+			status: MediaItemStatus.DROPPED,
+			statusChangedAt: null,
+		});
+
+		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([]);
+	});
+
+	it("omits the dropped-date caption when the series isn't Dropped", () => {
+		const seriesDetails = buildSeriesDetails({
+			status: MediaItemStatus.IN_PROGRESS,
+			statusChangedAt: "2026-04-01",
 		});
 
 		expect(getSeriesCaptionLabels(seriesDetails, translate)).toEqual([]);

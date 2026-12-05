@@ -33,12 +33,14 @@ interface MediaItemDetailsHeaderQueueActionsProps {
 	mediaItemDetails: MediaItemDetails;
 	isUpdatingStatus: boolean;
 	onStatusChange: (status: MediaItemStatus) => void;
+	onRequestDrop: () => void;
 }
 
 export function MediaItemDetailsHeaderQueueActions({
 	mediaItemDetails,
 	isUpdatingStatus,
 	onStatusChange,
+	onRequestDrop,
 }: MediaItemDetailsHeaderQueueActionsProps) {
 	const { t } = useTranslation();
 	const rating = getMostRecentRating(mediaItemDetails.instances);
@@ -52,6 +54,8 @@ export function MediaItemDetailsHeaderQueueActions({
 		mediaItemDetails.type,
 		mediaItemDetails.instances,
 		mediaItemDetails.expectedReleaseDate,
+		mediaItemDetails.statusChangedAt,
+		mediaItemDetails.droppedReason,
 		t as (key: string, options?: Record<string, unknown>) => string,
 	);
 
@@ -81,6 +85,15 @@ export function MediaItemDetailsHeaderQueueActions({
 						disabled={isUpdatingStatus}
 					>
 						{t(secondaryAction.labelKey as never)}
+					</Button>
+				)}
+				{mediaItemDetails.status === MediaItemStatus.BACKLOG && (
+					<Button
+						variant="outline"
+						onClick={onRequestDrop}
+						disabled={isUpdatingStatus}
+					>
+						{t("mediaItemDetails.markAsDropped")}
 					</Button>
 				)}
 			</div>
