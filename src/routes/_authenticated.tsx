@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { QuickSwitcherProvider } from "#/features/quickSwitcher/useQuickSwitcher";
 import { checkSession } from "#/features/screens/auth/checkSession";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -8,5 +9,13 @@ export const Route = createFileRoute("/_authenticated")({
 			throw redirect({ to: "/login" });
 		}
 	},
-	component: () => <Outlet />,
+	component: AuthenticatedLayout,
 });
+
+function AuthenticatedLayout() {
+	return (
+		<QuickSwitcherProvider>
+			<Outlet />
+		</QuickSwitcherProvider>
+	);
+}

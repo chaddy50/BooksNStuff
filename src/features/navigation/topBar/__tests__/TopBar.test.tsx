@@ -11,8 +11,8 @@ vi.mock("@tanstack/react-router", () => ({
 	useRouter: () => ({ history: { back: vi.fn() } }),
 }));
 
-vi.mock("#/features/navigation/topBar/components/AddMediaButton", () => ({
-	AddMediaButton: () => <button data-testid="add-media-button" type="button" />,
+vi.mock("#/features/navigation/topBar/components/SearchInput", () => ({
+	SearchInput: () => <input data-testid="search-input" type="text" />,
 }));
 
 let hiddenHeight = 0;
@@ -48,14 +48,13 @@ describe("TopBar", () => {
 		expect(rightRow).toHaveClass("w-full", "md:w-auto");
 	});
 
-	it("keeps the add button visually after the right slot at md and up", () => {
+	it("keeps the search trigger visually after the right slot at md and up", () => {
 		render(
 			<TopBar title="Library" right={<div data-testid="right-content" />} />,
 		);
 
-		const addButtonWrapper =
-			screen.getByTestId("add-media-button").parentElement;
-		expect(addButtonWrapper).toHaveClass("md:order-last");
+		const searchInputWrapper = screen.getByTestId("search-input").parentElement;
+		expect(searchInputWrapper).toHaveClass("md:order-last");
 	});
 
 	it("still renders without a right slot", () => {

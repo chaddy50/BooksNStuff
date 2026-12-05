@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useHeaderScrollOffset } from "#/components/hooks/useHeaderScrollOffset";
 import { Button } from "#/components/ui/button";
 import { cn } from "#/lib/utils";
-import { AddMediaButton } from "./components/AddMediaButton";
+import { SearchInput } from "./components/SearchInput";
 
 interface TopBarProps {
 	shouldShowBackButton?: boolean;
@@ -94,7 +94,7 @@ export function TopBar({
 						<span className="flex-1" />
 					)}
 					<span className="flex items-center gap-1 md:gap-2 md:order-last">
-						<AddMediaButton />
+						<SearchInput />
 					</span>
 					{right && (
 						<div className="w-full md:w-auto flex items-center gap-2">

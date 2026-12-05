@@ -2,12 +2,11 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "#/components/ui/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "#/components/ui/dialog";
+	ResponsiveDialog,
+	ResponsiveDialogDescription,
+	ResponsiveDialogHeader,
+	ResponsiveDialogTitle,
+} from "#/components/ui/responsive-dialog";
 import { searchMedia } from "#/features/mediaItemSearch/mediaItemSearch";
 import type {
 	SearchResultWithStatus,
@@ -21,10 +20,11 @@ import { SearchResults } from "./components/searchResults/SearchResults";
 interface SearchPopupProps {
 	isOpen: boolean;
 	onClose: () => void;
+	initialQuery?: string;
 }
 
 export function SearchPopup(props: SearchPopupProps) {
-	const { isOpen, onClose } = props;
+	const { isOpen, onClose, initialQuery } = props;
 	const { t } = useTranslation();
 	const [query, setQuery] = useState("");
 	const [filterType, setFilterType] = useState<SearchType>("all");
@@ -38,6 +38,7 @@ export function SearchPopup(props: SearchPopupProps) {
 	// Focus input when modal opens
 	useEffect(() => {
 		if (isOpen) {
+			setQuery(initialQuery ?? "");
 			setTimeout(() => inputRef.current?.focus(), 50);
 		} else {
 			// Reset state when closed
@@ -46,7 +47,7 @@ export function SearchPopup(props: SearchPopupProps) {
 			setIsSearching(false);
 			setIsCreateDialogOpen(false);
 		}
-	}, [isOpen]);
+	}, [isOpen, initialQuery]);
 
 	// Debounced search
 	useEffect(() => {
@@ -164,16 +165,20 @@ export function SearchPopup(props: SearchPopupProps) {
 
 	return (
 		<>
-			<Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-				<DialogContent
-					className="sm:max-w-xl p-0 gap-0"
-					onKeyDown={handleKeyDown}
-				>
-					<DialogHeader className="px-4 pt-4 pb-3 border-b border-border">
-						<DialogTitle className="sr-only">{t("search.title")}</DialogTitle>
-						<DialogDescription className="sr-only">
+			<ResponsiveDialog
+				open={isOpen}
+				onOpenChange={(open) => !open && onClose()}
+				className="sm:max-w-xl p-0 gap-0"
+			>
+				{/* biome-ignore lint/a11y/noStaticElementInteractions: roving-focus keyboard nav over the filters/result rows/create button below, not a role change */}
+				<div onKeyDown={handleKeyDown}>
+					<ResponsiveDialogHeader className="px-4 pt-4 pb-3 border-b border-border">
+						<ResponsiveDialogTitle className="sr-only">
+							{t("search.title")}
+						</ResponsiveDialogTitle>
+						<ResponsiveDialogDescription className="sr-only">
 							{t("search.description")}
-						</DialogDescription>
+						</ResponsiveDialogDescription>
 
 						<SearchEntryField
 							fieldRef={inputRef}
@@ -182,7 +187,7 @@ export function SearchPopup(props: SearchPopupProps) {
 						/>
 
 						<SearchFilters type={filterType} setType={setFilterType} />
-					</DialogHeader>
+					</ResponsiveDialogHeader>
 
 					<div className="overflow-y-auto max-h-[60vh] px-2 py-2">
 						<SearchResults
@@ -204,8 +209,8 @@ export function SearchPopup(props: SearchPopupProps) {
 							{t("search.createCustom")}
 						</Button>
 					</div>
-				</DialogContent>
-			</Dialog>
+				</div>
+			</ResponsiveDialog>
 
 			<CreateCustomItemDialog
 				isOpen={isCreateDialogOpen}

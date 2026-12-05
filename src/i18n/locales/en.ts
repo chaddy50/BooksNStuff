@@ -171,7 +171,6 @@ export const en = {
 		removeLink: "Remove {{title}} from related links",
 	},
 	search: {
-		addButton: "Add Item",
 		placeholder: "Search for books, movies, TV shows, games, podcasts...",
 		title: "Search & Add",
 		description:
@@ -638,5 +637,13 @@ export const en = {
 			wheel_and_pedals: "Wheel & Pedals",
 			virtual_reality: "Virtual Reality",
 		},
+	},
+	quickSwitcher: {
+		placeholder: "Search titles, creators, series, views...",
+		searching: "Searching...",
+		noMatchesTitle: "No matches in your library",
+		noMatchesFor: 'for "{{query}}"',
+		searchAndAdd: 'Search and add "{{query}}"',
+		triggerTooltip: "Press / or Ctrl+Space to search",
 	},
 } as const;

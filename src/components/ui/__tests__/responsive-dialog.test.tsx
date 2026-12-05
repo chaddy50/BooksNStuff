@@ -138,4 +138,50 @@ describe("ResponsiveDialog", () => {
 
 		expect(screen.getByText("Footer content")).toHaveClass("px-6", "border-t");
 	});
+
+	it("forwards onKeyDown to the dialog content at a desktop viewport", () => {
+		isMobile = false;
+		const onKeyDown = vi.fn();
+
+		render(
+			<ResponsiveDialog
+				open
+				onOpenChange={() => undefined}
+				onKeyDown={onKeyDown}
+			>
+				Content
+			</ResponsiveDialog>,
+		);
+
+		screen
+			.getByRole("dialog")
+			.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+			);
+
+		expect(onKeyDown).toHaveBeenCalledOnce();
+	});
+
+	it("forwards onKeyDown to the sheet content at a mobile viewport", () => {
+		isMobile = true;
+		const onKeyDown = vi.fn();
+
+		render(
+			<ResponsiveDialog
+				open
+				onOpenChange={() => undefined}
+				onKeyDown={onKeyDown}
+			>
+				Content
+			</ResponsiveDialog>,
+		);
+
+		screen
+			.getByRole("dialog")
+			.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+			);
+
+		expect(onKeyDown).toHaveBeenCalledOnce();
+	});
 });

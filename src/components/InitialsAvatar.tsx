@@ -1,12 +1,21 @@
 interface InitialsAvatarProps {
 	name: string;
+	size?: "default" | "sm";
 }
 
-export function InitialsAvatar({ name }: InitialsAvatarProps) {
+const SIZE_CLASS_NAMES: Record<"default" | "sm", string> = {
+	default: "size-14 text-lg",
+	sm: "size-7 text-xs",
+};
+
+export function InitialsAvatar({
+	name,
+	size = "default",
+}: InitialsAvatarProps) {
 	return (
 		<div
 			aria-hidden="true"
-			className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground"
+			className={`flex shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground ${SIZE_CLASS_NAMES[size]}`}
 		>
 			{getInitials(name)}
 		</div>
