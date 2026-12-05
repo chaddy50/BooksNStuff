@@ -32,7 +32,7 @@ describe("CreatorResultRow", () => {
 	});
 
 	it("renders larger when isHero is true", () => {
-		render(<CreatorResultRow result={result} isHero={true} />);
+		render(<CreatorResultRow result={result} isHero />);
 		expect(screen.getByText("Denis Villeneuve")).toHaveClass("text-base");
 		expect(screen.getByText("DV")).toHaveClass("size-14");
 	});

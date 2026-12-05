@@ -18,7 +18,7 @@ describe("SavedViewResultRow", () => {
 	});
 
 	it("renders larger when isHero is true", () => {
-		render(<SavedViewResultRow result={result} isHero={true} />);
+		render(<SavedViewResultRow result={result} isHero />);
 		expect(screen.getByText("Want to Buy")).toHaveClass("text-base");
 	});
 

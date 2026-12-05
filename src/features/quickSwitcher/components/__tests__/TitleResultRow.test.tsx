@@ -35,7 +35,7 @@ describe("TitleResultRow", () => {
 	});
 
 	it("renders larger when isHero is true", () => {
-		render(<TitleResultRow result={result} isHero={true} />);
+		render(<TitleResultRow result={result} isHero />);
 		expect(screen.getByText("Severance")).toHaveClass("text-base");
 	});
 

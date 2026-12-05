@@ -21,6 +21,7 @@ interface ResponsiveDialogProps {
 	children: React.ReactNode;
 	className?: string;
 	showCloseButton?: boolean;
+	onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
 }
 
 function ResponsiveDialog({
@@ -29,13 +30,18 @@ function ResponsiveDialog({
 	children,
 	className,
 	showCloseButton = true,
+	onKeyDown,
 }: ResponsiveDialogProps) {
 	const isMobile = useIsMobile();
 
 	if (isMobile) {
 		return (
 			<Sheet open={open} onOpenChange={onOpenChange}>
-				<SheetContent className={className} showCloseButton={false}>
+				<SheetContent
+					className={className}
+					showCloseButton={false}
+					onKeyDown={onKeyDown}
+				>
 					{children}
 				</SheetContent>
 			</Sheet>
@@ -44,7 +50,11 @@ function ResponsiveDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className={className} showCloseButton={showCloseButton}>
+			<DialogContent
+				className={className}
+				showCloseButton={showCloseButton}
+				onKeyDown={onKeyDown}
+			>
 				{children}
 			</DialogContent>
 		</Dialog>

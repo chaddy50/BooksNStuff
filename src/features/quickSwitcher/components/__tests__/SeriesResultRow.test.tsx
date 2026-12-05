@@ -25,7 +25,7 @@ describe("SeriesResultRow", () => {
 	});
 
 	it("renders larger when isHero is true", () => {
-		render(<SeriesResultRow result={result} isHero={true} />);
+		render(<SeriesResultRow result={result} isHero />);
 		expect(screen.getByText("The History of Middle-Earth")).toHaveClass(
 			"text-base",
 		);

@@ -55,7 +55,7 @@ describe("rankQuickSwitcherResults", () => {
 	it("caps the ranked list at 6 total results", () => {
 		const sevenContainsMatches: QuickSwitcherResult[] = Array.from(
 			{ length: 7 },
-			(_, index) => ({ ...title, id: index, title: `has severance in it` }),
+			(_, index) => ({ ...title, id: index, title: "has severance in it" }),
 		);
 
 		const ranked = rankQuickSwitcherResults(sevenContainsMatches, "severance");
