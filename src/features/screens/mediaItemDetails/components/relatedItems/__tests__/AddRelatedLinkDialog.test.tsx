@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe("AddRelatedLinkDialog", () => {
-	it("adds the link, refreshes the page, and clears the input without closing the dialog", async () => {
+	it("adds the link, refreshes the page, and closes the dialog", async () => {
 		renderDialog();
 
 		typeUrl("https://newyorker.com/darcy");
@@ -69,9 +69,8 @@ describe("AddRelatedLinkDialog", () => {
 				},
 			});
 			expect(invalidate).toHaveBeenCalled();
+			expect(onOpenChange).toHaveBeenCalledWith(false);
 		});
-		expect(screen.getByRole("textbox")).toHaveValue("");
-		expect(onOpenChange).not.toHaveBeenCalledWith(false);
 	});
 
 	it("shows an inline error for an unparsable URL and never calls addResourceLink", () => {

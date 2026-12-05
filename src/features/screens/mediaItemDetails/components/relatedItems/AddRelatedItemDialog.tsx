@@ -71,6 +71,7 @@ export function AddRelatedItemDialog({
 		queryClient.invalidateQueries({
 			queryKey: ["relatedItemCandidates", mediaItemId],
 		});
+		onOpenChange(false);
 	}
 
 	const trimmedQuery = debouncedQuery.trim();
