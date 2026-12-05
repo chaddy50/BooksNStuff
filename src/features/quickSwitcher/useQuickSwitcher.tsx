@@ -9,10 +9,11 @@ interface QuickSwitcherContextValue {
 	isOpen: boolean;
 }
 
-// skipcq: JS-W1042 - createContext's parameter is required, not an optional default; omitting it is a type error here
-const QuickSwitcherContext = createContext<
-	QuickSwitcherContextValue | undefined
->(undefined);
+type QuickSwitcherContextState = QuickSwitcherContextValue | undefined;
+
+// createContext's parameter is required, not an optional default; omitting it is a type error here.
+const QuickSwitcherContext =
+	createContext<QuickSwitcherContextState>(undefined); // skipcq: JS-W1042
 
 export function QuickSwitcherProvider({ children }: { children: ReactNode }) {
 	const [isOpen, setIsOpen] = useState(false);
