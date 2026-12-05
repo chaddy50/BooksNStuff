@@ -2,6 +2,7 @@ import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 
+import { useVirtualKeyboardInset } from "#/components/hooks/useVirtualKeyboardInset";
 import { cn } from "#/lib/utils";
 
 import { Input } from "./input";
@@ -33,6 +34,7 @@ export function SearchableCombobox({
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [query, setQuery] = React.useState("");
 	const inputRef = React.useRef<HTMLInputElement>(null);
+	const keyboardInset = useVirtualKeyboardInset();
 
 	const filteredItems = query
 		? items.filter((item) =>
@@ -90,6 +92,7 @@ export function SearchableCombobox({
 				<PopoverPrimitive.Content
 					align="start"
 					sideOffset={4}
+					collisionPadding={{ bottom: keyboardInset }}
 					onOpenAutoFocus={(e) => {
 						e.preventDefault();
 						inputRef.current?.focus();
