@@ -246,6 +246,23 @@ async function writeItemStatus(
 		.where(and(eq(mediaItems.id, mediaItemId), eq(mediaItems.userId, userId)));
 }
 
+function isActiveStatus(status: MediaItemStatus): boolean {
+	return (
+		status === MediaItemStatus.IN_PROGRESS ||
+		status === MediaItemStatus.COMPLETED
+	);
+}
+
+function didItemNewlyComplete(
+	previousStatus: MediaItemStatus,
+	newStatus: MediaItemStatus,
+): boolean {
+	return (
+		previousStatus !== MediaItemStatus.COMPLETED &&
+		newStatus === MediaItemStatus.COMPLETED
+	);
+}
+
 async function syncSeriesAfterItemStatusChange(
 	seriesId: number | null,
 	userId: string,
@@ -255,22 +272,16 @@ async function syncSeriesAfterItemStatusChange(
 ): Promise<SeriesCompletionConfirmation | null> {
 	if (!seriesId) return null;
 
-	const hasStatusChanged = newStatus !== previousStatus;
-	const isNowActive =
-		newStatus === MediaItemStatus.IN_PROGRESS ||
-		newStatus === MediaItemStatus.COMPLETED;
-	if (hasStatusChanged && isNowActive) {
+	const hasBecomeActive =
+		newStatus !== previousStatus && isActiveStatus(newStatus);
+	if (hasBecomeActive) {
 		await demoteStaleNextUpItems(seriesId, userId, mediaItemId);
 	}
-
-	const isItemNewlyCompleting =
-		previousStatus !== MediaItemStatus.COMPLETED &&
-		newStatus === MediaItemStatus.COMPLETED;
 
 	return syncSeriesStatusWithCompletionConfirmation(
 		seriesId,
 		userId,
-		isItemNewlyCompleting,
+		didItemNewlyComplete(previousStatus, newStatus),
 	);
 }
 
