@@ -28,6 +28,7 @@ import {
 	fetchLatestRatingsByMediaItemId,
 	parseRatingColumn,
 } from "#/lib/queries/ratingsQuery.server";
+import { buildSeriesItemOrderClauses } from "#/lib/queries/seriesItemOrder.server";
 import { inferSeriesStatus } from "#/lib/queries/seriesStatus";
 import { MAX_QUERY_LIMIT } from "#/lib/queries/types";
 import { getLocalDateString } from "#/lib/utils";
@@ -201,9 +202,7 @@ export async function runSeriesQuery(
 				${mediaItems.coverImageUrl} AS cover_image_url,
 				${mediaItems.title} AS title,
 				ROW_NUMBER() OVER (
-					ORDER BY (NULLIF(${mediaItems.metadata}->>'seriesBookNumber', ''))::float ASC NULLS LAST,
-						${mediaItems.releaseDate} ASC,
-						${mediaItems.sortTitle} ASC
+					ORDER BY ${sql.join(buildSeriesItemOrderClauses(), sql`, `)}
 				) AS rn
 			FROM ${mediaItems}
 			WHERE ${mediaItems.seriesId} = ${sql.raw('"series"."id"')}
@@ -236,10 +235,7 @@ export async function runSeriesQuery(
 				${mediaItems.status} AS status,
 				${mediaItems.purchaseStatus} AS purchase_status,
 				ROW_NUMBER() OVER (
-					ORDER BY (NULLIF(${mediaItems.metadata}->>'seriesBookNumber', ''))::float ASC NULLS LAST,
-						${mediaItems.releaseDate} ASC,
-						${mediaItems.sortTitle} ASC,
-						${mediaItems.id} ASC
+					ORDER BY ${sql.join(buildSeriesItemOrderClauses(), sql`, `)}
 				) AS rn
 			FROM ${mediaItems}
 			WHERE ${mediaItems.seriesId} = ${sql.raw('"series"."id"')}
@@ -489,4 +485,40 @@ export async function syncSeriesStatusWithCompletionConfirmation(
 	}
 	await syncSeriesStatus(seriesId, userId);
 	return null;
+}
+
+/**
+ * Demotes an explicit NEXT_UP item back to BACKLOG once the user has moved
+ * past it — true series order is the authority, not which item was manually
+ * marked. An explicit NEXT_UP still ahead of justChangedItemId is left alone.
+ */
+export async function demoteStaleNextUpItems(
+	seriesId: number,
+	userId: string,
+	justChangedItemId: number,
+): Promise<void> {
+	const items = await db
+		.select({ id: mediaItems.id, status: mediaItems.status })
+		.from(mediaItems)
+		.where(
+			and(eq(mediaItems.seriesId, seriesId), eq(mediaItems.userId, userId)),
+		)
+		.orderBy(...buildSeriesItemOrderClauses());
+
+	const changedIndex = items.findIndex((item) => item.id === justChangedItemId);
+	if (changedIndex === -1) return;
+
+	const staleIds = items
+		.slice(0, changedIndex)
+		.filter((item) => item.status === MediaItemStatus.NEXT_UP)
+		.map((item) => item.id);
+
+	if (staleIds.length === 0) return;
+
+	await db
+		.update(mediaItems)
+		.set({ status: MediaItemStatus.BACKLOG })
+		.where(
+			and(inArray(mediaItems.id, staleIds), eq(mediaItems.userId, userId)),
+		);
 }

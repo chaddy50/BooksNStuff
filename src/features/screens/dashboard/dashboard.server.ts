@@ -24,6 +24,7 @@ import {
 	fetchLatestRatingsByMediaItemId,
 	getLatestRating,
 } from "#/lib/queries/ratingsQuery.server";
+import { buildSeriesItemOrderClauses } from "#/lib/queries/seriesItemOrder.server";
 import {
 	findFirstMatchAfterIndex,
 	findLastIndexWhere,
@@ -212,11 +213,7 @@ export async function fetchNextInSeriesItems(
 				ne(series.status, MediaItemStatus.DROPPED),
 			),
 		)
-		.orderBy(
-			mediaItems.seriesId,
-			sql`NULLIF(media_items.metadata->>'seriesBookNumber', '')::numeric NULLS LAST`,
-			mediaItems.releaseDate,
-		);
+		.orderBy(mediaItems.seriesId, ...buildSeriesItemOrderClauses());
 
 	// Group all series items by seriesId, preserving DB order
 	const allItemsBySeriesId = new Map<number, typeof allSeriesItems>();
@@ -293,11 +290,14 @@ async function fetchMergedNextUpItems(
 		),
 	]);
 
-	const explicitNextUpIds = new Set(
-		explicitNextUpItemsRaw.map((item) => item.id),
+	const explicitNextUpSeriesIds = new Set(
+		explicitNextUpItemsRaw
+			.map((item) => item.seriesId)
+			.filter((seriesId): seriesId is number => seriesId !== null),
 	);
 	const dedupedAutoItems = autoNextInSeriesItemsRaw.filter(
-		(item) => !explicitNextUpIds.has(item.id),
+		(item) =>
+			item.seriesId === null || !explicitNextUpSeriesIds.has(item.seriesId),
 	);
 	return [...explicitNextUpItemsRaw, ...dedupedAutoItems];
 }

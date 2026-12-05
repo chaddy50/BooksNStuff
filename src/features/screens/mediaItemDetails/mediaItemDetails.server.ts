@@ -19,6 +19,7 @@ import { MediaItemStatus, type MediaItemType } from "#/lib/enums";
 import { parseProgressPercentColumn } from "#/lib/queries/progressQuery.server";
 import { parseRatingColumn } from "#/lib/queries/ratingsQuery.server";
 import {
+	demoteStaleNextUpItems,
 	type SeriesCompletionConfirmation,
 	syncSeriesStatus,
 	syncSeriesStatusWithCompletionConfirmation,
@@ -245,13 +246,22 @@ async function writeItemStatus(
 		.where(and(eq(mediaItems.id, mediaItemId), eq(mediaItems.userId, userId)));
 }
 
-function syncSeriesAfterItemStatusChange(
+async function syncSeriesAfterItemStatusChange(
 	seriesId: number | null,
 	userId: string,
 	previousStatus: MediaItemStatus,
 	newStatus: MediaItemStatus,
+	mediaItemId: number,
 ): Promise<SeriesCompletionConfirmation | null> {
-	if (!seriesId) return Promise.resolve(null);
+	if (!seriesId) return null;
+
+	const hasStatusChanged = newStatus !== previousStatus;
+	const isNowActive =
+		newStatus === MediaItemStatus.IN_PROGRESS ||
+		newStatus === MediaItemStatus.COMPLETED;
+	if (hasStatusChanged && isNowActive) {
+		await demoteStaleNextUpItems(seriesId, userId, mediaItemId);
+	}
 
 	const isItemNewlyCompleting =
 		previousStatus !== MediaItemStatus.COMPLETED &&
@@ -300,6 +310,7 @@ export async function saveInstanceForUser(
 		userId,
 		item.status,
 		newStatus,
+		mediaItemId,
 	);
 }
 
@@ -390,6 +401,7 @@ export async function deleteInstanceForUser(
 		userId,
 		instanceBeingDeleted.status,
 		newStatus,
+		instanceBeingDeleted.mediaItemId,
 	);
 }
 
@@ -480,6 +492,7 @@ export async function updateMediaItemStatusForUser(
 		userId,
 		item.status,
 		status,
+		mediaItemId,
 	);
 }
 

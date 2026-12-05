@@ -266,6 +266,55 @@ describe("cover items", () => {
 
 		expect(result.items[0].coverItems).toEqual([]);
 	});
+
+	it("orders podcast episodes by episodeNumbers when seriesBookNumber is absent, even if releaseDate is out of order", async () => {
+		const seriesId = await makeSeries({
+			name: "Podcast Arcs",
+			type: MediaItemType.PODCAST,
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			title: "Episode 2",
+			coverImageUrl: "/ep-2.jpg",
+			releaseDate: "2026-01-01",
+			metadata: { episodeNumbers: [2] },
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			title: "Episode 1",
+			coverImageUrl: "/ep-1.jpg",
+			releaseDate: "2026-02-01",
+			metadata: { episodeNumbers: [1] },
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].coverItems).toEqual([
+			{ coverImageUrl: "/ep-1.jpg", title: "Episode 1" },
+			{ coverImageUrl: "/ep-2.jpg", title: "Episode 2" },
+		]);
+	});
+
+	it("does not fail the query when firstPublishedAt is not a parseable date", async () => {
+		const seriesId = await makeSeries({ name: "Malformed Podcast" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			title: "Malformed",
+			metadata: { firstPublishedAt: "unknown" },
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].coverItems).toEqual([
+			{ coverImageUrl: null, title: "Malformed" },
+		]);
+	});
 });
 
 // ---------------------------------------------------------------------------
@@ -484,6 +533,40 @@ describe("nextItemStatus derivation", () => {
 		const result = await runSeriesQuery({}, USER);
 
 		expect(result.items[0].nextItemStatus).toBeNull();
+	});
+
+	it("picks the next podcast episode by episodeNumbers, not by releaseDate, when they disagree", async () => {
+		const seriesId = await makeSeries({ type: MediaItemType.PODCAST });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			status: MediaItemStatus.IN_PROGRESS,
+			releaseDate: "2026-01-03",
+			metadata: { episodeNumbers: [3] },
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			status: MediaItemStatus.BACKLOG,
+			purchaseStatus: PurchaseStatus.PURCHASED,
+			releaseDate: "2026-01-05",
+			metadata: { episodeNumbers: [4] },
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			status: MediaItemStatus.BACKLOG,
+			purchaseStatus: PurchaseStatus.NOT_PURCHASED,
+			releaseDate: "2026-01-04",
+			metadata: { episodeNumbers: [5] },
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].nextItemStatus).toBe(NextItemStatus.PURCHASED);
 	});
 });
 
