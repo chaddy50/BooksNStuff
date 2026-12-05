@@ -106,6 +106,38 @@ function activateFocusedResult(
 	activeElement.click();
 }
 
+/** Roving-focus keyboard nav over the input and the result/search-and-add rows below it. */
+function handleQuickSwitcherKeyDown(
+	keyboardEvent: KeyboardEvent<HTMLElement>,
+	inputElement: HTMLInputElement | null,
+) {
+	const targetContainer = keyboardEvent.currentTarget as HTMLElement;
+	const resultElements = Array.from(
+		targetContainer.querySelectorAll<HTMLElement>("[data-result]"),
+	);
+	const activeElement = document.activeElement as HTMLElement;
+	const isOnInput = activeElement === inputElement;
+	const resultIndex = resultElements.indexOf(activeElement);
+
+	switch (keyboardEvent.key) {
+		case "ArrowDown":
+			keyboardEvent.preventDefault();
+			moveFocusOnArrowDown(resultElements, isOnInput, resultIndex);
+			break;
+		case "ArrowUp":
+			keyboardEvent.preventDefault();
+			moveFocusOnArrowUp(resultElements, resultIndex, () =>
+				inputElement?.focus(),
+			);
+			break;
+		case "Enter":
+			activateFocusedResult(keyboardEvent, resultIndex, activeElement);
+			break;
+		default:
+			break;
+	}
+}
+
 type ResultsAreaState = "searching" | "results" | "no-matches" | "idle";
 
 function resolveResultsAreaState(
@@ -119,30 +151,14 @@ function resolveResultsAreaState(
 	return "idle";
 }
 
-export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
-	const { t } = useTranslation();
-	const navigate = useNavigate();
-	const [query, setQuery] = useState("");
+/** Debounced search against the trimmed query; results/searching reset on their own once the query goes blank. */
+function useQuickSwitcherSearch(trimmedQuery: string): {
+	results: QuickSwitcherResult[];
+	isSearching: boolean;
+} {
 	const [results, setResults] = useState<QuickSwitcherResult[]>([]);
 	const [isSearching, setIsSearching] = useState(false);
-	const [isAddItemPopupOpen, setIsAddItemPopupOpen] = useState(false);
-	const [addItemQuery, setAddItemQuery] = useState("");
-	const inputRef = useRef<HTMLInputElement>(null);
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	const trimmedQuery = query.trim();
-	const hasQuery = trimmedQuery.length > 0;
-	const hasResults = results.length > 0;
-
-	useEffect(() => {
-		if (isOpen) {
-			setTimeout(() => inputRef.current?.focus(), 50);
-		} else {
-			setQuery("");
-			setResults([]);
-			setIsSearching(false);
-		}
-	}, [isOpen]);
 
 	useEffect(() => {
 		if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -174,6 +190,35 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 		};
 	}, [trimmedQuery]);
 
+	return { results, isSearching };
+}
+
+export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const [query, setQuery] = useState("");
+	const [isAddItemPopupOpen, setIsAddItemPopupOpen] = useState(false);
+	const [addItemQuery, setAddItemQuery] = useState("");
+	const inputRef = useRef<HTMLInputElement>(null);
+
+	const trimmedQuery = query.trim();
+	const hasQuery = trimmedQuery.length > 0;
+	const { results, isSearching } = useQuickSwitcherSearch(trimmedQuery);
+	const hasResults = results.length > 0;
+	const resultsAreaState = resolveResultsAreaState(
+		isSearching,
+		hasQuery,
+		hasResults,
+	);
+
+	useEffect(() => {
+		if (isOpen) {
+			setTimeout(() => inputRef.current?.focus(), 50);
+		} else {
+			setQuery("");
+		}
+	}, [isOpen]);
+
 	function handleSelectResult(result: QuickSwitcherResult) {
 		onClose();
 		navigate(resultRouteParams(result) as never);
@@ -185,46 +230,14 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 		onClose();
 	}
 
-	function handleKeyDown(keyboardEvent: KeyboardEvent<HTMLElement>) {
-		const targetContainer = keyboardEvent.currentTarget as HTMLElement;
-		const resultElements = Array.from(
-			targetContainer.querySelectorAll<HTMLElement>("[data-result]"),
-		);
-		const activeElement = document.activeElement as HTMLElement;
-		const isOnInput = activeElement === inputRef.current;
-		const resultIndex = resultElements.indexOf(activeElement);
-
-		switch (keyboardEvent.key) {
-			case "ArrowDown":
-				keyboardEvent.preventDefault();
-				moveFocusOnArrowDown(resultElements, isOnInput, resultIndex);
-				break;
-			case "ArrowUp":
-				keyboardEvent.preventDefault();
-				moveFocusOnArrowUp(resultElements, resultIndex, () =>
-					inputRef.current?.focus(),
-				);
-				break;
-			case "Enter":
-				activateFocusedResult(keyboardEvent, resultIndex, activeElement);
-				break;
-			default:
-				break;
-		}
-	}
-
-	const resultsAreaState = resolveResultsAreaState(
-		isSearching,
-		hasQuery,
-		hasResults,
-	);
-
 	return (
 		<>
 			<ResponsiveDialog
 				open={isOpen}
 				onOpenChange={(open) => !open && onClose()}
-				onKeyDown={handleKeyDown}
+				onKeyDown={(event) =>
+					handleQuickSwitcherKeyDown(event, inputRef.current)
+				}
 				className="sm:max-w-xl p-0 gap-0"
 			>
 				<ResponsiveDialogTitle className="sr-only">
