@@ -1,20 +1,15 @@
 import { useRouter } from "@tanstack/react-router";
-import { ChevronDown, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MediaItemCard } from "#/components/MediaItemCard";
 import { SectionLabel } from "#/components/SectionLabel";
 import { Button } from "#/components/ui/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "#/components/ui/dropdown-menu";
 import type { MediaItemDetails } from "#/features/screens/mediaItemDetails/mediaItemDetails";
 import { removeRelatedMediaItem } from "#/features/screens/mediaItemDetails/relatedItems";
 import { removeResourceLink } from "#/features/screens/mediaItemDetails/resourceLinks";
+import { AddRelatedDropdown } from "./AddRelatedDropdown";
 import { AddRelatedItemDialog } from "./AddRelatedItemDialog";
 import { AddRelatedLinkDialog } from "./AddRelatedLinkDialog";
 import { ResourceLinkCard } from "./ResourceLinkCard";
@@ -59,22 +54,10 @@ export function RelatedItems({ mediaItemDetails }: RelatedItemsProps) {
 		<div>
 			<div className="flex items-center justify-between mb-3">
 				<SectionLabel>{t("relatedItems.title")}</SectionLabel>
-				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
-						<Button variant="outline" size="sm">
-							{t("relatedItems.addButton")}
-							<ChevronDown className="size-3.5" />
-						</Button>
-					</DropdownMenuTrigger>
-					<DropdownMenuContent align="end">
-						<DropdownMenuItem onSelect={() => setIsItemDialogOpen(true)}>
-							{t("relatedItems.addItemOption")}
-						</DropdownMenuItem>
-						<DropdownMenuItem onSelect={() => setIsLinkDialogOpen(true)}>
-							{t("relatedItems.addLinkOption")}
-						</DropdownMenuItem>
-					</DropdownMenuContent>
-				</DropdownMenu>
+				<AddRelatedDropdown
+					onSelectItem={() => setIsItemDialogOpen(true)}
+					onSelectLink={() => setIsLinkDialogOpen(true)}
+				/>
 			</div>
 
 			{mediaItemDetails.relatedItems.length === 0 ? (

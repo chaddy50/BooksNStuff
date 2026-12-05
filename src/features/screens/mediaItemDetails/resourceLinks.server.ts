@@ -97,7 +97,7 @@ async function fetchPageTitle(url: string): Promise<string | null> {
 	}
 }
 
-export async function getResourceLinks(
+export function getResourceLinks(
 	mediaItemId: number,
 	userId: string,
 ): Promise<ResourceLink[]> {

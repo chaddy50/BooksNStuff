@@ -56,7 +56,6 @@ afterEach(() => {
 
 describe("AddRelatedLinkDialog", () => {
 	it("adds the link, refreshes the page, and clears the input without closing the dialog", async () => {
-		addResourceLink.mockResolvedValue(undefined);
 		renderDialog();
 
 		typeUrl("https://newyorker.com/darcy");

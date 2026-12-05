@@ -20,12 +20,7 @@ interface AddRelatedLinkDialogProps {
 }
 
 function isParsableUrl(value: string): boolean {
-	try {
-		new URL(value);
-		return true;
-	} catch {
-		return false;
-	}
+	return URL.canParse(value);
 }
 
 export function AddRelatedLinkDialog({

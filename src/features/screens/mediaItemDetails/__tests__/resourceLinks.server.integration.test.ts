@@ -122,7 +122,7 @@ describe("addResourceLink", () => {
 		vi.stubGlobal("fetch", fetchMock);
 
 		await expect(
-			addResourceLink(book, "javascript:alert(1)", USER_A),
+			addResourceLink(book, "ftp://example.com/file", USER_A),
 		).rejects.toThrow();
 
 		expect(await getResourceLinks(book, USER_A)).toEqual([]);
