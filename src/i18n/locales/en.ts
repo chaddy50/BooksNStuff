@@ -146,6 +146,9 @@ export const en = {
 		editEntryDescription:
 			"Update when this entry was started and completed, and how it was consumed.",
 		markAsDropped: "Drop",
+		dropDialogTitle: "Drop this item?",
+		dropDialogDescription: "You can note why, or just confirm.",
+		dropReasonLabel: "Reason (optional)",
 	},
 	relatedItems: {
 		title: "Related",
@@ -224,6 +227,7 @@ export const en = {
 		nextItemNotYetReleased: "Next item not yet released",
 		nextItemReleases: "Next item expected to release {{date}}",
 		completedOn: "Completed {{date}}",
+		droppedOn: "Dropped {{date}}",
 		edit: "Edit Series",
 		editDescription:
 			"Update this series' name, description, and completion status.",

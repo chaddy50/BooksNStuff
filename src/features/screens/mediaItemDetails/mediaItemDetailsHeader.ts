@@ -84,24 +84,81 @@ export function getPageCount(
 	return (metadata as { pageCount?: number } | null)?.pageCount;
 }
 
-/** Plain-text status caption shown for a status with no unfinished instance, beneath the status heading — Done and Waiting for Next Release are the only statuses with anything extra to say here. */
+type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
+
+function getWaitingForReleaseCaptionLabels(
+	expectedReleaseDate: string | null,
+	t: TranslateFn,
+): string[] {
+	if (!expectedReleaseDate) return [];
+	return [
+		t("mediaItemDetails.expectedRelease", {
+			date: formatDate(expectedReleaseDate),
+		}),
+	];
+}
+
+function getDroppedCaptionLabels(
+	statusChangedAt: string | null,
+	droppedReason: string | null,
+	t: TranslateFn,
+): string[] {
+	if (!statusChangedAt) return [];
+	const droppedOnLabel = t("mediaItemDetails.droppedOn", {
+		date: formatDate(statusChangedAt),
+	});
+	return droppedReason ? [droppedOnLabel, droppedReason] : [droppedOnLabel];
+}
+
+function getCompletedCaptionLabels(
+	type: MediaItemType,
+	instances: Instance[],
+	t: TranslateFn,
+): string[] {
+	const date = getMostRecentCompletedDate(instances);
+	if (!date) return [];
+	return [t(getLastConsumedLabelKey(type), { date: formatDate(date) })];
+}
+
+const CAPTION_LABEL_BUILDER_BY_STATUS: Partial<
+	Record<
+		MediaItemStatus,
+		(context: {
+			type: MediaItemType;
+			instances: Instance[];
+			expectedReleaseDate: string | null;
+			statusChangedAt: string | null;
+			droppedReason: string | null;
+			t: TranslateFn;
+		}) => string[]
+	>
+> = {
+	[MediaItemStatus.WAITING_FOR_NEXT_RELEASE]: ({ expectedReleaseDate, t }) =>
+		getWaitingForReleaseCaptionLabels(expectedReleaseDate, t),
+	[MediaItemStatus.DROPPED]: ({ statusChangedAt, droppedReason, t }) =>
+		getDroppedCaptionLabels(statusChangedAt, droppedReason, t),
+	[MediaItemStatus.COMPLETED]: ({ type, instances, t }) =>
+		getCompletedCaptionLabels(type, instances, t),
+};
+
+/** Plain-text status caption shown for a status with no unfinished instance, beneath the status heading — Done, Waiting for Next Release, and Dropped are the only statuses with anything extra to say here. */
 export function getQueueCaptionLabels(
 	status: MediaItemStatus,
 	type: MediaItemType,
 	instances: Instance[],
 	expectedReleaseDate: string | null,
-	t: (key: string, options?: Record<string, unknown>) => string,
+	statusChangedAt: string | null,
+	droppedReason: string | null,
+	t: TranslateFn,
 ): string[] {
-	if (status === MediaItemStatus.WAITING_FOR_NEXT_RELEASE) {
-		if (!expectedReleaseDate) return [];
-		return [
-			t("mediaItemDetails.expectedRelease", {
-				date: formatDate(expectedReleaseDate),
-			}),
-		];
-	}
-	if (status !== MediaItemStatus.COMPLETED) return [];
-	const date = getMostRecentCompletedDate(instances);
-	if (!date) return [];
-	return [t(getLastConsumedLabelKey(type), { date: formatDate(date) })];
+	const buildCaptionLabels = CAPTION_LABEL_BUILDER_BY_STATUS[status];
+	if (!buildCaptionLabels) return [];
+	return buildCaptionLabels({
+		type,
+		instances,
+		expectedReleaseDate,
+		statusChangedAt,
+		droppedReason,
+		t,
+	});
 }

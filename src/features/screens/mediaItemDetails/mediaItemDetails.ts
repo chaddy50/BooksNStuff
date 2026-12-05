@@ -83,11 +83,18 @@ export const updateMediaItemStatus = createServerFn({ method: "POST" })
 			mediaItemId: z.number(),
 			status: z.enum(mediaItemStatusEnum.enumValues),
 			today: z.string().optional(),
+			dropReason: z.string().optional(),
 		}),
 	)
-	.handler(async ({ data: { mediaItemId, status, today } }) => {
+	.handler(async ({ data: { mediaItemId, status, today, dropReason } }) => {
 		const user = await getLoggedInUser();
-		return updateMediaItemStatusForUser(mediaItemId, status, user.id, today);
+		return updateMediaItemStatusForUser(
+			mediaItemId,
+			status,
+			user.id,
+			today,
+			dropReason,
+		);
 	});
 
 export type SeriesCompletionConfirmation = NonNullable<

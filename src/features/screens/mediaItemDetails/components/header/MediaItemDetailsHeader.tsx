@@ -20,6 +20,7 @@ import {
 } from "#/features/screens/mediaItemDetails/mediaItemDetailsHeader";
 import { MediaItemStatus } from "#/lib/enums";
 import { getLocalDateString } from "#/lib/utils";
+import { DropMediaItemDialog } from "./components/DropMediaItemDialog";
 import { MediaItemDetailsHeaderCurrentInstance } from "./MediaItemDetailsHeaderCurrentInstance";
 import { MediaItemDetailsHeaderMetaList } from "./MediaItemDetailsHeaderMetaList";
 import { MediaItemDetailsHeaderQueueActions } from "./MediaItemDetailsHeaderQueueActions";
@@ -46,6 +47,7 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 	} = props;
 	const router = useRouter();
 	const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+	const [isDropDialogOpen, setIsDropDialogOpen] = useState(false);
 	const rating = getMostRecentRating(mediaItemDetails.instances);
 	const unfinishedInstance = getUnfinishedInstance(mediaItemDetails.instances);
 	const totalSeasons = getTotalSeasons(
@@ -77,6 +79,24 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 		router.invalidate();
 	}
 
+	async function handleConfirmDrop(reason: string) {
+		setIsUpdatingStatus(true);
+		try {
+			await updateMediaItemStatus({
+				data: {
+					mediaItemId: mediaItemDetails.id,
+					status: MediaItemStatus.DROPPED,
+					today: getLocalDateString(new Date()),
+					dropReason: reason,
+				},
+			});
+			router.invalidate();
+			setIsDropDialogOpen(false);
+		} finally {
+			setIsUpdatingStatus(false);
+		}
+	}
+
 	const instanceOrStatusContent = unfinishedInstance ? (
 		<MediaItemDetailsHeaderCurrentInstance
 			instance={unfinishedInstance}
@@ -84,14 +104,17 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 			mediaItemType={mediaItemDetails.type}
 			status={mediaItemDetails.status}
 			statusChangedAt={mediaItemDetails.statusChangedAt}
+			droppedReason={mediaItemDetails.droppedReason}
 			pageCount={pageCount}
 			onReviewAndComplete={editorState.openReviewAndComplete}
+			onRequestDrop={() => setIsDropDialogOpen(true)}
 		/>
 	) : (
 		<MediaItemDetailsHeaderQueueActions
 			mediaItemDetails={mediaItemDetails}
 			isUpdatingStatus={isUpdatingStatus}
 			onStatusChange={handleStatusChange}
+			onRequestDrop={() => setIsDropDialogOpen(true)}
 		/>
 	);
 
@@ -147,6 +170,13 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 				totalSeasons={totalSeasons}
 				onSaved={handleSaved}
 				onSeriesCompletionNeeded={onSeriesCompletionNeeded}
+			/>
+
+			<DropMediaItemDialog
+				open={isDropDialogOpen}
+				onClose={() => setIsDropDialogOpen(false)}
+				onConfirm={handleConfirmDrop}
+				isSubmitting={isUpdatingStatus}
 			/>
 		</DetailsHeaderBackdrop>
 	);

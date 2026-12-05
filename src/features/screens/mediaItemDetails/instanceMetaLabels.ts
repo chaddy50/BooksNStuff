@@ -53,6 +53,21 @@ export function getDateSegment(
 	return formatDateRange(instance.startedAt, instance.completedAt);
 }
 
+/** The ordered, filtered caption labels shown in the details header's current-instance card: date/status, consumption method, and (only while Dropped) the stored drop reason. */
+export function getCurrentInstanceCaptionLabels(
+	status: MediaItemStatus,
+	statusChangedAt: string | null,
+	droppedReason: string | null,
+	instance: Instance,
+	t: TranslateFn,
+): string[] {
+	return [
+		getDateSegment(status, statusChangedAt, instance, t),
+		getConsumptionLabel(instance.consumptionInfo, t as (key: string) => string),
+		status === MediaItemStatus.DROPPED ? droppedReason : null,
+	].filter((label): label is string => label !== null);
+}
+
 /** The ordered, filtered meta labels shown alongside an instance: date/status, consumption method, and progress. */
 export function getInstanceMetaLabels(
 	instance: Instance,

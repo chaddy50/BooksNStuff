@@ -7,6 +7,7 @@ import {
 	computeCompletedSeriesRating,
 	syncSeriesStatus,
 } from "#/lib/queries/seriesQuery.server";
+import { getLocalDateString } from "#/lib/utils";
 
 /**
  * The write half of the series details screen.
@@ -66,7 +67,16 @@ export async function updateSeriesStatus(
 ): Promise<void> {
 	const { seriesId, status } = data;
 
+	const [currentSeries] = await db
+		.select({ status: series.status })
+		.from(series)
+		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
+
 	const updates: Partial<typeof series.$inferInsert> = { status };
+
+	if (currentSeries && status !== currentSeries.status) {
+		updates.statusChangedAt = getLocalDateString(new Date());
+	}
 
 	if (status === MediaItemStatus.DROPPED) {
 		updates.rating = null;

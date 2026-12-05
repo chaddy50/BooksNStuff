@@ -303,6 +303,54 @@ describe("updateSeriesStatus", () => {
 			.where(eq(series.id, seriesB));
 		expect(row?.status).toBe(MediaItemStatus.IN_PROGRESS);
 	});
+
+	it("stamps statusChangedAt when manually marked Dropped", async () => {
+		const seriesId = await insertSeries({
+			userId: USER_A,
+			name: "Abandoned Series",
+			type: MediaItemType.BOOK,
+			status: MediaItemStatus.IN_PROGRESS,
+		});
+
+		await updateSeriesStatus(
+			{ seriesId, status: MediaItemStatus.DROPPED },
+			USER_A,
+		);
+
+		const [row] = await testDb
+			.select({ statusChangedAt: series.statusChangedAt })
+			.from(series)
+			.where(eq(series.id, seriesId));
+		expect(row?.statusChangedAt).not.toBeNull();
+	});
+
+	it("leaves statusChangedAt untouched when the status does not actually change", async () => {
+		const seriesId = await insertSeries({
+			userId: USER_A,
+			name: "Steady Series",
+			type: MediaItemType.BOOK,
+			status: MediaItemStatus.IN_PROGRESS,
+		});
+		await updateSeriesStatus(
+			{ seriesId, status: MediaItemStatus.DROPPED },
+			USER_A,
+		);
+		const [stamped] = await testDb
+			.select({ statusChangedAt: series.statusChangedAt })
+			.from(series)
+			.where(eq(series.id, seriesId));
+
+		await updateSeriesStatus(
+			{ seriesId, status: MediaItemStatus.DROPPED },
+			USER_A,
+		);
+
+		const [row] = await testDb
+			.select({ statusChangedAt: series.statusChangedAt })
+			.from(series)
+			.where(eq(series.id, seriesId));
+		expect(row?.statusChangedAt).toBe(stamped?.statusChangedAt);
+	});
 });
 
 describe("confirmSeriesCompletion", () => {

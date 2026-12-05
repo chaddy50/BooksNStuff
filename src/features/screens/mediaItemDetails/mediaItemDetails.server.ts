@@ -46,6 +46,7 @@ export async function getMediaItemDetailsForUser(id: number, userId: string) {
 			id: mediaItems.id,
 			status: mediaItems.status,
 			statusChangedAt: mediaItems.statusChangedAt,
+			droppedReason: mediaItems.droppedReason,
 			purchaseStatus: mediaItems.purchaseStatus,
 			expectedReleaseDate: mediaItems.expectedReleaseDate,
 			seriesId: mediaItems.seriesId,
@@ -221,20 +222,23 @@ async function upsertInstance(
 	}
 }
 
-/** Writes an item's status, stamping statusChangedAt only when it actually changed. */
+/** Writes an item's status, stamping statusChangedAt and droppedReason only when it actually changed. */
 async function writeItemStatus(
 	mediaItemId: number,
 	userId: string,
 	newStatus: MediaItemStatus,
 	previousStatus: MediaItemStatus,
 	today: string,
+	dropReason?: string,
 ): Promise<void> {
 	const hasStatusChanged = newStatus !== previousStatus;
+	const droppedReason =
+		newStatus === MediaItemStatus.DROPPED ? dropReason?.trim() || null : null;
 	await db
 		.update(mediaItems)
 		.set({
 			status: newStatus,
-			...(hasStatusChanged && { statusChangedAt: today }),
+			...(hasStatusChanged && { statusChangedAt: today, droppedReason }),
 		})
 		.where(and(eq(mediaItems.id, mediaItemId), eq(mediaItems.userId, userId)));
 }
@@ -454,12 +458,20 @@ export async function updateMediaItemStatusForUser(
 	status: MediaItemStatus,
 	userId: string,
 	callerToday?: string,
+	dropReason?: string,
 ): Promise<SeriesCompletionConfirmation | null> {
 	const item = await requireOwnedMediaItem(mediaItemId, userId);
 	const today = resolveToday(callerToday);
 
 	await applyStatusSideEffects(mediaItemId, status, today);
-	await writeItemStatus(mediaItemId, userId, status, item.status, today);
+	await writeItemStatus(
+		mediaItemId,
+		userId,
+		status,
+		item.status,
+		today,
+		dropReason,
+	);
 
 	return syncSeriesAfterItemStatusChange(
 		item.seriesId,

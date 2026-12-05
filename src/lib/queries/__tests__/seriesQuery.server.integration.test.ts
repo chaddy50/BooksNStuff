@@ -958,6 +958,51 @@ describe("syncSeriesStatus", () => {
 			.where(eq(series.id, seriesId));
 		expect(row?.status).toBe(MediaItemStatus.COMPLETED);
 	});
+
+	it("stamps statusChangedAt when the series cascades to Dropped because its last active item dropped", async () => {
+		const seriesId = await makeSeries({ name: "Abandoned Trilogy" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.DROPPED,
+		});
+
+		await syncSeriesStatus(seriesId, USER);
+
+		const [row] = await testDb
+			.select({
+				status: series.status,
+				statusChangedAt: series.statusChangedAt,
+			})
+			.from(series)
+			.where(eq(series.id, seriesId));
+		expect(row?.status).toBe(MediaItemStatus.DROPPED);
+		expect(row?.statusChangedAt).not.toBeNull();
+	});
+
+	it("leaves statusChangedAt untouched when syncing does not actually change the series status", async () => {
+		const seriesId = await makeSeries({ name: "Steady Trilogy" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.IN_PROGRESS,
+		});
+		await syncSeriesStatus(seriesId, USER);
+		const [stamped] = await testDb
+			.select({ statusChangedAt: series.statusChangedAt })
+			.from(series)
+			.where(eq(series.id, seriesId));
+
+		await syncSeriesStatus(seriesId, USER);
+
+		const [row] = await testDb
+			.select({ statusChangedAt: series.statusChangedAt })
+			.from(series)
+			.where(eq(series.id, seriesId));
+		expect(row?.statusChangedAt).toBe(stamped?.statusChangedAt);
+	});
 });
 
 // ---------------------------------------------------------------------------
