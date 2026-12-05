@@ -1424,6 +1424,68 @@ describe("updateMediaItemStatusForUser", () => {
 	});
 });
 
+describe("updateMediaItemStatusForUser demoting a stale NEXT_UP", () => {
+	it("demotes an earlier explicit NEXT_UP episode to BACKLOG when a later episode is started", async () => {
+		const seriesId = await insertSeries({
+			userId: USER_A,
+			name: "Serial",
+			type: MediaItemType.PODCAST,
+		});
+		const episode2 = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			status: MediaItemStatus.NEXT_UP,
+			metadata: { episodeNumbers: [2] },
+		});
+		const episode3 = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			status: MediaItemStatus.BACKLOG,
+			metadata: { episodeNumbers: [3] },
+		});
+
+		await updateMediaItemStatusForUser(
+			episode3,
+			MediaItemStatus.IN_PROGRESS,
+			USER_A,
+		);
+
+		expect((await readItem(episode2))?.status).toBe(MediaItemStatus.BACKLOG);
+	});
+
+	it("leaves a later explicit NEXT_UP episode untouched when an earlier episode is started", async () => {
+		const seriesId = await insertSeries({
+			userId: USER_A,
+			name: "Serial",
+			type: MediaItemType.PODCAST,
+		});
+		const episode3 = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			status: MediaItemStatus.BACKLOG,
+			metadata: { episodeNumbers: [3] },
+		});
+		const episode6 = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			status: MediaItemStatus.NEXT_UP,
+			metadata: { episodeNumbers: [6] },
+		});
+
+		await updateMediaItemStatusForUser(
+			episode3,
+			MediaItemStatus.IN_PROGRESS,
+			USER_A,
+		);
+
+		expect((await readItem(episode6))?.status).toBe(MediaItemStatus.NEXT_UP);
+	});
+});
+
 describe("deleteInstanceForUser", () => {
 	it("keeps an ON_HOLD item ON_HOLD when deleting an unrelated instance leaves one still unfinished", async () => {
 		const itemId = await insertMediaItem({

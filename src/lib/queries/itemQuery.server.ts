@@ -31,6 +31,10 @@ import { MediaItemStatus, PurchaseStatus } from "#/lib/enums";
 import { BLANK_FILTER_VALUE } from "#/lib/genres/constants";
 import { parseProgressPercentColumn } from "#/lib/queries/progressQuery.server";
 import { parseRatingColumn } from "#/lib/queries/ratingsQuery.server";
+import {
+	buildFirstPublishedAtSql,
+	buildSeriesItemOrderKeySql,
+} from "#/lib/queries/seriesItemOrder.server";
 import { syncSeriesStatus } from "#/lib/queries/seriesQuery.server";
 import {
 	type ItemQueryItem,
@@ -232,10 +236,11 @@ function buildItemSortClauses(
 	const seriesKey = sql`COALESCE(${series.sortName}, ${mediaItems.seriesSortName}, ${mediaItems.sortTitle})`;
 	const bySeriesThenTitle: SQL[] = [
 		sql`${seriesKey} ASC`,
-		sql`(NULLIF(${mediaItems.metadata}->>'seriesBookNumber', ''))::float ASC NULLS LAST`,
+		sql`${buildSeriesItemOrderKeySql()} ASC NULLS LAST`,
 		sql`CASE WHEN ${mediaItems.seriesId} IS NOT NULL THEN ${mediaItems.releaseDate} END ASC NULLS LAST`,
-		sql`CASE WHEN ${mediaItems.seriesId} IS NOT NULL THEN (${mediaItems.metadata}->>'firstPublishedAt')::timestamp END ASC NULLS LAST`,
+		sql`CASE WHEN ${mediaItems.seriesId} IS NOT NULL THEN ${buildFirstPublishedAtSql()} END ASC NULLS LAST`,
 		asc(mediaItems.sortTitle),
+		asc(mediaItems.id),
 	];
 
 	switch (sortBy) {
@@ -273,10 +278,11 @@ function buildItemSortClauses(
 				? bySeriesThenTitle
 				: [
 						sql`${seriesKey} DESC`,
-						sql`(NULLIF(${mediaItems.metadata}->>'seriesBookNumber', ''))::float DESC NULLS LAST`,
+						sql`${buildSeriesItemOrderKeySql()} DESC NULLS LAST`,
 						sql`CASE WHEN ${mediaItems.seriesId} IS NOT NULL THEN ${mediaItems.releaseDate} END DESC NULLS LAST`,
-						sql`CASE WHEN ${mediaItems.seriesId} IS NOT NULL THEN (${mediaItems.metadata}->>'firstPublishedAt')::timestamp END DESC NULLS LAST`,
+						sql`CASE WHEN ${mediaItems.seriesId} IS NOT NULL THEN ${buildFirstPublishedAtSql()} END DESC NULLS LAST`,
 						asc(mediaItems.sortTitle),
+						asc(mediaItems.id),
 					];
 
 		case "rating":

@@ -266,6 +266,80 @@ describe("fetchDashboardData", () => {
 	});
 });
 
+describe("fetchNextInSeriesItems auto-pick ordering", () => {
+	it("picks the next podcast episode by episodeNumbers, not by releaseDate, when they disagree", async () => {
+		const seriesId = await insertSeries({
+			userId: USER_A,
+			name: "Serial",
+			type: MediaItemType.PODCAST,
+		});
+		await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			title: "Episode 3",
+			status: MediaItemStatus.IN_PROGRESS,
+			releaseDate: "2026-01-03",
+			metadata: { episodeNumbers: [3] },
+		});
+		await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			title: "Episode 4",
+			status: MediaItemStatus.BACKLOG,
+			releaseDate: "2026-01-05",
+			metadata: { episodeNumbers: [4] },
+		});
+		await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			title: "Episode 5",
+			status: MediaItemStatus.BACKLOG,
+			releaseDate: "2026-01-04",
+			metadata: { episodeNumbers: [5] },
+		});
+
+		const data = await fetchDashboardData(USER_A);
+
+		expect(data.nextInSeriesItems.map((item) => item.title)).toEqual([
+			"Episode 4",
+		]);
+	});
+
+	it("suppresses an auto-picked item from a series that already has an explicit NEXT_UP item", async () => {
+		const seriesId = await insertSeries({
+			userId: USER_A,
+			name: "Serial",
+			type: MediaItemType.PODCAST,
+			status: MediaItemStatus.IN_PROGRESS,
+		});
+		await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			title: "Episode 2",
+			status: MediaItemStatus.NEXT_UP,
+			metadata: { episodeNumbers: [2] },
+		});
+		await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			seriesId,
+			title: "Episode 5",
+			status: MediaItemStatus.BACKLOG,
+			metadata: { episodeNumbers: [5] },
+		});
+
+		const data = await fetchDashboardData(USER_A);
+
+		expect(data.nextInSeriesItems.map((item) => item.title)).toEqual([
+			"Episode 2",
+		]);
+	});
+});
+
 describe("fetchDashboardData next up ordering", () => {
 	it("keeps the default order when the user has never saved one", async () => {
 		await insertMediaItem({

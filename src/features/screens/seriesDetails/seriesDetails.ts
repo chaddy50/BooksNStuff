@@ -1,25 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "#/database/index";
-import {
-	creators,
-	mediaItemStatusEnum,
-	mediaItems,
-	mediaTypeEnum,
-	series,
-} from "#/database/schema";
+import { mediaItemStatusEnum, mediaTypeEnum, series } from "#/database/schema";
 import { getLoggedInUser } from "#/features/screens/auth/session";
 import { getMissingSeriesItems as getMissingSeriesItemsForUser } from "#/features/screens/seriesDetails/missingSeriesItems.server";
+import { getSeriesDetailsForUser } from "#/features/screens/seriesDetails/seriesDetails.read.server";
 import {
 	confirmSeriesCompletion as confirmSeriesCompletionForUser,
 	updateSeriesMetadata as updateSeriesMetadataForUser,
 	updateSeriesStatus as updateSeriesStatusForUser,
 } from "#/features/screens/seriesDetails/seriesDetails.server";
-import { attachRatingsAndProgress } from "#/lib/queries/ratingsAndProgressQuery.server";
-import { parseRatingColumn } from "#/lib/queries/ratingsQuery.server";
-import { deriveNextItemStatus } from "#/lib/queries/seriesStatus";
 
 export const getSeriesListByType = createServerFn({ method: "GET" })
 	.inputValidator(z.object({ type: z.enum(mediaTypeEnum.enumValues) }))
@@ -36,54 +28,7 @@ export const getSeriesDetails = createServerFn({ method: "GET" })
 	.inputValidator(z.object({ id: z.number() }))
 	.handler(async ({ data: { id } }) => {
 		const user = await getLoggedInUser();
-		const [row] = await db
-			.select()
-			.from(series)
-			.where(and(eq(series.id, id), eq(series.userId, user.id)));
-
-		if (!row) throw new Error(`Series ${id} not found`);
-
-		const items = await db
-			.select({
-				id: mediaItems.id,
-				status: mediaItems.status,
-				purchaseStatus: mediaItems.purchaseStatus,
-				expectedReleaseDate: mediaItems.expectedReleaseDate,
-				title: mediaItems.title,
-				type: mediaItems.type,
-				coverImageUrl: mediaItems.coverImageUrl,
-				metadata: mediaItems.metadata,
-				creatorId: mediaItems.creatorId,
-				creatorName: creators.name,
-			})
-			.from(mediaItems)
-			.leftJoin(creators, eq(mediaItems.creatorId, creators.id))
-			.where(and(eq(mediaItems.seriesId, id), eq(mediaItems.userId, user.id)))
-			.orderBy(
-				sql`
-					NULLIF(media_items.metadata->>'seriesBookNumber', '')::numeric
-					NULLS LAST
-			  	`,
-				mediaItems.releaseDate,
-			);
-
-		if (items.length === 0) {
-			return {
-				...row,
-				rating: parseRatingColumn(row.rating),
-				items: [],
-				nextItemStatus: deriveNextItemStatus([]),
-			};
-		}
-
-		const itemsWithRatings = await attachRatingsAndProgress(items);
-
-		return {
-			...row,
-			rating: parseRatingColumn(row.rating),
-			items: itemsWithRatings,
-			nextItemStatus: deriveNextItemStatus(items),
-		};
+		return getSeriesDetailsForUser(id, user.id);
 	});
 
 export type SeriesDetails = Awaited<ReturnType<typeof getSeriesDetails>>;

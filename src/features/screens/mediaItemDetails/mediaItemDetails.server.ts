@@ -19,6 +19,7 @@ import { MediaItemStatus, type MediaItemType } from "#/lib/enums";
 import { parseProgressPercentColumn } from "#/lib/queries/progressQuery.server";
 import { parseRatingColumn } from "#/lib/queries/ratingsQuery.server";
 import {
+	demoteStaleNextUpItems,
 	type SeriesCompletionConfirmation,
 	syncSeriesStatus,
 	syncSeriesStatusWithCompletionConfirmation,
@@ -245,22 +246,42 @@ async function writeItemStatus(
 		.where(and(eq(mediaItems.id, mediaItemId), eq(mediaItems.userId, userId)));
 }
 
-function syncSeriesAfterItemStatusChange(
+function isActiveStatus(status: MediaItemStatus): boolean {
+	return (
+		status === MediaItemStatus.IN_PROGRESS ||
+		status === MediaItemStatus.COMPLETED
+	);
+}
+
+function didItemNewlyComplete(
+	previousStatus: MediaItemStatus,
+	newStatus: MediaItemStatus,
+): boolean {
+	return (
+		previousStatus !== MediaItemStatus.COMPLETED &&
+		newStatus === MediaItemStatus.COMPLETED
+	);
+}
+
+async function syncSeriesAfterItemStatusChange(
 	seriesId: number | null,
 	userId: string,
 	previousStatus: MediaItemStatus,
 	newStatus: MediaItemStatus,
+	mediaItemId: number,
 ): Promise<SeriesCompletionConfirmation | null> {
-	if (!seriesId) return Promise.resolve(null);
+	if (!seriesId) return null;
 
-	const isItemNewlyCompleting =
-		previousStatus !== MediaItemStatus.COMPLETED &&
-		newStatus === MediaItemStatus.COMPLETED;
+	const hasBecomeActive =
+		newStatus !== previousStatus && isActiveStatus(newStatus);
+	if (hasBecomeActive) {
+		await demoteStaleNextUpItems(seriesId, userId, mediaItemId);
+	}
 
 	return syncSeriesStatusWithCompletionConfirmation(
 		seriesId,
 		userId,
-		isItemNewlyCompleting,
+		didItemNewlyComplete(previousStatus, newStatus),
 	);
 }
 
@@ -300,6 +321,7 @@ export async function saveInstanceForUser(
 		userId,
 		item.status,
 		newStatus,
+		mediaItemId,
 	);
 }
 
@@ -390,6 +412,7 @@ export async function deleteInstanceForUser(
 		userId,
 		instanceBeingDeleted.status,
 		newStatus,
+		instanceBeingDeleted.mediaItemId,
 	);
 }
 
@@ -480,6 +503,7 @@ export async function updateMediaItemStatusForUser(
 		userId,
 		item.status,
 		status,
+		mediaItemId,
 	);
 }
 

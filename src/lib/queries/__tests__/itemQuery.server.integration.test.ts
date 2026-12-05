@@ -934,6 +934,46 @@ describe("sort by releaseDate", () => {
 			"Zeta Book",
 		]);
 	});
+
+	it("orders podcast episodes by episodeNumbers rather than releaseDate when sorting by series", async () => {
+		const seriesId = await insertSeries({
+			userId: USER,
+			name: "Podcast Arcs",
+			type: MediaItemType.PODCAST,
+		});
+		await insertItem({
+			type: MediaItemType.PODCAST,
+			title: "Episode 2",
+			releaseDate: "2026-01-01",
+			seriesId,
+			metadata: { episodeNumbers: [2] },
+		});
+		await insertItem({
+			type: MediaItemType.PODCAST,
+			title: "Episode 1",
+			releaseDate: "2026-02-01",
+			seriesId,
+			metadata: { episodeNumbers: [1] },
+		});
+
+		const ascending = await runItemQuery(
+			{ sortBy: "series", sortDirection: "asc" },
+			USER,
+		);
+		const descending = await runItemQuery(
+			{ sortBy: "series", sortDirection: "desc" },
+			USER,
+		);
+
+		expect(ascending.items.map((item) => item.title)).toEqual([
+			"Episode 1",
+			"Episode 2",
+		]);
+		expect(descending.items.map((item) => item.title)).toEqual([
+			"Episode 2",
+			"Episode 1",
+		]);
+	});
 });
 
 // ---------------------------------------------------------------------------
