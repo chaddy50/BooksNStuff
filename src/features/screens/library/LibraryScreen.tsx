@@ -7,7 +7,6 @@ import { InfiniteScrollLoader } from "#/components/InfiniteScrollLoader";
 import { MediaItemList } from "#/components/MediaItemList";
 import { StatsBar } from "#/components/StatsBar";
 import { FilterAndSortButton } from "#/features/filterAndSort/FilterAndSortButton";
-import { SearchInput } from "#/features/navigation/topBar/components/SearchInput";
 import { TopBar } from "#/features/navigation/topBar/TopBar";
 import { applyLibrarySortDefaults } from "#/features/screens/settings/settings";
 import {
@@ -52,15 +51,12 @@ export function LibraryScreen() {
 					/>
 				}
 				right={
-					<>
-						<SearchInput />
-						<FilterAndSortButton
-							filterAndSortChoices={effectiveSearch}
-							isFilterAndSortPopupOpen={isFilterOpen}
-							setIsFilterAndSortPopupOpen={setIsFilterOpen}
-							navigateTo="/library"
-						/>
-					</>
+					<FilterAndSortButton
+						filterAndSortChoices={effectiveSearch}
+						isFilterAndSortPopupOpen={isFilterOpen}
+						setIsFilterAndSortPopupOpen={setIsFilterOpen}
+						navigateTo="/library"
+					/>
 				}
 			/>
 

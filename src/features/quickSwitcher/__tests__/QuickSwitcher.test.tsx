@@ -24,6 +24,13 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => navigate,
 }));
 
+// ResponsiveDialog branches on this; pin to the desktop Dialog so these tests
+// exercise one deterministic shell. The mobile Sheet branch is covered by
+// responsive-dialog.tsx's own test suite.
+vi.mock("#/components/hooks/useIsMobile", () => ({
+	useIsMobile: () => false,
+}));
+
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
 		t: (key: string, options?: { query?: string }) =>
@@ -93,6 +100,41 @@ async function typeQuery(query: string) {
 }
 
 describe("QuickSwitcher", () => {
+	it("reserves the results area's minimum height before anything has been typed", () => {
+		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		expect(screen.getByTestId("quick-switcher-results")).toHaveClass(
+			"min-h-24",
+		);
+	});
+
+	it("keeps the search-and-add row mounted but invisible and out of keyboard nav before typing", () => {
+		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+
+		const searchAndAddButton = screen
+			.getByText("quickSwitcher.searchAndAdd")
+			.closest("button");
+
+		expect(searchAndAddButton).toHaveClass("invisible");
+		expect(searchAndAddButton).not.toHaveAttribute("data-result");
+	});
+
+	it("makes the search-and-add row visible and keyboard-navigable once there's a query", async () => {
+		vi.useFakeTimers();
+		searchQuickSwitcher.mockResolvedValueOnce([]);
+
+		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		await typeQuery("severance");
+
+		const searchAndAddButton = screen
+			.getByText("quickSwitcher.searchAndAdd:severance")
+			.closest("button");
+
+		expect(searchAndAddButton).not.toHaveClass("invisible");
+		expect(searchAndAddButton).toHaveAttribute("data-result");
+
+		vi.useRealTimers();
+	});
+
 	it("shows a searching indicator instead of the no-matches note while a search is in flight", async () => {
 		vi.useFakeTimers();
 		let resolveSearch!: (value: QuickSwitcherResult[]) => void;

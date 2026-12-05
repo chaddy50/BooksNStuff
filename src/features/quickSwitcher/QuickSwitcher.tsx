@@ -3,11 +3,10 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogTitle,
-} from "#/components/ui/dialog";
+	ResponsiveDialog,
+	ResponsiveDialogDescription,
+	ResponsiveDialogTitle,
+} from "#/components/ui/responsive-dialog";
 import { SearchPopup } from "#/features/mediaItemSearch/MediaItemSearchPopup";
 import { searchQuickSwitcher } from "#/features/quickSwitcher/quickSwitcher";
 import { CreatorResultRow } from "./components/CreatorResultRow";
@@ -167,18 +166,20 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 
 	return (
 		<>
-			<Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-				<DialogContent
-					className="sm:max-w-xl p-0 gap-0"
-					onKeyDown={handleKeyDown}
-				>
-					<DialogTitle className="sr-only">
-						{t("quickSwitcher.placeholder")}
-					</DialogTitle>
-					<DialogDescription className="sr-only">
-						{t("quickSwitcher.placeholder")}
-					</DialogDescription>
+			<ResponsiveDialog
+				open={isOpen}
+				onOpenChange={(open) => !open && onClose()}
+				className="sm:max-w-xl p-0 gap-0"
+			>
+				<ResponsiveDialogTitle className="sr-only">
+					{t("quickSwitcher.placeholder")}
+				</ResponsiveDialogTitle>
+				<ResponsiveDialogDescription className="sr-only">
+					{t("quickSwitcher.placeholder")}
+				</ResponsiveDialogDescription>
 
+				{/* biome-ignore lint/a11y/noStaticElementInteractions: roving-focus keyboard nav over the result rows below, not a role change */}
+				<div onKeyDown={handleKeyDown}>
 					<div className="px-4 py-3">
 						<input
 							ref={inputRef}
@@ -190,7 +191,10 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 						/>
 					</div>
 
-					<div className="overflow-y-auto max-h-[60vh] px-2 py-2">
+					<div
+						data-testid="quick-switcher-results"
+						className="min-h-24 overflow-y-auto max-h-[60vh] px-2 py-2"
+					>
 						{isSearching && (
 							<p className="py-6 text-center text-sm text-muted-foreground">
 								{t("quickSwitcher.searching")}
@@ -217,27 +221,25 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 						)}
 					</div>
 
-					{hasQuery && (
-						<div className="px-2 pb-2">
-							<button
-								type="button"
-								data-result=""
-								tabIndex={-1}
-								onClick={handleSearchAndAdd}
-								className="block w-full focus:outline-none"
-							>
-								<SearchAndAddRow query={trimmedQuery} />
-							</button>
-						</div>
-					)}
-
-					<div className="flex gap-4 px-4 py-2 border-t border-border text-xs text-muted-foreground">
-						<span>{t("quickSwitcher.navigateHint")}</span>
-						<span>{t("quickSwitcher.openHint")}</span>
-						<span>{t("quickSwitcher.closeHint")}</span>
+					{/* Always mounted (not just once hasQuery) so opening the dialog
+					    already reserves this row's height — otherwise the first
+					    keystroke would visibly grow the dialog to make room for it. */}
+					<div className="px-2 pb-2">
+						<button
+							type="button"
+							data-result={hasQuery ? "" : undefined}
+							tabIndex={-1}
+							aria-hidden={!hasQuery}
+							onClick={hasQuery ? handleSearchAndAdd : undefined}
+							className={`block w-full focus:outline-none ${
+								hasQuery ? "" : "invisible pointer-events-none"
+							}`}
+						>
+							<SearchAndAddRow query={trimmedQuery} />
+						</button>
 					</div>
-				</DialogContent>
-			</Dialog>
+				</div>
+			</ResponsiveDialog>
 
 			<SearchPopup
 				isOpen={isAddItemPopupOpen}

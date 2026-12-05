@@ -24,35 +24,24 @@ function renderSearchInput() {
 }
 
 describe("SearchInput", () => {
-	it("stretches to fill its row below md, reverting to a fixed width at md and up", () => {
+	it("collapses to a 44px icon-only tap target below md", () => {
 		renderSearchInput();
-		expect(screen.getByPlaceholderText("Search...")).toHaveClass(
-			"w-full",
-			"md:w-48",
-		);
+		expect(screen.getByRole("button")).toHaveClass("max-md:size-11");
 	});
 
-	it("matches the filter button's 44px tap-target height below md", () => {
+	it("expands to a fixed-width labeled field at md and up", () => {
 		renderSearchInput();
-		expect(screen.getByPlaceholderText("Search...")).toHaveClass("max-md:h-11");
+		expect(screen.getByRole("button")).toHaveClass("md:w-48");
+	});
+
+	it("hides the label text below md, showing only the icon", () => {
+		renderSearchInput();
+		expect(screen.getByText("Search...")).toHaveClass("hidden", "md:inline");
 	});
 
 	it("opens the quick switcher when clicked", () => {
 		renderSearchInput();
-		fireEvent.click(screen.getByPlaceholderText("Search..."));
+		fireEvent.click(screen.getByRole("button"));
 		expect(open).toHaveBeenCalledOnce();
-	});
-
-	it("opens the quick switcher when focused", () => {
-		renderSearchInput();
-		fireEvent.focus(screen.getByPlaceholderText("Search..."));
-		expect(open).toHaveBeenCalledOnce();
-	});
-
-	it("is read-only so it never accepts typed in-place filtering", () => {
-		renderSearchInput();
-		expect(screen.getByPlaceholderText("Search...")).toHaveAttribute(
-			"readOnly",
-		);
 	});
 });

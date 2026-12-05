@@ -17,7 +17,6 @@ import {
 	countActiveFilters,
 	FilterAndSortButton,
 } from "#/features/filterAndSort/FilterAndSortButton";
-import { SearchInput } from "#/features/navigation/topBar/components/SearchInput";
 import { TopBar } from "#/features/navigation/topBar/TopBar";
 import { EditViewDialog } from "#/features/screens/customView/EditViewDialog";
 import type { LibraryItem } from "#/features/screens/library/library";
@@ -198,9 +197,6 @@ export function ViewScreen() {
 				}
 				right={
 					<>
-						{/* Searching while reordering would narrow the grid, and a drop
-						    then rewrites positions using only the visible items. */}
-						{!isReordering && <SearchInput />}
 						{!isReordering && (
 							<FilterAndSortButton
 								filterAndSortChoices={effectiveFilters}

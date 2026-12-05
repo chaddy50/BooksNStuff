@@ -16,6 +16,13 @@ vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: translate }),
 }));
 
+// ResponsiveDialog branches on this; pin to the desktop Dialog so these tests
+// exercise one deterministic shell. The mobile Sheet branch is covered by
+// responsive-dialog.tsx's own test suite.
+vi.mock("#/components/hooks/useIsMobile", () => ({
+	useIsMobile: () => false,
+}));
+
 vi.mock("#/features/mediaItemSearch/mediaItemSearch", () => ({
 	searchMedia: vi.fn().mockResolvedValue([]),
 }));

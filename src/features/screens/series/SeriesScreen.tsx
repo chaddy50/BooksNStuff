@@ -6,7 +6,6 @@ import { useListCacheKey } from "#/components/hooks/useListCacheKey";
 import { InfiniteScrollLoader } from "#/components/InfiniteScrollLoader";
 import { SeriesList } from "#/components/SeriesList";
 import { FilterAndSortButton } from "#/features/filterAndSort/FilterAndSortButton";
-import { SearchInput } from "#/features/navigation/topBar/components/SearchInput";
 import { TopBar } from "#/features/navigation/topBar/TopBar";
 import { applySeriesSortDefaults } from "#/features/screens/settings/settings";
 import { getSeriesList, type SeriesListItem } from "./series";
@@ -36,16 +35,13 @@ export function SeriesScreen() {
 			<TopBar
 				title={t("series.title")}
 				right={
-					<>
-						<SearchInput />
-						<FilterAndSortButton
-							filterAndSortChoices={effectiveSearch}
-							isFilterAndSortPopupOpen={isFilterOpen}
-							setIsFilterAndSortPopupOpen={setIsFilterOpen}
-							navigateTo="/series"
-							subject="series"
-						/>
-					</>
+					<FilterAndSortButton
+						filterAndSortChoices={effectiveSearch}
+						isFilterAndSortPopupOpen={isFilterOpen}
+						setIsFilterAndSortPopupOpen={setIsFilterOpen}
+						navigateTo="/series"
+						subject="series"
+					/>
 				}
 			/>
 

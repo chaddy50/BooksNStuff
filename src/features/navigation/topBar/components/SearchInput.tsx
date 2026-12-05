@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Input } from "#/components/ui/input";
+import { Button } from "#/components/ui/button";
 import {
 	Tooltip,
 	TooltipContent,
@@ -16,17 +16,18 @@ export function SearchInput() {
 	return (
 		<Tooltip>
 			<TooltipTrigger asChild>
-				<div className="relative flex-1 md:flex-initial">
-					<Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
-					<Input
-						type="text"
-						placeholder="Search..."
-						readOnly
-						onClick={open}
-						onFocus={open}
-						className="pl-8 w-full md:w-48 max-md:h-11 cursor-pointer"
-					/>
-				</div>
+				<Button
+					type="button"
+					variant="outline"
+					size="icon"
+					onClick={open}
+					className="max-md:size-11 md:h-9 md:w-48 md:justify-start md:gap-2 md:px-3"
+				>
+					<Search className="size-3.5 text-muted-foreground" />
+					<span className="hidden text-sm font-normal text-muted-foreground md:inline">
+						Search...
+					</span>
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent>{t("quickSwitcher.triggerTooltip")}</TooltipContent>
 		</Tooltip>

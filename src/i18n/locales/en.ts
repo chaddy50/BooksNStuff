@@ -171,7 +171,6 @@ export const en = {
 		removeLink: "Remove {{title}} from related links",
 	},
 	search: {
-		addButton: "Add Item",
 		placeholder: "Search for books, movies, TV shows, games, podcasts...",
 		title: "Search & Add",
 		description:
@@ -645,9 +644,6 @@ export const en = {
 		noMatchesTitle: "No matches in your library",
 		noMatchesFor: 'for "{{query}}"',
 		searchAndAdd: 'Search and add "{{query}}"',
-		navigateHint: "navigate",
-		openHint: "open",
-		closeHint: "close",
 		triggerTooltip: "Press / or Ctrl+Space to search",
 	},
 } as const;
