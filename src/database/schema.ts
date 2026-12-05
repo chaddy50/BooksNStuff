@@ -547,6 +547,27 @@ export const mediaItemRelations = pgTable(
 );
 
 /**
+ * External links (articles, sites, anything off-catalog) a user has saved against
+ * a media item. Unlike `mediaItemRelations`, the other side isn't a media item in
+ * the library, so it's a plain one-to-many child row rather than a symmetric pair.
+ */
+export const mediaItemResourceLinks = pgTable(
+	"media_item_resource_links",
+	{
+		id: serial("id").primaryKey(),
+		mediaItemId: integer("media_item_id")
+			.notNull()
+			.references(() => mediaItems.id, { onDelete: "cascade" }),
+		url: text("url").notNull(),
+		title: text("title").notNull(),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+	},
+	(table) => [
+		index("media_item_resource_links_mediaItemId_idx").on(table.mediaItemId),
+	],
+);
+
+/**
  * One row per user — stores user-level application preferences.
  */
 export const userSettings = pgTable("user_settings", {
