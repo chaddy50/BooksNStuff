@@ -200,13 +200,7 @@ export function ViewScreen() {
 					<>
 						{/* Searching while reordering would narrow the grid, and a drop
 						    then rewrites positions using only the visible items. */}
-						{!isReordering && (
-							<SearchInput
-								value={search.titleQuery ?? ""}
-								navigateTo="/views/$viewId"
-								params={{ viewId: String(view.id) }}
-							/>
-						)}
+						{!isReordering && <SearchInput />}
 						{!isReordering && (
 							<FilterAndSortButton
 								filterAndSortChoices={effectiveFilters}

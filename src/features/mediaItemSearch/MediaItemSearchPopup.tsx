@@ -21,10 +21,11 @@ import { SearchResults } from "./components/searchResults/SearchResults";
 interface SearchPopupProps {
 	isOpen: boolean;
 	onClose: () => void;
+	initialQuery?: string;
 }
 
 export function SearchPopup(props: SearchPopupProps) {
-	const { isOpen, onClose } = props;
+	const { isOpen, onClose, initialQuery } = props;
 	const { t } = useTranslation();
 	const [query, setQuery] = useState("");
 	const [filterType, setFilterType] = useState<SearchType>("all");
@@ -38,6 +39,7 @@ export function SearchPopup(props: SearchPopupProps) {
 	// Focus input when modal opens
 	useEffect(() => {
 		if (isOpen) {
+			setQuery(initialQuery ?? "");
 			setTimeout(() => inputRef.current?.focus(), 50);
 		} else {
 			// Reset state when closed
@@ -46,7 +48,7 @@ export function SearchPopup(props: SearchPopupProps) {
 			setIsSearching(false);
 			setIsCreateDialogOpen(false);
 		}
-	}, [isOpen]);
+	}, [isOpen, initialQuery]);
 
 	// Debounced search
 	useEffect(() => {

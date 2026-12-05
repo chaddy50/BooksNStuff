@@ -53,10 +53,7 @@ export function LibraryScreen() {
 				}
 				right={
 					<>
-						<SearchInput
-							value={search.titleQuery ?? ""}
-							navigateTo="/library"
-						/>
+						<SearchInput />
 						<FilterAndSortButton
 							filterAndSortChoices={effectiveSearch}
 							isFilterAndSortPopupOpen={isFilterOpen}

@@ -1,0 +1,249 @@
+import { useNavigate } from "@tanstack/react-router";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogTitle,
+} from "#/components/ui/dialog";
+import { SearchPopup } from "#/features/mediaItemSearch/MediaItemSearchPopup";
+import { searchQuickSwitcher } from "#/features/quickSwitcher/quickSwitcher";
+import { CreatorResultRow } from "./components/CreatorResultRow";
+import { NoMatchesNote } from "./components/NoMatchesNote";
+import { SavedViewResultRow } from "./components/SavedViewResultRow";
+import { SearchAndAddRow } from "./components/SearchAndAddRow";
+import { SeriesResultRow } from "./components/SeriesResultRow";
+import { TitleResultRow } from "./components/TitleResultRow";
+import type { QuickSwitcherResult } from "./types";
+
+interface QuickSwitcherProps {
+	isOpen: boolean;
+	onClose: () => void;
+}
+
+const DEBOUNCE_DELAY_IN_MILLISECONDS = 400;
+
+function renderResultRow(result: QuickSwitcherResult, isHero: boolean) {
+	switch (result.kind) {
+		case "title":
+			return <TitleResultRow result={result} isHero={isHero} />;
+		case "creator":
+			return <CreatorResultRow result={result} isHero={isHero} />;
+		case "series":
+			return <SeriesResultRow result={result} isHero={isHero} />;
+		case "view":
+			return <SavedViewResultRow result={result} isHero={isHero} />;
+	}
+}
+
+function resultRouteParams(result: QuickSwitcherResult): {
+	to: string;
+	params: Record<string, string>;
+} {
+	switch (result.kind) {
+		case "title":
+			return {
+				to: "/mediaItemDetails/$mediaItemId",
+				params: { mediaItemId: String(result.id) },
+			};
+		case "creator":
+			return {
+				to: "/creator/$creatorId",
+				params: { creatorId: String(result.id) },
+			};
+		case "series":
+			return {
+				to: "/series/$seriesId",
+				params: { seriesId: String(result.id) },
+			};
+		case "view":
+			return { to: "/views/$viewId", params: { viewId: String(result.id) } };
+	}
+}
+
+export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const [query, setQuery] = useState("");
+	const [results, setResults] = useState<QuickSwitcherResult[]>([]);
+	const [isSearching, setIsSearching] = useState(false);
+	const [isAddItemPopupOpen, setIsAddItemPopupOpen] = useState(false);
+	const [addItemQuery, setAddItemQuery] = useState("");
+	const inputRef = useRef<HTMLInputElement>(null);
+	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	useEffect(() => {
+		if (isOpen) {
+			setTimeout(() => inputRef.current?.focus(), 50);
+		} else {
+			setQuery("");
+			setResults([]);
+			setIsSearching(false);
+		}
+	}, [isOpen]);
+
+	useEffect(() => {
+		if (debounceRef.current) clearTimeout(debounceRef.current);
+
+		let isStaleRequest = false;
+		const trimmedQuery = query.trim();
+
+		if (!trimmedQuery) {
+			setResults([]);
+			setIsSearching(false);
+		} else {
+			setIsSearching(true);
+			debounceRef.current = setTimeout(async () => {
+				try {
+					const data = await searchQuickSwitcher({
+						data: { query: trimmedQuery },
+					});
+					if (!isStaleRequest) setResults(data);
+				} catch {
+					if (!isStaleRequest) setResults([]);
+				} finally {
+					if (!isStaleRequest) setIsSearching(false);
+				}
+			}, DEBOUNCE_DELAY_IN_MILLISECONDS);
+		}
+
+		return () => {
+			isStaleRequest = true;
+			if (debounceRef.current) clearTimeout(debounceRef.current);
+		};
+	}, [query]);
+
+	function handleSelectResult(result: QuickSwitcherResult) {
+		onClose();
+		navigate(resultRouteParams(result) as never);
+	}
+
+	function handleSearchAndAdd() {
+		setAddItemQuery(trimmedQuery);
+		setIsAddItemPopupOpen(true);
+		onClose();
+	}
+
+	function handleKeyDown(keyboardEvent: KeyboardEvent<HTMLElement>) {
+		const targetContainer = keyboardEvent.currentTarget as HTMLElement;
+		const resultElements = Array.from(
+			targetContainer.querySelectorAll<HTMLElement>("[data-result]"),
+		);
+		const activeElement = document.activeElement as HTMLElement;
+		const isOnInput = activeElement === inputRef.current;
+		const resultIndex = resultElements.indexOf(activeElement);
+		const isOnResult = resultIndex >= 0;
+
+		switch (keyboardEvent.key) {
+			case "ArrowDown":
+				keyboardEvent.preventDefault();
+				if (isOnInput) {
+					resultElements[0]?.focus();
+				} else if (isOnResult && resultIndex < resultElements.length - 1) {
+					resultElements[resultIndex + 1]?.focus();
+				}
+				break;
+			case "ArrowUp":
+				keyboardEvent.preventDefault();
+				if (isOnResult && resultIndex === 0) {
+					inputRef.current?.focus();
+				} else if (isOnResult) {
+					resultElements[resultIndex - 1]?.focus();
+				}
+				break;
+			case "Enter":
+				if (!isOnResult) return;
+				keyboardEvent.preventDefault();
+				activeElement.click();
+				break;
+		}
+	}
+
+	const trimmedQuery = query.trim();
+	const hasQuery = trimmedQuery.length > 0;
+	const hasResults = results.length > 0;
+
+	return (
+		<>
+			<Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+				<DialogContent
+					className="sm:max-w-xl p-0 gap-0"
+					onKeyDown={handleKeyDown}
+				>
+					<DialogTitle className="sr-only">
+						{t("quickSwitcher.placeholder")}
+					</DialogTitle>
+					<DialogDescription className="sr-only">
+						{t("quickSwitcher.placeholder")}
+					</DialogDescription>
+
+					<div className="px-4 py-3">
+						<input
+							ref={inputRef}
+							type="text"
+							placeholder={t("quickSwitcher.placeholder")}
+							value={query}
+							onChange={(event) => setQuery(event.target.value)}
+							className="w-full bg-transparent text-base outline-none"
+						/>
+					</div>
+
+					<div className="overflow-y-auto max-h-[60vh] px-2 py-2">
+						{isSearching && (
+							<p className="py-6 text-center text-sm text-muted-foreground">
+								{t("quickSwitcher.searching")}
+							</p>
+						)}
+
+						{!isSearching &&
+							hasResults &&
+							results.map((result, index) => (
+								<button
+									type="button"
+									key={`${result.kind}-${result.id}`}
+									data-result=""
+									tabIndex={-1}
+									onClick={() => handleSelectResult(result)}
+									className="block w-full rounded-md p-2 text-left hover:bg-accent focus:bg-accent focus:outline-none"
+								>
+									{renderResultRow(result, index === 0)}
+								</button>
+							))}
+
+						{!isSearching && hasQuery && !hasResults && (
+							<NoMatchesNote query={trimmedQuery} />
+						)}
+					</div>
+
+					{hasQuery && (
+						<div className="px-2 pb-2">
+							<button
+								type="button"
+								data-result=""
+								tabIndex={-1}
+								onClick={handleSearchAndAdd}
+								className="block w-full focus:outline-none"
+							>
+								<SearchAndAddRow query={trimmedQuery} />
+							</button>
+						</div>
+					)}
+
+					<div className="flex gap-4 px-4 py-2 border-t border-border text-xs text-muted-foreground">
+						<span>{t("quickSwitcher.navigateHint")}</span>
+						<span>{t("quickSwitcher.openHint")}</span>
+						<span>{t("quickSwitcher.closeHint")}</span>
+					</div>
+				</DialogContent>
+			</Dialog>
+
+			<SearchPopup
+				isOpen={isAddItemPopupOpen}
+				onClose={() => setIsAddItemPopupOpen(false)}
+				initialQuery={addItemQuery}
+			/>
+		</>
+	);
+}

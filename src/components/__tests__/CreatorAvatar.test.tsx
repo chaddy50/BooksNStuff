@@ -30,4 +30,23 @@ describe("CreatorAvatar", () => {
 		expect(screen.getByText("NJ")).toBeInTheDocument();
 		expect(screen.queryByRole("img")).not.toBeInTheDocument();
 	});
+
+	it("renders a smaller portrait image when size is 'sm'", () => {
+		render(
+			<CreatorAvatar
+				name="N.K. Jemisin"
+				portraitUrl="http://example.test/portrait.jpg"
+				size="sm"
+			/>,
+		);
+
+		const image = screen.getByRole("img", { name: "N.K. Jemisin" });
+		expect(image).toHaveClass("size-7");
+		expect(image).not.toHaveClass("size-14");
+	});
+
+	it("passes size through to the initials fallback", () => {
+		render(<CreatorAvatar name="N.K. Jemisin" size="sm" />);
+		expect(screen.getByText("NJ")).toHaveClass("size-7");
+	});
 });

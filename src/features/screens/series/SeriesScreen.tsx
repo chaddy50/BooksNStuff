@@ -37,7 +37,7 @@ export function SeriesScreen() {
 				title={t("series.title")}
 				right={
 					<>
-						<SearchInput value={search.titleQuery ?? ""} navigateTo="/series" />
+						<SearchInput />
 						<FilterAndSortButton
 							filterAndSortChoices={effectiveSearch}
 							isFilterAndSortPopupOpen={isFilterOpen}

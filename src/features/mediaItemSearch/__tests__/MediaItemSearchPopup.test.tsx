@@ -118,4 +118,29 @@ describe("SearchPopup", () => {
 
 		vi.useRealTimers();
 	});
+
+	it("seeds the query field from initialQuery and searches it when opened", async () => {
+		vi.useFakeTimers();
+		const mockedSearchMedia = vi.mocked(searchMedia);
+		mockedSearchMedia.mockResolvedValueOnce([makeResult("Dune")]);
+
+		render(<SearchPopup isOpen onClose={vi.fn()} initialQuery="Dune" />);
+
+		expect(screen.getByLabelText("search")).toHaveValue("Dune");
+
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(400);
+		});
+
+		expect(mockedSearchMedia).toHaveBeenCalledWith({
+			data: { query: "Dune", type: "all" },
+		});
+
+		vi.useRealTimers();
+	});
+
+	it("starts blank when no initialQuery is given", () => {
+		render(<SearchPopup isOpen onClose={vi.fn()} />);
+		expect(screen.getByLabelText("search")).toHaveValue("");
+	});
 });

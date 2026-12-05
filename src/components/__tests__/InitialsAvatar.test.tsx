@@ -24,4 +24,16 @@ describe("InitialsAvatar", () => {
 		const { container } = render(<InitialsAvatar name="   " />);
 		expect(container.textContent).toBe("");
 	});
+
+	it("renders at the default size when no size prop is given", () => {
+		render(<InitialsAvatar name="Horror" />);
+		expect(screen.getByText("HO")).toHaveClass("size-14");
+	});
+
+	it("renders smaller when size is 'sm'", () => {
+		render(<InitialsAvatar name="Horror" size="sm" />);
+		const avatar = screen.getByText("HO");
+		expect(avatar).toHaveClass("size-7");
+		expect(avatar).not.toHaveClass("size-14");
+	});
 });

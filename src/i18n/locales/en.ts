@@ -639,4 +639,15 @@ export const en = {
 			virtual_reality: "Virtual Reality",
 		},
 	},
+	quickSwitcher: {
+		placeholder: "Search titles, creators, series, views...",
+		searching: "Searching...",
+		noMatchesTitle: "No matches in your library",
+		noMatchesFor: 'for "{{query}}"',
+		searchAndAdd: 'Search and add "{{query}}"',
+		navigateHint: "navigate",
+		openHint: "open",
+		closeHint: "close",
+		triggerTooltip: "Press / or Ctrl+Space to search",
+	},
 } as const;
