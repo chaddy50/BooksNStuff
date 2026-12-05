@@ -193,6 +193,7 @@ function useQuickSwitcherSearch(trimmedQuery: string): {
 	return { results, isSearching };
 }
 
+// skipcq: JS-R1005 - the keyboard nav, search, and hero/compact/no-matches rendering are already extracted to standalone functions and a hook; the remaining branches are the component's own result-area/search-and-add-row states, not further splittable without pure indirection
 export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();

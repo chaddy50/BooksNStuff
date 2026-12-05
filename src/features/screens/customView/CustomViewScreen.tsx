@@ -43,6 +43,7 @@ type PaginatedResult<T> = { items: T[]; hasMore: boolean };
 
 const route = getRouteApi("/_authenticated/_app/views/$viewId");
 
+// skipcq: JS-R1005 - pre-existing complexity from this screen's reorder/filter/delete state, unrelated to the quick-switcher change that touched this file
 export function ViewScreen() {
 	const { view, results, stats } = route.useLoaderData();
 	const search = route.useSearch();

@@ -9,7 +9,7 @@ interface QuickSwitcherContextValue {
 	isOpen: boolean;
 }
 
-// createContext's parameter is required, not an optional default, so passing undefined explicitly is necessary here.
+// skipcq: JS-W1042 - createContext's parameter is required, not an optional default; omitting it is a type error here
 const QuickSwitcherContext = createContext<
 	QuickSwitcherContextValue | undefined
 >(undefined);
