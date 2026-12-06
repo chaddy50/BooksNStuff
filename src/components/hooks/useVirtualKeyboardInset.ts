@@ -14,13 +14,15 @@ export function useVirtualKeyboardInset(): number {
 			setInset(Math.max(0, window.innerHeight - visualViewportHeight));
 		}
 
+		function removeViewportListeners() {
+			window.visualViewport?.removeEventListener("resize", updateInset);
+			window.visualViewport?.removeEventListener("scroll", updateInset);
+		}
+
 		updateInset();
 		window.visualViewport.addEventListener("resize", updateInset);
 		window.visualViewport.addEventListener("scroll", updateInset);
-		return () => {
-			window.visualViewport?.removeEventListener("resize", updateInset);
-			window.visualViewport?.removeEventListener("scroll", updateInset);
-		};
+		return removeViewportListeners;
 	}, []);
 
 	return inset;
