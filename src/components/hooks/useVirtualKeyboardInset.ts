@@ -5,7 +5,7 @@ export function useVirtualKeyboardInset(): number {
 
 	useEffect(() => {
 		if (!window.visualViewport) {
-			return;
+			return undefined;
 		}
 
 		function updateInset() {
