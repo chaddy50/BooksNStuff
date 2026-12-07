@@ -2,7 +2,6 @@ import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 
-import { useVirtualKeyboardInset } from "#/components/hooks/useVirtualKeyboardInset";
 import { cn } from "#/lib/utils";
 
 import { Input } from "./input";
@@ -26,7 +25,6 @@ export function SingleSelectFilter({
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [searchQuery, setSearchQuery] = React.useState("");
 	const inputRef = React.useRef<HTMLInputElement>(null);
-	const keyboardInset = useVirtualKeyboardInset();
 
 	const filteredOptions = searchQuery
 		? options.filter((option) =>
@@ -69,14 +67,13 @@ export function SingleSelectFilter({
 				<PopoverPrimitive.Content
 					align="start"
 					sideOffset={4}
-					collisionPadding={{ bottom: keyboardInset }}
 					onOpenAutoFocus={(e) => {
 						e.preventDefault();
 						inputRef.current?.focus();
 					}}
-					className="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 z-50 w-(--radix-popover-trigger-width) overflow-hidden rounded-md border shadow-md"
+					className="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 z-50 flex max-h-(--radix-popper-available-height) w-(--radix-popover-trigger-width) flex-col overflow-hidden rounded-md border shadow-md"
 				>
-					<div className="border-b border-border p-1">
+					<div className="shrink-0 border-b border-border p-1">
 						<Input
 							ref={inputRef}
 							value={searchQuery}
@@ -86,7 +83,7 @@ export function SingleSelectFilter({
 						/>
 					</div>
 					<div
-						className="max-h-56 overflow-y-auto overscroll-contain touch-pan-y p-1"
+						className="min-h-0 max-h-56 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-1"
 						onWheel={(e) => e.stopPropagation()}
 						onTouchMove={(e) => e.stopPropagation()}
 					>
