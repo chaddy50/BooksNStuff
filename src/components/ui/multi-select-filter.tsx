@@ -124,57 +124,52 @@ export function MultiSelectFilter({
 	}
 
 	return (
-		<>
-			<PopoverPrimitive.Root open={isOpen} onOpenChange={handleOpenChange}>
-				<PopoverPrimitive.Trigger asChild>
-					<button
-						type="button"
-						className={cn(
-							"border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
-							hasSelection && "border-primary",
-							showClear && "pr-8",
-						)}
+		<PopoverPrimitive.Root open={isOpen} onOpenChange={handleOpenChange}>
+			<PopoverPrimitive.Trigger asChild>
+				<button
+					type="button"
+					className={cn(
+						"border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+						hasSelection && "border-primary",
+						showClear && "pr-8",
+					)}
+				>
+					<span
+						className={cn("truncate", !hasSelection && "text-muted-foreground")}
 					>
-						<span
-							className={cn(
-								"truncate",
-								!hasSelection && "text-muted-foreground",
-							)}
-						>
-							{triggerLabel}
-						</span>
-						{!showClear && (
-							<ChevronDownIcon className="size-4 shrink-0 opacity-50" />
-						)}
-					</button>
-				</PopoverPrimitive.Trigger>
-				<PopoverPrimitive.Portal>
-					<PopoverPrimitive.Content
-						align="start"
-						sideOffset={4}
-						onOpenAutoFocus={(e) => {
-							e.preventDefault();
-							inputRef.current?.focus();
-						}}
-						className="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 z-50 flex max-h-(--radix-popper-available-height) w-(--radix-popover-trigger-width) flex-col overflow-hidden rounded-md border shadow-md"
-					>
-						<div className="shrink-0 border-b border-border p-1">
-							<Input
-								ref={inputRef}
-								value={searchQuery}
-								onChange={(e) => setSearchQuery(e.target.value)}
-								placeholder="Search..."
-								className="h-8 border-0 shadow-none focus-visible:ring-0"
-							/>
-						</div>
-						<MultiSelectOptionsList
-							options={filteredOptions}
-							selectedValues={selectedValues}
-							onToggle={onToggle}
+						{triggerLabel}
+					</span>
+					{!showClear && (
+						<ChevronDownIcon className="size-4 shrink-0 opacity-50" />
+					)}
+				</button>
+			</PopoverPrimitive.Trigger>
+			<PopoverPrimitive.Portal>
+				<PopoverPrimitive.Content
+					align="start"
+					sideOffset={4}
+					onOpenAutoFocus={(e) => {
+						e.preventDefault();
+						inputRef.current?.focus();
+					}}
+					className="bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 z-50 flex max-h-(--radix-popper-available-height) w-(--radix-popover-trigger-width) flex-col overflow-hidden rounded-md border shadow-md"
+				>
+					<div className="shrink-0 border-b border-border p-1">
+						<Input
+							ref={inputRef}
+							value={searchQuery}
+							onChange={(e) => setSearchQuery(e.target.value)}
+							placeholder="Search..."
+							className="h-8 border-0 shadow-none focus-visible:ring-0"
 						/>
-					</PopoverPrimitive.Content>
-				</PopoverPrimitive.Portal>
-			</PopoverPrimitive.Root>
+					</div>
+					<MultiSelectOptionsList
+						options={filteredOptions}
+						selectedValues={selectedValues}
+						onToggle={onToggle}
+					/>
+				</PopoverPrimitive.Content>
+			</PopoverPrimitive.Portal>
 			{showClear && (
 				<button
 					type="button"
@@ -185,6 +180,6 @@ export function MultiSelectFilter({
 					<XIcon className="size-4" />
 				</button>
 			)}
-		</>
+		</PopoverPrimitive.Root>
 	);
 }
