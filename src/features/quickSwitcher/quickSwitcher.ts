@@ -4,8 +4,10 @@ import { searchQuickSwitcherResults } from "#/features/quickSwitcher/quickSwitch
 import { getLoggedInUser } from "#/features/screens/auth/session";
 
 export const searchQuickSwitcher = createServerFn({ method: "GET" })
-	.inputValidator(z.object({ query: z.string() }))
-	.handler(async ({ data: { query } }) => {
+	.inputValidator(
+		z.object({ query: z.string(), isExpanded: z.boolean().optional() }),
+	)
+	.handler(async ({ data: { query, isExpanded } }) => {
 		const user = await getLoggedInUser();
-		return searchQuickSwitcherResults(query, user.id);
+		return searchQuickSwitcherResults(query, user.id, isExpanded);
 	});

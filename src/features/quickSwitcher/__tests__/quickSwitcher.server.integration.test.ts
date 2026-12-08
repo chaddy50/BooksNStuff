@@ -48,9 +48,13 @@ describe("searchQuickSwitcherResults", () => {
 		await insertCreator({ userId: OTHER_USER, name: "Severance Fan Club" });
 		await insertView({ userId: OTHER_USER, name: "Severance Watchlist" });
 
-		const results = await searchQuickSwitcherResults("severance", USER);
+		const { results, hasMore } = await searchQuickSwitcherResults(
+			"severance",
+			USER,
+		);
 
 		expect(results).toHaveLength(4);
+		expect(hasMore).toBe(false);
 		expect(results[0]).toMatchObject({ kind: "title", title: "Severance" });
 		expect(
 			results.every((result) =>
@@ -71,7 +75,7 @@ describe("searchQuickSwitcherResults", () => {
 			title: "Dune",
 		});
 
-		const results = await searchQuickSwitcherResults("   ", USER);
+		const { results } = await searchQuickSwitcherResults("   ", USER);
 
 		expect(results).toEqual([]);
 	});
@@ -94,7 +98,7 @@ describe("searchQuickSwitcherResults", () => {
 			creatorId,
 		});
 
-		const results = await searchQuickSwitcherResults("villeneuve", USER);
+		const { results } = await searchQuickSwitcherResults("villeneuve", USER);
 
 		expect(results).toHaveLength(1);
 		expect(results[0]).toMatchObject({
@@ -103,5 +107,34 @@ describe("searchQuickSwitcherResults", () => {
 			role: "director",
 			itemCount: 2,
 		});
+	});
+
+	it("reports hasMore when more matches exist than the default cap, and clears it once expanded", async () => {
+		for (let index = 0; index < 5; index++) {
+			await insertMediaItem({
+				userId: USER,
+				type: MediaItemType.MOVIE,
+				title: `Severance Episode ${index}`,
+			});
+		}
+		for (let index = 0; index < 3; index++) {
+			await insertSeries({
+				userId: USER,
+				type: MediaItemType.BOOK,
+				name: `Severance Series ${index}`,
+			});
+		}
+
+		const defaultSearch = await searchQuickSwitcherResults("severance", USER);
+		expect(defaultSearch.results).toHaveLength(6);
+		expect(defaultSearch.hasMore).toBe(true);
+
+		const expandedSearch = await searchQuickSwitcherResults(
+			"severance",
+			USER,
+			true,
+		);
+		expect(expandedSearch.results).toHaveLength(8);
+		expect(expandedSearch.hasMore).toBe(false);
 	});
 });

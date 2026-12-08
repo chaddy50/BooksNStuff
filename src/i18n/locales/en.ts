@@ -645,5 +645,6 @@ export const en = {
 		noMatchesFor: 'for "{{query}}"',
 		searchAndAdd: 'Search and add "{{query}}"',
 		triggerTooltip: "Press / or Ctrl+Space to search",
+		showMoreResults: "Show more results",
 	},
 } as const;
