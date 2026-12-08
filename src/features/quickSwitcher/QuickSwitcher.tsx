@@ -14,6 +14,7 @@ import { NoMatchesNote } from "./components/NoMatchesNote";
 import { SavedViewResultRow } from "./components/SavedViewResultRow";
 import { SearchAndAddRow } from "./components/SearchAndAddRow";
 import { SeriesResultRow } from "./components/SeriesResultRow";
+import { ShowMoreResultsRow } from "./components/ShowMoreResultsRow";
 import { TitleResultRow } from "./components/TitleResultRow";
 import type { QuickSwitcherResult } from "./types";
 
@@ -151,13 +152,34 @@ function resolveResultsAreaState(
 	return "idle";
 }
 
+function resultKey(result: QuickSwitcherResult): string {
+	return `${result.kind}-${result.id}`;
+}
+
+/** Keeps the currently-shown results in place and appends only the ones not already shown. */
+function appendAdditionalResults(
+	currentResults: QuickSwitcherResult[],
+	expandedResults: QuickSwitcherResult[],
+): QuickSwitcherResult[] {
+	const currentKeys = new Set(currentResults.map(resultKey));
+	const additionalResults = expandedResults.filter(
+		(result) => !currentKeys.has(resultKey(result)),
+	);
+	return [...currentResults, ...additionalResults];
+}
+
 /** Debounced search against the trimmed query; results/searching reset on their own once the query goes blank. */
 function useQuickSwitcherSearch(trimmedQuery: string): {
 	results: QuickSwitcherResult[];
 	isSearching: boolean;
+	hasMore: boolean;
+	isLoadingMore: boolean;
+	loadMoreResults: () => void;
 } {
 	const [results, setResults] = useState<QuickSwitcherResult[]>([]);
 	const [isSearching, setIsSearching] = useState(false);
+	const [hasMore, setHasMore] = useState(false);
+	const [isLoadingMore, setIsLoadingMore] = useState(false);
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	useEffect(() => {
@@ -168,6 +190,7 @@ function useQuickSwitcherSearch(trimmedQuery: string): {
 		if (!trimmedQuery) {
 			setResults([]);
 			setIsSearching(false);
+			setHasMore(false);
 		} else {
 			setIsSearching(true);
 			debounceRef.current = setTimeout(async () => {
@@ -175,9 +198,15 @@ function useQuickSwitcherSearch(trimmedQuery: string): {
 					const data = await searchQuickSwitcher({
 						data: { query: trimmedQuery },
 					});
-					if (!isStaleRequest) setResults(data);
+					if (!isStaleRequest) {
+						setResults(data.results);
+						setHasMore(data.hasMore);
+					}
 				} catch {
-					if (!isStaleRequest) setResults([]);
+					if (!isStaleRequest) {
+						setResults([]);
+						setHasMore(false);
+					}
 				} finally {
 					if (!isStaleRequest) setIsSearching(false);
 				}
@@ -190,7 +219,22 @@ function useQuickSwitcherSearch(trimmedQuery: string): {
 		};
 	}, [trimmedQuery]);
 
-	return { results, isSearching };
+	async function loadMoreResults() {
+		setIsLoadingMore(true);
+		try {
+			const data = await searchQuickSwitcher({
+				data: { query: trimmedQuery, isExpanded: true },
+			});
+			setResults((currentResults) =>
+				appendAdditionalResults(currentResults, data.results),
+			);
+			setHasMore(false);
+		} finally {
+			setIsLoadingMore(false);
+		}
+	}
+
+	return { results, isSearching, hasMore, isLoadingMore, loadMoreResults };
 }
 
 // skipcq: JS-R1005 - the keyboard nav, search, and hero/compact/no-matches rendering are already extracted to standalone functions and a hook; the remaining branches are the component's own result-area/search-and-add-row states, not further splittable without pure indirection
@@ -204,7 +248,8 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 
 	const trimmedQuery = query.trim();
 	const hasQuery = trimmedQuery.length > 0;
-	const { results, isSearching } = useQuickSwitcherSearch(trimmedQuery);
+	const { results, isSearching, hasMore, isLoadingMore, loadMoreResults } =
+		useQuickSwitcherSearch(trimmedQuery);
 	const hasResults = results.length > 0;
 	const resultsAreaState = resolveResultsAreaState(
 		isSearching,
@@ -281,6 +326,19 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 							</button>
 						))}
 
+					{resultsAreaState === "results" && hasMore && (
+						<button
+							type="button"
+							data-result=""
+							tabIndex={-1}
+							disabled={isLoadingMore}
+							onClick={() => loadMoreResults()}
+							className="block w-full rounded-md p-2 hover:bg-accent focus:bg-accent focus:outline-none disabled:pointer-events-none disabled:opacity-50"
+						>
+							<ShowMoreResultsRow />
+						</button>
+					)}
+
 					{resultsAreaState === "no-matches" && (
 						<NoMatchesNote query={trimmedQuery} />
 					)}
@@ -296,7 +354,7 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 						tabIndex={-1}
 						aria-hidden={!hasQuery}
 						onClick={hasQuery ? handleSearchAndAdd : undefined}
-						className={`block w-full focus:outline-none ${
+						className={`block w-full rounded-md ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 ${
 							hasQuery ? "" : "invisible pointer-events-none"
 						}`}
 					>

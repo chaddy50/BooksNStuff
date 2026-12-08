@@ -6,16 +6,18 @@ import { deriveCreatorRole } from "#/lib/creator";
 import type { MediaItemType } from "#/lib/enums";
 import { runItemQuery } from "#/lib/queries/itemQuery.server";
 import { runSeriesQuery } from "#/lib/queries/seriesQuery.server";
-import type {
-	CreatorQuickSwitcherResult,
-	QuickSwitcherResult,
-	SeriesQuickSwitcherResult,
-	TitleQuickSwitcherResult,
-	ViewQuickSwitcherResult,
+import {
+	type CreatorQuickSwitcherResult,
+	DEFAULT_RESULT_LIMIT,
+	EXPANDED_RESULT_LIMIT,
+	type QuickSwitcherResult,
+	type SeriesQuickSwitcherResult,
+	type TitleQuickSwitcherResult,
+	type ViewQuickSwitcherResult,
 } from "./types";
 
-export const TOTAL_RESULT_LIMIT = 6;
 const PER_KIND_FETCH_LIMIT = 5;
+const EXPANDED_PER_KIND_FETCH_LIMIT = 15;
 
 type MatchTier = "exact" | "startsWith" | "contains";
 
@@ -48,6 +50,7 @@ function scoreMatchTier(name: string, query: string): MatchTier {
 export function rankQuickSwitcherResults(
 	results: QuickSwitcherResult[],
 	query: string,
+	limit: number = DEFAULT_RESULT_LIMIT,
 ): QuickSwitcherResult[] {
 	const ranked = [...results].sort((a, b) => {
 		const tierDifference =
@@ -58,19 +61,20 @@ export function rankQuickSwitcherResults(
 		return KIND_PRIORITY_RANK[a.kind] - KIND_PRIORITY_RANK[b.kind];
 	});
 
-	return ranked.slice(0, TOTAL_RESULT_LIMIT);
+	return ranked.slice(0, limit);
 }
 
 async function searchTitles(
 	query: string,
 	userId: string,
+	fetchLimit: number,
 ): Promise<TitleQuickSwitcherResult[]> {
 	const { items } = await runItemQuery(
 		{ titleQuery: query },
 		userId,
 		0,
 		undefined,
-		PER_KIND_FETCH_LIMIT,
+		fetchLimit,
 	);
 
 	return items.map((item) => ({
@@ -86,12 +90,13 @@ async function searchTitles(
 async function searchSeries(
 	query: string,
 	userId: string,
+	fetchLimit: number,
 ): Promise<SeriesQuickSwitcherResult[]> {
 	const { items } = await runSeriesQuery(
 		{ titleQuery: query },
 		userId,
 		0,
-		PER_KIND_FETCH_LIMIT,
+		fetchLimit,
 	);
 
 	return items.map((item) => ({
@@ -112,12 +117,13 @@ async function searchSeries(
 async function searchCreators(
 	query: string,
 	userId: string,
+	fetchLimit: number,
 ): Promise<CreatorQuickSwitcherResult[]> {
 	const matchingCreators = await db
 		.select({ id: creators.id, name: creators.name })
 		.from(creators)
 		.where(and(eq(creators.userId, userId), ilike(creators.name, `%${query}%`)))
-		.limit(PER_KIND_FETCH_LIMIT);
+		.limit(fetchLimit);
 
 	if (matchingCreators.length === 0) return [];
 
@@ -155,12 +161,13 @@ async function searchCreators(
 async function searchViews(
 	query: string,
 	userId: string,
+	fetchLimit: number,
 ): Promise<ViewQuickSwitcherResult[]> {
 	const matchingViews = await db
 		.select({ id: views.id, name: views.name })
 		.from(views)
 		.where(and(eq(views.userId, userId), ilike(views.name, `%${query}%`)))
-		.limit(PER_KIND_FETCH_LIMIT);
+		.limit(fetchLimit);
 
 	return matchingViews.map((view) => ({
 		kind: "view",
@@ -172,19 +179,36 @@ async function searchViews(
 export async function searchQuickSwitcherResults(
 	query: string,
 	userId: string,
-): Promise<QuickSwitcherResult[]> {
+	isExpanded = false,
+): Promise<{ results: QuickSwitcherResult[]; hasMore: boolean }> {
 	const trimmedQuery = query.trim();
-	if (!trimmedQuery) return [];
+	if (!trimmedQuery) return { results: [], hasMore: false };
+
+	const fetchLimit = isExpanded
+		? EXPANDED_PER_KIND_FETCH_LIMIT
+		: PER_KIND_FETCH_LIMIT;
+	const resultLimit = isExpanded ? EXPANDED_RESULT_LIMIT : DEFAULT_RESULT_LIMIT;
 
 	const [titles, series, creatorResults, viewResults] = await Promise.all([
-		searchTitles(trimmedQuery, userId),
-		searchSeries(trimmedQuery, userId),
-		searchCreators(trimmedQuery, userId),
-		searchViews(trimmedQuery, userId),
+		searchTitles(trimmedQuery, userId, fetchLimit),
+		searchSeries(trimmedQuery, userId, fetchLimit),
+		searchCreators(trimmedQuery, userId, fetchLimit),
+		searchViews(trimmedQuery, userId, fetchLimit),
 	]);
 
-	return rankQuickSwitcherResults(
-		[...titles, ...series, ...creatorResults, ...viewResults],
-		trimmedQuery,
-	);
+	const combinedResults = [
+		...titles,
+		...series,
+		...creatorResults,
+		...viewResults,
+	];
+
+	return {
+		results: rankQuickSwitcherResults(
+			combinedResults,
+			trimmedQuery,
+			resultLimit,
+		),
+		hasMore: combinedResults.length > resultLimit,
+	};
 }

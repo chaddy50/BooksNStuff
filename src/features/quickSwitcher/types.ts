@@ -39,3 +39,6 @@ export type QuickSwitcherResult =
 	| CreatorQuickSwitcherResult
 	| SeriesQuickSwitcherResult
 	| ViewQuickSwitcherResult;
+
+export const DEFAULT_RESULT_LIMIT = 6;
+export const EXPANDED_RESULT_LIMIT = 30;

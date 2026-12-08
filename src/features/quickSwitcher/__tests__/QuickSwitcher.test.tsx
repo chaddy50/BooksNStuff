@@ -120,7 +120,7 @@ describe("QuickSwitcher", () => {
 
 	it("makes the search-and-add row visible and keyboard-navigable once there's a query", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce([]);
+		searchQuickSwitcher.mockResolvedValueOnce({ results: [], hasMore: false });
 
 		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
 		await typeQuery("severance");
@@ -135,9 +135,28 @@ describe("QuickSwitcher", () => {
 		vi.useRealTimers();
 	});
 
+	it("gives the search-and-add row a visible focus ring", async () => {
+		vi.useFakeTimers();
+		searchQuickSwitcher.mockResolvedValueOnce({ results: [], hasMore: false });
+
+		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		await typeQuery("severance");
+
+		const searchAndAddButton = screen
+			.getByText("quickSwitcher.searchAndAdd:severance")
+			.closest("button");
+
+		expect(searchAndAddButton).toHaveClass("focus:ring-2", "focus:ring-ring");
+
+		vi.useRealTimers();
+	});
+
 	it("shows a searching indicator instead of the no-matches note while a search is in flight", async () => {
 		vi.useFakeTimers();
-		let resolveSearch!: (value: QuickSwitcherResult[]) => void;
+		let resolveSearch!: (value: {
+			results: QuickSwitcherResult[];
+			hasMore: boolean;
+		}) => void;
 		searchQuickSwitcher.mockImplementationOnce(
 			() =>
 				new Promise((resolve) => {
@@ -159,7 +178,7 @@ describe("QuickSwitcher", () => {
 		).not.toBeInTheDocument();
 
 		await act(async () => {
-			resolveSearch([]);
+			resolveSearch({ results: [], hasMore: false });
 			await Promise.resolve();
 		});
 
@@ -175,7 +194,10 @@ describe("QuickSwitcher", () => {
 
 	it("renders the best match as the hero result and navigates on Enter", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce([titleResult]);
+		searchQuickSwitcher.mockResolvedValueOnce({
+			results: [titleResult],
+			hasMore: false,
+		});
 
 		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
 		await typeQuery("severance");
@@ -196,7 +218,10 @@ describe("QuickSwitcher", () => {
 
 	it("closes the dialog when a result is selected", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce([titleResult]);
+		searchQuickSwitcher.mockResolvedValueOnce({
+			results: [titleResult],
+			hasMore: false,
+		});
 		const onClose = vi.fn();
 
 		render(<QuickSwitcher isOpen onClose={onClose} />);
@@ -211,7 +236,7 @@ describe("QuickSwitcher", () => {
 
 	it("shows the no-matches note and the search-and-add row when nothing matches", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce([]);
+		searchQuickSwitcher.mockResolvedValueOnce({ results: [], hasMore: false });
 
 		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
 		await typeQuery("nothing here");
@@ -229,11 +254,12 @@ describe("QuickSwitcher", () => {
 
 	it("closes itself and opens the Add Item popup pre-filled when search-and-add is activated", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce([]);
 
 		// Uses a stateful isOpen/onClose pair (not static props) so that closing
 		// the quick switcher for real, the way QuickSwitcherProvider does, can't
 		// silently clobber the Add Item popup's own open state.
+		searchQuickSwitcher.mockResolvedValueOnce({ results: [], hasMore: false });
+
 		render(<StatefulQuickSwitcher />);
 		await typeQuery("thousand splendid");
 
@@ -244,6 +270,112 @@ describe("QuickSwitcher", () => {
 		expect(screen.getByTestId("add-item-popup")).toHaveTextContent(
 			"thousand splendid",
 		);
+
+		vi.useRealTimers();
+	});
+
+	it("shows a show-more-results row when more results exist, and appends the new results on click without losing the current ones", async () => {
+		vi.useFakeTimers();
+		searchQuickSwitcher.mockResolvedValueOnce({
+			results: [titleResult],
+			hasMore: true,
+		});
+
+		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		await typeQuery("severance");
+
+		expect(searchQuickSwitcher).toHaveBeenLastCalledWith({
+			data: { query: "severance" },
+		});
+
+		const expandedResult: QuickSwitcherResult = {
+			...titleResult,
+			id: 99,
+			title: "Severance: The Lexington Letter",
+		};
+		let resolveExpandedSearch!: (value: {
+			results: QuickSwitcherResult[];
+			hasMore: boolean;
+		}) => void;
+		searchQuickSwitcher.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					resolveExpandedSearch = resolve;
+				}),
+		);
+
+		fireEvent.click(screen.getByText("quickSwitcher.showMoreResults"));
+
+		// The original result is still shown while the expanded fetch is in flight.
+		expect(screen.getByText("Severance")).toBeInTheDocument();
+
+		await act(async () => {
+			resolveExpandedSearch({
+				results: [titleResult, expandedResult],
+				hasMore: false,
+			});
+			await Promise.resolve();
+		});
+
+		expect(searchQuickSwitcher).toHaveBeenLastCalledWith({
+			data: { query: "severance", isExpanded: true },
+		});
+		expect(screen.getByText("Severance")).toBeInTheDocument();
+		expect(
+			screen.getByText("Severance: The Lexington Letter"),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText("quickSwitcher.showMoreResults"),
+		).not.toBeInTheDocument();
+
+		vi.useRealTimers();
+	});
+
+	it("does not show a show-more-results row when there are no additional matches", async () => {
+		vi.useFakeTimers();
+		searchQuickSwitcher.mockResolvedValueOnce({
+			results: [titleResult],
+			hasMore: false,
+		});
+
+		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		await typeQuery("severance");
+
+		expect(
+			screen.queryByText("quickSwitcher.showMoreResults"),
+		).not.toBeInTheDocument();
+
+		vi.useRealTimers();
+	});
+
+	it("collapses back to the default results and re-fetches when the query changes after expanding", async () => {
+		vi.useFakeTimers();
+		searchQuickSwitcher.mockResolvedValueOnce({
+			results: [titleResult],
+			hasMore: true,
+		});
+
+		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		await typeQuery("severance");
+
+		searchQuickSwitcher.mockResolvedValueOnce({
+			results: [titleResult],
+			hasMore: false,
+		});
+		fireEvent.click(screen.getByText("quickSwitcher.showMoreResults"));
+		await act(async () => {
+			await Promise.resolve();
+		});
+
+		searchQuickSwitcher.mockResolvedValueOnce({
+			results: [titleResult],
+			hasMore: true,
+		});
+		await typeQuery("sever");
+
+		expect(searchQuickSwitcher).toHaveBeenLastCalledWith({
+			data: { query: "sever" },
+		});
 
 		vi.useRealTimers();
 	});
