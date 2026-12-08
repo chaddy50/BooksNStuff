@@ -28,6 +28,49 @@ interface MultiSelectFilterProps {
 const itemOptionClasses =
 	"flex w-full cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground";
 
+interface MultiSelectOptionsListProps {
+	options: MultiSelectOption[];
+	selectedValues: string[];
+	onToggle: (value: string) => void;
+}
+
+function MultiSelectOptionsList({
+	options,
+	selectedValues,
+	onToggle,
+}: MultiSelectOptionsListProps) {
+	return (
+		<div
+			className="min-h-0 max-h-56 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-1"
+			onWheel={(e) => e.stopPropagation()}
+			onTouchMove={(e) => e.stopPropagation()}
+		>
+			{options.length === 0 && (
+				<p className="px-2 py-1.5 text-sm text-muted-foreground">No results.</p>
+			)}
+			{options.map((option) => {
+				const isSelected = selectedValues.includes(option.value);
+				return (
+					<button
+						key={option.value}
+						type="button"
+						onClick={() => onToggle(option.value)}
+						className={cn(
+							itemOptionClasses,
+							isSelected && "bg-accent text-accent-foreground",
+						)}
+					>
+						<span className="size-4 shrink-0 flex items-center justify-center">
+							{isSelected && <CheckIcon className="size-4" />}
+						</span>
+						{option.label}
+					</button>
+				);
+			})}
+		</div>
+	);
+}
+
 function filterOptionsByQuery(
 	options: MultiSelectOption[],
 	query: string,
@@ -124,36 +167,11 @@ export function MultiSelectFilter({
 								className="h-8 border-0 shadow-none focus-visible:ring-0"
 							/>
 						</div>
-						<div
-							className="min-h-0 max-h-56 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-1"
-							onWheel={(e) => e.stopPropagation()}
-							onTouchMove={(e) => e.stopPropagation()}
-						>
-							{filteredOptions.length === 0 && (
-								<p className="px-2 py-1.5 text-sm text-muted-foreground">
-									No results.
-								</p>
-							)}
-							{filteredOptions.map((option) => {
-								const isSelected = selectedValues.includes(option.value);
-								return (
-									<button
-										key={option.value}
-										type="button"
-										onClick={() => onToggle(option.value)}
-										className={cn(
-											itemOptionClasses,
-											isSelected && "bg-accent text-accent-foreground",
-										)}
-									>
-										<span className="size-4 shrink-0 flex items-center justify-center">
-											{isSelected && <CheckIcon className="size-4" />}
-										</span>
-										{option.label}
-									</button>
-								);
-							})}
-						</div>
+						<MultiSelectOptionsList
+							options={filteredOptions}
+							selectedValues={selectedValues}
+							onToggle={onToggle}
+						/>
 					</PopoverPrimitive.Content>
 				</PopoverPrimitive.Portal>
 			</PopoverPrimitive.Root>

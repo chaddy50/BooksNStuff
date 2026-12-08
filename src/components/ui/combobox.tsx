@@ -21,6 +21,63 @@ interface SearchableComboboxProps {
 	className?: string;
 }
 
+const itemOptionClasses =
+	"flex w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground";
+
+interface ComboboxOptionsListProps {
+	items: ComboboxItem[];
+	noValueLabel: string;
+	trimmedQuery: string;
+	createNewLabel: (name: string) => string;
+	onSelect: (id: number | null) => void;
+	onCreateNew: () => void;
+}
+
+function ComboboxOptionsList({
+	items,
+	noValueLabel,
+	trimmedQuery,
+	createNewLabel,
+	onSelect,
+	onCreateNew,
+}: ComboboxOptionsListProps) {
+	return (
+		<div
+			className="min-h-0 max-h-56 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-1"
+			onWheel={(e) => e.stopPropagation()}
+			onTouchMove={(e) => e.stopPropagation()}
+		>
+			<button
+				type="button"
+				onClick={() => onSelect(null)}
+				className={itemOptionClasses}
+			>
+				{noValueLabel}
+			</button>
+			{items.map((item) => (
+				<button
+					key={item.id}
+					type="button"
+					onClick={() => onSelect(item.id)}
+					className={itemOptionClasses}
+				>
+					{item.name}
+				</button>
+			))}
+			{trimmedQuery && (
+				<button
+					type="button"
+					onClick={onCreateNew}
+					className={cn(itemOptionClasses, "text-muted-foreground gap-1.5")}
+				>
+					<PlusIcon className="size-3.5 shrink-0" />
+					{createNewLabel(trimmedQuery)}
+				</button>
+			)}
+		</div>
+	);
+}
+
 export function SearchableCombobox({
 	items,
 	triggerLabel,
@@ -69,9 +126,6 @@ export function SearchableCombobox({
 		}
 	}
 
-	const itemOptionClasses =
-		"flex w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground";
-
 	return (
 		<PopoverPrimitive.Root open={isOpen} onOpenChange={handleOpenChange}>
 			<PopoverPrimitive.Trigger asChild>
@@ -106,42 +160,14 @@ export function SearchableCombobox({
 							className="h-8 border-0 shadow-none focus-visible:ring-0"
 						/>
 					</div>
-					<div
-						className="min-h-0 max-h-56 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-1"
-						onWheel={(e) => e.stopPropagation()}
-						onTouchMove={(e) => e.stopPropagation()}
-					>
-						<button
-							type="button"
-							onClick={() => handleSelect(null)}
-							className={itemOptionClasses}
-						>
-							{noValueLabel}
-						</button>
-						{filteredItems.map((item) => (
-							<button
-								key={item.id}
-								type="button"
-								onClick={() => handleSelect(item.id)}
-								className={itemOptionClasses}
-							>
-								{item.name}
-							</button>
-						))}
-						{trimmedQuery && (
-							<button
-								type="button"
-								onClick={handleCreateNew}
-								className={cn(
-									itemOptionClasses,
-									"text-muted-foreground gap-1.5",
-								)}
-							>
-								<PlusIcon className="size-3.5 shrink-0" />
-								{createNewLabel(trimmedQuery)}
-							</button>
-						)}
-					</div>
+					<ComboboxOptionsList
+						items={filteredItems}
+						noValueLabel={noValueLabel}
+						trimmedQuery={trimmedQuery}
+						createNewLabel={createNewLabel}
+						onSelect={handleSelect}
+						onCreateNew={handleCreateNew}
+					/>
 				</PopoverPrimitive.Content>
 			</PopoverPrimitive.Portal>
 		</PopoverPrimitive.Root>
