@@ -94,6 +94,50 @@ function buildTriggerLabel(
 	return selectedLabels.length > 0 ? selectedLabels.join(", ") : fallbackLabel;
 }
 
+function buildTriggerButtonClassName(
+	hasSelection: boolean,
+	showClear: boolean,
+): string {
+	return cn(
+		"border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+		hasSelection && "border-primary",
+		showClear && "pr-8",
+	);
+}
+
+function buildTriggerLabelClassName(hasSelection: boolean): string {
+	return cn("truncate", !hasSelection && "text-muted-foreground");
+}
+
+function TriggerChevron({ showClear }: { showClear: boolean }) {
+	if (showClear) {
+		return null;
+	}
+	return <ChevronDownIcon className="size-4 shrink-0 opacity-50" />;
+}
+
+interface ClearButtonProps {
+	show: boolean;
+	clearAriaLabel: string;
+	onClick: (event: React.MouseEvent) => void;
+}
+
+function ClearButton({ show, clearAriaLabel, onClick }: ClearButtonProps) {
+	if (!show) {
+		return null;
+	}
+	return (
+		<button
+			type="button"
+			aria-label={clearAriaLabel}
+			onClick={onClick}
+			className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+		>
+			<XIcon className="size-4" />
+		</button>
+	);
+}
+
 export function MultiSelectFilter({
 	label,
 	options,
@@ -128,20 +172,12 @@ export function MultiSelectFilter({
 			<PopoverPrimitive.Trigger asChild>
 				<button
 					type="button"
-					className={cn(
-						"border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
-						hasSelection && "border-primary",
-						showClear && "pr-8",
-					)}
+					className={buildTriggerButtonClassName(hasSelection, showClear)}
 				>
-					<span
-						className={cn("truncate", !hasSelection && "text-muted-foreground")}
-					>
+					<span className={buildTriggerLabelClassName(hasSelection)}>
 						{triggerLabel}
 					</span>
-					{!showClear && (
-						<ChevronDownIcon className="size-4 shrink-0 opacity-50" />
-					)}
+					<TriggerChevron showClear={showClear} />
 				</button>
 			</PopoverPrimitive.Trigger>
 			<PopoverPrimitive.Portal>
@@ -170,16 +206,11 @@ export function MultiSelectFilter({
 					/>
 				</PopoverPrimitive.Content>
 			</PopoverPrimitive.Portal>
-			{showClear && (
-				<button
-					type="button"
-					aria-label={clearAriaLabel}
-					onClick={handleClearClick}
-					className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-				>
-					<XIcon className="size-4" />
-				</button>
-			)}
+			<ClearButton
+				show={showClear}
+				clearAriaLabel={clearAriaLabel}
+				onClick={handleClearClick}
+			/>
 		</PopoverPrimitive.Root>
 	);
 }
