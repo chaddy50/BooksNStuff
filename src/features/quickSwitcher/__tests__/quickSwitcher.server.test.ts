@@ -62,4 +62,19 @@ describe("rankQuickSwitcherResults", () => {
 
 		expect(ranked).toHaveLength(6);
 	});
+
+	it("caps the ranked list at an explicit limit when given one", () => {
+		const sevenContainsMatches: QuickSwitcherResult[] = Array.from(
+			{ length: 7 },
+			(_, index) => ({ ...title, id: index, title: "has severance in it" }),
+		);
+
+		const ranked = rankQuickSwitcherResults(
+			sevenContainsMatches,
+			"severance",
+			7,
+		);
+
+		expect(ranked).toHaveLength(7);
+	});
 });
