@@ -10,6 +10,8 @@ vi.mock("#/features/screens/auth/session", () => ({
 	getRequiredUser: vi.fn(),
 }));
 
+import { isNotFound } from "@tanstack/react-router";
+
 import { MediaItemType } from "#/lib/enums";
 import {
 	insertMediaItem,
@@ -52,5 +54,11 @@ describe("getSeriesDetailsForUser", () => {
 			"Episode 1",
 			"Episode 2",
 		]);
+	});
+
+	it("raises a router not-found error when the series does not exist, rather than a generic error", async () => {
+		await expect(getSeriesDetailsForUser(999, USER)).rejects.toSatisfy(
+			isNotFound,
+		);
 	});
 });

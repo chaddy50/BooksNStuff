@@ -1,4 +1,4 @@
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { DeleteConfirmationDialog } from "#/components/DeleteConfirmationDialog";
@@ -14,12 +14,12 @@ const route = getRouteApi("/_authenticated/_details/series/$seriesId");
 
 export function SeriesDetailsScreen() {
 	const seriesDetails = route.useLoaderData();
-	const navigate = useNavigate();
+	const router = useRouter();
 	const { t } = useTranslation();
 	const deleteConfirmation = useDeleteConfirmation({
 		onDelete: async () => {
 			await deleteSeries({ data: { seriesId: seriesDetails.id } });
-			await navigate({ to: "/" });
+			router.history.back();
 		},
 		failureMessage: t("seriesDetails.deleteFailed"),
 	});

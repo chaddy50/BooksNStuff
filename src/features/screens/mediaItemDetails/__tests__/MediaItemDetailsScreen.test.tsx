@@ -11,7 +11,7 @@ vi.mock("#/components/hooks/useToast", () => ({
 	useToast: () => ({ toast }),
 }));
 
-const navigate = vi.fn();
+const historyBack = vi.fn();
 const invalidate = vi.fn();
 let locationState: { genreSuggestions?: string[] } | undefined;
 let loaderData: {
@@ -30,9 +30,8 @@ vi.mock("@tanstack/react-router", () => ({
 	getRouteApi: () => ({
 		useLoaderData: () => loaderData,
 	}),
-	useNavigate: () => navigate,
 	useBlocker: () => ({ status: "idle" }),
-	useRouter: () => ({ invalidate }),
+	useRouter: () => ({ invalidate, history: { back: historyBack } }),
 	useRouterState: () => locationState,
 }));
 
@@ -216,7 +215,7 @@ describe("MediaItemDetailsScreen", () => {
 		expect(payload.data).not.toHaveProperty("metadataId");
 	});
 
-	it("navigates home after a successful delete", async () => {
+	it("returns to the previous page after a successful delete", async () => {
 		const { removeFromLibrary } = await import(
 			"#/features/screens/mediaItemDetails/mediaItemDetails"
 		);
@@ -226,7 +225,7 @@ describe("MediaItemDetailsScreen", () => {
 		clickRemoveFromLibrary();
 		confirmDelete();
 
-		await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/" }));
+		await vi.waitFor(() => expect(historyBack).toHaveBeenCalled());
 	});
 
 	it("shows a destructive toast and does not navigate when the delete fails", async () => {
@@ -244,6 +243,6 @@ describe("MediaItemDetailsScreen", () => {
 				variant: "destructive",
 			}),
 		);
-		expect(navigate).not.toHaveBeenCalledWith({ to: "/" });
+		expect(historyBack).not.toHaveBeenCalled();
 	});
 });
