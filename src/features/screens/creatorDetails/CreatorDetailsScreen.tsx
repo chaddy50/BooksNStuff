@@ -1,4 +1,4 @@
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,7 +13,7 @@ const route = getRouteApi("/_authenticated/_details/creator/$creatorId");
 
 export function CreatorDetailsScreen() {
 	const creatorDetails = route.useLoaderData();
-	const navigate = useNavigate();
+	const router = useRouter();
 	const { t } = useTranslation();
 	const { toast } = useToast();
 	const [isDeleting, setIsDeleting] = useState(false);
@@ -22,7 +22,7 @@ export function CreatorDetailsScreen() {
 		setIsDeleting(true);
 		try {
 			await deleteCreator({ data: { creatorId: creatorDetails.id } });
-			await navigate({ to: "/" });
+			router.history.back();
 		} catch {
 			toast(t("creatorDetails.deleteFailed"), { variant: "destructive" });
 		} finally {

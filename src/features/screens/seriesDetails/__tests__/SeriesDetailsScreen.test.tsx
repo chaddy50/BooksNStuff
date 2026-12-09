@@ -11,7 +11,7 @@ const seriesDetailsFixture = {
 	items: [],
 };
 
-const navigate = vi.fn();
+const historyBack = vi.fn();
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
@@ -19,7 +19,7 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@tanstack/react-router", () => ({
 	getRouteApi: () => ({ useLoaderData: () => seriesDetailsFixture }),
-	useNavigate: () => navigate,
+	useRouter: () => ({ history: { back: historyBack } }),
 }));
 
 vi.mock("#/features/screens/seriesDetails/seriesDetails", () => ({
@@ -171,7 +171,7 @@ describe("SeriesDetailsScreen", () => {
 		expect(deleteSeries).not.toHaveBeenCalled();
 	});
 
-	it("deletes the series and navigates home when confirmed", async () => {
+	it("deletes the series and returns to the previous page when confirmed", async () => {
 		const { deleteSeries } = await import(
 			"#/features/screens/seriesDetails/seriesDetails"
 		);
@@ -181,7 +181,7 @@ describe("SeriesDetailsScreen", () => {
 		clickDeleteSeries();
 		confirmDelete();
 
-		await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/" }));
+		await vi.waitFor(() => expect(historyBack).toHaveBeenCalled());
 		expect(deleteSeries).toHaveBeenCalledWith({ data: { seriesId: 12 } });
 	});
 
@@ -200,6 +200,6 @@ describe("SeriesDetailsScreen", () => {
 				variant: "destructive",
 			}),
 		);
-		expect(navigate).not.toHaveBeenCalledWith({ to: "/" });
+		expect(historyBack).not.toHaveBeenCalled();
 	});
 });

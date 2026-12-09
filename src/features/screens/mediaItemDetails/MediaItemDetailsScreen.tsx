@@ -1,4 +1,4 @@
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { DeleteConfirmationDialog } from "#/components/DeleteConfirmationDialog";
@@ -25,12 +25,12 @@ const route = getRouteApi(
 export function MediaItemDetailsScreen() {
 	const mediaItemDetails = route.useLoaderData();
 	const { t } = useTranslation();
-	const navigate = useNavigate();
+	const router = useRouter();
 	const genrePrompt = useGenrePrompt({ genreId: mediaItemDetails.genreId });
 	const deleteConfirmation = useDeleteConfirmation({
 		onDelete: async () => {
 			await removeFromLibrary({ data: { mediaItemId: mediaItemDetails.id } });
-			await navigate({ to: "/" });
+			router.history.back();
 		},
 		failureMessage: t("mediaItemDetails.deleteFailed"),
 	});

@@ -1,3 +1,4 @@
+import { notFound } from "@tanstack/react-router";
 import { and, eq } from "drizzle-orm";
 
 import { db } from "#/database/index";
@@ -24,7 +25,7 @@ export async function getSeriesDetailsForUser(
 		.from(series)
 		.where(and(eq(series.id, seriesId), eq(series.userId, userId)));
 
-	if (!row) throw new Error(`Series ${seriesId} not found`);
+	if (!row) throw notFound();
 
 	const items = await db
 		.select({
