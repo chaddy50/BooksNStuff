@@ -7,6 +7,7 @@ import { Toggle } from "#/components/ui/toggle";
 import type { ViewSubject } from "#/database/schema";
 import { MediaItemStatus, MediaItemType, PurchaseStatus } from "#/lib/enums";
 import { BLANK_FILTER_VALUE } from "#/lib/genres/constants";
+import { OptionalMultiSelectFilter } from "./OptionalMultiSelectFilter";
 
 export type SeriesOngoingFilter = "all" | "complete" | "ongoing";
 export type CompletionDateMode = "none" | "this-year" | "range";
@@ -139,59 +140,34 @@ export function Filters({
 						/>
 					</div>
 
-					{availableTags.length > 0 && (
-						<div className="flex flex-col gap-1.5">
-							<Label>{t("views.form.tags")}</Label>
-							<MultiSelectFilter
-								label={t("views.form.tags")}
-								options={[
-									{
-										value: BLANK_FILTER_VALUE,
-										label: t("views.form.noTagsOption"),
-									},
-									...availableTags.map((tag) => ({ value: tag, label: tag })),
-								]}
-								selectedValues={selectedTags}
-								onToggle={onToggleTag}
-							/>
-						</div>
-					)}
+					<OptionalMultiSelectFilter
+						label={t("views.form.tags")}
+						availableOptions={availableTags}
+						selectedValues={selectedTags}
+						onToggle={onToggleTag}
+						blankOption={{
+							value: BLANK_FILTER_VALUE,
+							label: t("views.form.noTagsOption"),
+						}}
+					/>
 
-					{availableGenres.length > 0 && (
-						<div className="flex flex-col gap-1.5">
-							<Label>{t("views.form.genres")}</Label>
-							<MultiSelectFilter
-								label={t("views.form.genres")}
-								options={[
-									{
-										value: BLANK_FILTER_VALUE,
-										label: t("views.form.noGenreOption"),
-									},
-									...availableGenres.map((genre) => ({
-										value: genre,
-										label: genre,
-									})),
-								]}
-								selectedValues={selectedGenres}
-								onToggle={onToggleGenre}
-							/>
-						</div>
-					)}
+					<OptionalMultiSelectFilter
+						label={t("views.form.genres")}
+						availableOptions={availableGenres}
+						selectedValues={selectedGenres}
+						onToggle={onToggleGenre}
+						blankOption={{
+							value: BLANK_FILTER_VALUE,
+							label: t("views.form.noGenreOption"),
+						}}
+					/>
 
-					{availableCreators.length > 0 && (
-						<div className="flex flex-col gap-1.5">
-							<Label>{t("views.form.creatorFilter")}</Label>
-							<MultiSelectFilter
-								label={t("views.form.creatorFilter")}
-								options={availableCreators.map((creator) => ({
-									value: creator,
-									label: creator,
-								}))}
-								selectedValues={selectedCreators}
-								onToggle={onToggleCreator}
-							/>
-						</div>
-					)}
+					<OptionalMultiSelectFilter
+						label={t("views.form.creatorFilter")}
+						availableOptions={availableCreators}
+						selectedValues={selectedCreators}
+						onToggle={onToggleCreator}
+					/>
 				</>
 			)}
 
