@@ -8,6 +8,7 @@ import { SortingOptions } from "#/features/filterAndSort/components/SortingOptio
 import { ViewName } from "#/features/filterAndSort/components/ViewName";
 import { ViewSubjectChooser } from "#/features/filterAndSort/components/ViewSubject";
 import { useFilterAndSortFormState } from "#/features/filterAndSort/useFilterAndSortFormState";
+import { getCreators } from "#/lib/creators";
 import { getGenres } from "#/lib/genres/genres";
 import { getTags } from "#/lib/tags";
 
@@ -44,8 +45,13 @@ export function ViewFilterAndSortForm({
 		queryKey: ["genres"],
 		queryFn: () => getGenres(),
 	});
+	const { data: creatorsList = [] } = useQuery({
+		queryKey: ["creators"],
+		queryFn: () => getCreators(),
+	});
 	const availableTags = tagsList.map((tag) => tag.name);
 	const availableGenres = genresList.map((genre) => genre.name);
+	const availableCreators = creatorsList.map((creator) => creator.name);
 	const {
 		subject,
 		onSubjectChanged,
@@ -57,6 +63,7 @@ export function ViewFilterAndSortForm({
 		initialFilters,
 		availableTags,
 		availableGenres,
+		availableCreators,
 	);
 
 	async function handleSubmit() {

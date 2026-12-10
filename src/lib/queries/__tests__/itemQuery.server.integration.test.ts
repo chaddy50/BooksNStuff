@@ -400,8 +400,8 @@ describe("titleQuery filter", () => {
 	});
 });
 
-describe("creatorQuery filter", () => {
-	it("matches items linked to a creator whose name contains the query", async () => {
+describe("creators filter", () => {
+	it("matches items linked to a selected creator by exact name", async () => {
 		const creatorId = await insertCreator({
 			userId: USER,
 			name: "Christopher Nolan",
@@ -413,10 +413,77 @@ describe("creatorQuery filter", () => {
 		});
 		await insertItem({ title: "Something Else", type: MediaItemType.MOVIE });
 
-		const result = await runItemQuery({ creatorQuery: "nolan" }, USER);
+		const result = await runItemQuery(
+			{ creators: ["Christopher Nolan"] },
+			USER,
+		);
 
 		expect(result.items).toHaveLength(1);
 		expect(result.items[0].title).toBe("Inception");
+	});
+
+	it("does not match a creator name that is only a partial substring", async () => {
+		const creatorId = await insertCreator({
+			userId: USER,
+			name: "Christopher Nolan",
+		});
+		await insertItem({
+			title: "Inception",
+			type: MediaItemType.MOVIE,
+			creatorId,
+		});
+
+		const result = await runItemQuery({ creators: ["Nolan"] }, USER);
+
+		expect(result.items).toHaveLength(0);
+	});
+
+	it("matches items for any of several selected creators", async () => {
+		const nolanId = await insertCreator({
+			userId: USER,
+			name: "Christopher Nolan",
+		});
+		const villeneuveId = await insertCreator({
+			userId: USER,
+			name: "Denis Villeneuve",
+		});
+		await insertItem({
+			title: "Inception",
+			type: MediaItemType.MOVIE,
+			creatorId: nolanId,
+		});
+		await insertItem({
+			title: "Dune",
+			type: MediaItemType.MOVIE,
+			creatorId: villeneuveId,
+		});
+		await insertItem({ title: "Something Else", type: MediaItemType.MOVIE });
+
+		const result = await runItemQuery(
+			{ creators: ["Christopher Nolan", "Denis Villeneuve"] },
+			USER,
+		);
+
+		expect(result.items.map((item) => item.title).sort()).toEqual([
+			"Dune",
+			"Inception",
+		]);
+	});
+
+	it("matches an item whose creator name lives only in legacy metadata with no linked creatorId", async () => {
+		await insertItem({
+			title: "Old Movie",
+			type: MediaItemType.MOVIE,
+			metadata: { director: "Christopher Nolan" },
+		});
+
+		const result = await runItemQuery(
+			{ creators: ["Christopher Nolan"] },
+			USER,
+		);
+
+		expect(result.items).toHaveLength(1);
+		expect(result.items[0].title).toBe("Old Movie");
 	});
 });
 
@@ -1787,7 +1854,7 @@ describe("runItemStatsQuery filters", () => {
 
 		const titleStats = await runItemStatsQuery({ titleQuery: "dun" }, USER);
 		const creatorStats = await runItemStatsQuery(
-			{ creatorQuery: "nolan" },
+			{ creators: ["Christopher Nolan"] },
 			USER,
 		);
 

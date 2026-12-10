@@ -509,7 +509,6 @@ export const en = {
 			noGenreOption: "No genre",
 			noTagsOption: "No tags",
 			creatorFilter: "Creator",
-			creatorFilterPlaceholder: "Filter by creator name...",
 			filtersSection: "Filters",
 			sortingSection: "Sorting",
 			saving: "Saving...",

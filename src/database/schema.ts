@@ -143,7 +143,7 @@ export type FilterAndSortOptions = {
 	sortBy?: ItemSortField | SeriesSortField;
 	sortDirection?: SortDirection;
 	titleQuery?: string;
-	creatorQuery?: string;
+	creators?: string[];
 };
 
 export type FictionRatingField = { rating: number; comment?: string };

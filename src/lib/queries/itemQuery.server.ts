@@ -117,16 +117,31 @@ function buildItemFilterConditions(
 					sql`${mediaItems.metadata}->>'series' ILIKE ${`%${filters.titleQuery}%`}`,
 				)
 			: undefined,
-		filters.creatorQuery
-			? or(
-					ilike(creators.name, `%${filters.creatorQuery}%`),
-					sql`${mediaItems.metadata}->>'author' ILIKE ${`%${filters.creatorQuery}%`}`,
-					sql`${mediaItems.metadata}->>'director' ILIKE ${`%${filters.creatorQuery}%`}`,
-					sql`${mediaItems.metadata}->>'creator' ILIKE ${`%${filters.creatorQuery}%`}`,
-					sql`${mediaItems.metadata}->>'developer' ILIKE ${`%${filters.creatorQuery}%`}`,
-				)
-			: undefined,
+		buildCreatorCondition(filters.creators),
 	].filter((c) => c !== undefined);
+}
+
+// ---------------------------------------------------------------------------
+// buildCreatorCondition
+// ---------------------------------------------------------------------------
+
+function buildCreatorCondition(selectedCreators: string[] | undefined) {
+	if (!selectedCreators?.length) {
+		return undefined;
+	}
+
+	const selectedCreatorsArraySql = sql`ARRAY[${sql.join(
+		selectedCreators.map((creator) => sql`${creator}`),
+		sql`, `,
+	)}]::text[]`;
+
+	return or(
+		inArray(creators.name, selectedCreators),
+		sql`${mediaItems.metadata}->>'author' = ANY(${selectedCreatorsArraySql})`,
+		sql`${mediaItems.metadata}->>'director' = ANY(${selectedCreatorsArraySql})`,
+		sql`${mediaItems.metadata}->>'creator' = ANY(${selectedCreatorsArraySql})`,
+		sql`${mediaItems.metadata}->>'developer' = ANY(${selectedCreatorsArraySql})`,
+	);
 }
 
 // ---------------------------------------------------------------------------
