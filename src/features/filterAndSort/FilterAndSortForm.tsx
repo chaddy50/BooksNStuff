@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { FilterAndSortOptions, ViewSubject } from "#/database/schema";
+import { getCreators } from "#/lib/creators";
 import { getGenres } from "#/lib/genres/genres";
 import { getTags } from "#/lib/tags";
 import { FilterAndSortActions } from "./components/FilterAndSortActions";
@@ -32,14 +33,20 @@ export function FilterAndSortForm({
 		queryKey: ["genres"],
 		queryFn: () => getGenres(),
 	});
+	const { data: creatorsList = [] } = useQuery({
+		queryKey: ["creators"],
+		queryFn: () => getCreators(),
+	});
 	const availableTags = tagsList.map((tag) => tag.name);
 	const availableGenres = genresList.map((genre) => genre.name);
+	const availableCreators = creatorsList.map((creator) => creator.name);
 	const { filtersProps, sortingProps, buildFilters } =
 		useFilterAndSortFormState(
 			subject,
 			initialFilters,
 			availableTags,
 			availableGenres,
+			availableCreators,
 		);
 
 	async function handleSubmit() {

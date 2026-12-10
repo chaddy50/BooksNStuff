@@ -23,6 +23,7 @@ export function useFilterAndSortFormState(
 	initialFilters: FilterAndSortOptions = {},
 	availableTags: string[] = [],
 	availableGenres: string[] = [],
+	availableCreators: string[] = [],
 ) {
 	const [subject, setSubject] = useState<ViewSubject>(initialSubject);
 	const [selectedMediaTypes, setSelectedMediaTypes] = useState<MediaItemType[]>(
@@ -61,8 +62,8 @@ export function useFilterAndSortFormState(
 	const [selectedGenres, setSelectedGenres] = useState<string[]>(
 		initialFilters.genres ?? [],
 	);
-	const [creatorQuery, setCreatorQuery] = useState(
-		initialFilters.creatorQuery ?? "",
+	const [selectedCreators, setSelectedCreators] = useState<string[]>(
+		initialFilters.creators ?? [],
 	);
 	const [sortBy, setSortBy] = useState<ItemSortField | SeriesSortField>(
 		initialFilters.sortBy ?? (initialSubject === "series" ? "name" : "series"),
@@ -111,6 +112,14 @@ export function useFilterAndSortFormState(
 		);
 	}
 
+	function toggleCreator(creator: string) {
+		setSelectedCreators((previous) =>
+			previous.includes(creator)
+				? previous.filter((c) => c !== creator)
+				: [...previous, creator],
+		);
+	}
+
 	function onSubjectChanged(newSubject: ViewSubject) {
 		setSubject(newSubject);
 		setSelectedStatuses([]);
@@ -152,8 +161,8 @@ export function useFilterAndSortFormState(
 				filters.genres = selectedGenres;
 			}
 
-			if (creatorQuery.trim() !== "") {
-				filters.creatorQuery = creatorQuery.trim();
+			if (selectedCreators.length > 0) {
+				filters.creators = selectedCreators;
 			}
 		}
 
@@ -193,8 +202,9 @@ export function useFilterAndSortFormState(
 		availableGenres,
 		selectedGenres,
 		onToggleGenre: toggleGenre,
-		creatorQuery,
-		onCreatorQueryChange: setCreatorQuery,
+		availableCreators,
+		selectedCreators,
+		onToggleCreator: toggleCreator,
 	};
 
 	const sortingProps: SortingOptionsProps = {

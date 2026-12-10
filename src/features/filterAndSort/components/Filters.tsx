@@ -57,8 +57,9 @@ export interface FiltersProps {
 	availableGenres: string[];
 	selectedGenres: string[];
 	onToggleGenre: (genre: string) => void;
-	creatorQuery: string;
-	onCreatorQueryChange: (query: string) => void;
+	availableCreators: string[];
+	selectedCreators: string[];
+	onToggleCreator: (creator: string) => void;
 }
 
 export function Filters({
@@ -83,8 +84,9 @@ export function Filters({
 	availableGenres,
 	selectedGenres,
 	onToggleGenre,
-	creatorQuery,
-	onCreatorQueryChange,
+	availableCreators,
+	selectedCreators,
+	onToggleCreator,
 }: FiltersProps) {
 	const { t } = useTranslation();
 
@@ -176,14 +178,20 @@ export function Filters({
 						</div>
 					)}
 
-					<div className="flex flex-col gap-1.5">
-						<Label>{t("views.form.creatorFilter")}</Label>
-						<Input
-							value={creatorQuery}
-							onChange={(e) => onCreatorQueryChange(e.target.value)}
-							placeholder={t("views.form.creatorFilterPlaceholder")}
-						/>
-					</div>
+					{availableCreators.length > 0 && (
+						<div className="flex flex-col gap-1.5">
+							<Label>{t("views.form.creatorFilter")}</Label>
+							<MultiSelectFilter
+								label={t("views.form.creatorFilter")}
+								options={availableCreators.map((creator) => ({
+									value: creator,
+									label: creator,
+								}))}
+								selectedValues={selectedCreators}
+								onToggle={onToggleCreator}
+							/>
+						</div>
+					)}
 				</>
 			)}
 
