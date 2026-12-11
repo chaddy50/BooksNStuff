@@ -385,37 +385,6 @@ export async function handleCreateCustomItem(
 	return { mediaItemId };
 }
 
-export type UpdatePodcastArcEpisodesInput = {
-	mediaItemId: number;
-	arcTitle: string;
-	arcMetadata: PodcastArcMetadata;
-};
-
-export async function handleUpdatePodcastArcEpisodes(
-	data: UpdatePodcastArcEpisodesInput,
-	userId: string,
-): Promise<void> {
-	const [ownedItem] = await db
-		.select({ id: mediaItems.id })
-		.from(mediaItems)
-		.where(
-			and(eq(mediaItems.id, data.mediaItemId), eq(mediaItems.userId, userId)),
-		);
-
-	if (!ownedItem) throw new Error("Unauthorized");
-
-	await db
-		.update(mediaItems)
-		.set({
-			title: data.arcTitle,
-			releaseDate: data.arcMetadata.firstPublishedAt ?? null,
-			metadata: data.arcMetadata,
-		})
-		.where(
-			and(eq(mediaItems.id, data.mediaItemId), eq(mediaItems.userId, userId)),
-		);
-}
-
 // ---- Private helpers
 
 export async function enrichTmdbMetadata(

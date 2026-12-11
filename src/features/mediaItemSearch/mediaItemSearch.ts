@@ -7,7 +7,6 @@ import {
 	handleAddPodcastArc,
 	handleAddToLibrary,
 	handleCreateCustomItem,
-	handleUpdatePodcastArcEpisodes,
 	performMediaSearch,
 } from "#/features/mediaItemSearch/mediaItemSearch.server";
 import { typeSchema } from "#/features/mediaItemSearch/types";
@@ -81,19 +80,6 @@ export const addPodcastArc = createServerFn({ method: "POST" })
 			{ ...data, status: data.status as MediaItemStatus },
 			user.id,
 		);
-	});
-
-export const updatePodcastArcEpisodes = createServerFn({ method: "POST" })
-	.inputValidator(
-		z.object({
-			mediaItemId: z.number(),
-			arcTitle: z.string().min(1),
-			arcMetadata: arcMetadataSchema,
-		}),
-	)
-	.handler(async ({ data }) => {
-		const user = await getLoggedInUser();
-		return handleUpdatePodcastArcEpisodes(data, user.id);
 	});
 
 export const addToLibrary = createServerFn({ method: "POST" })
