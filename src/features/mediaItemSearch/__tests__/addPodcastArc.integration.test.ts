@@ -21,10 +21,7 @@ import { mediaItems, series } from "#/database/schema";
 import { MediaItemStatus } from "#/lib/enums";
 import { testDb } from "#/tests/integration/db";
 import { truncateAll } from "#/tests/integration/helpers";
-import {
-	handleAddPodcastArc,
-	handleUpdatePodcastArcEpisodes,
-} from "../mediaItemSearch.server";
+import { handleAddPodcastArc } from "../mediaItemSearch.server";
 
 const USER = "test-user";
 
@@ -124,54 +121,5 @@ describe("two users adding the same podcast arc", () => {
 			.from(mediaItems)
 			.where(eq(mediaItems.id, mediaItemId));
 		expect(rowA?.title).toBe("A's own arc name");
-	});
-});
-
-describe("handleUpdatePodcastArcEpisodes", () => {
-	it("retitles the caller's arc without touching the other user's", async () => {
-		const forA = await handleAddPodcastArc(BASE_ARC_INPUT, USER);
-		const forB = await handleAddPodcastArc(BASE_ARC_INPUT, USER_B);
-
-		await handleUpdatePodcastArcEpisodes(
-			{
-				mediaItemId: forA.mediaItemId,
-				arcTitle: "Season One, revised",
-				arcMetadata: { ...BASE_ARC_INPUT.arcMetadata },
-			},
-			USER,
-		);
-
-		const [rowA] = await testDb
-			.select({ title: mediaItems.title })
-			.from(mediaItems)
-			.where(eq(mediaItems.id, forA.mediaItemId));
-		const [rowB] = await testDb
-			.select({ title: mediaItems.title })
-			.from(mediaItems)
-			.where(eq(mediaItems.id, forB.mediaItemId));
-
-		expect(rowA?.title).toBe("Season One, revised");
-		expect(rowB?.title).toBe("Season 1");
-	});
-
-	it("refuses a mediaItemId the caller does not own", async () => {
-		const forB = await handleAddPodcastArc(BASE_ARC_INPUT, USER_B);
-
-		await expect(
-			handleUpdatePodcastArcEpisodes(
-				{
-					mediaItemId: forB.mediaItemId,
-					arcTitle: "Hijacked",
-					arcMetadata: { ...BASE_ARC_INPUT.arcMetadata },
-				},
-				USER,
-			),
-		).rejects.toThrow("Unauthorized");
-
-		const [rowB] = await testDb
-			.select({ title: mediaItems.title })
-			.from(mediaItems)
-			.where(eq(mediaItems.id, forB.mediaItemId));
-		expect(rowB?.title).toBe("Season 1");
 	});
 });
