@@ -186,6 +186,40 @@ async function searchViews(
 	}));
 }
 
+function resolveSearchLimits(isExpanded: boolean): {
+	fetchLimit: number;
+	resultLimit: number;
+} {
+	return {
+		fetchLimit: isExpanded
+			? EXPANDED_PER_KIND_FETCH_LIMIT
+			: PER_KIND_FETCH_LIMIT,
+		resultLimit: isExpanded ? EXPANDED_RESULT_LIMIT : DEFAULT_RESULT_LIMIT,
+	};
+}
+
+/**
+ * Creators and saved views aren't typed by media type, so a specific type
+ * filter excludes them entirely rather than showing them unfiltered.
+ */
+async function searchUntypedKinds(
+	query: string,
+	userId: string,
+	fetchLimit: number,
+	type: SearchType,
+): Promise<{
+	creatorResults: LibraryCreatorResult[];
+	viewResults: LibraryViewResult[];
+}> {
+	if (type !== "all") return { creatorResults: [], viewResults: [] };
+
+	const [creatorResults, viewResults] = await Promise.all([
+		searchCreators(query, userId, fetchLimit),
+		searchViews(query, userId, fetchLimit),
+	]);
+	return { creatorResults, viewResults };
+}
+
 export async function searchLibraryResults(
 	query: string,
 	userId: string,
@@ -195,18 +229,12 @@ export async function searchLibraryResults(
 	const trimmedQuery = query.trim();
 	if (!trimmedQuery) return { results: [], hasMore: false };
 
-	const fetchLimit = isExpanded
-		? EXPANDED_PER_KIND_FETCH_LIMIT
-		: PER_KIND_FETCH_LIMIT;
-	const resultLimit = isExpanded ? EXPANDED_RESULT_LIMIT : DEFAULT_RESULT_LIMIT;
+	const { fetchLimit, resultLimit } = resolveSearchLimits(isExpanded);
 
-	// Creators and saved views aren't typed by media type, so a specific type
-	// filter excludes them entirely rather than showing them unfiltered.
-	const [titles, series, creatorResults, viewResults] = await Promise.all([
+	const [titles, series, { creatorResults, viewResults }] = await Promise.all([
 		searchTitles(trimmedQuery, userId, fetchLimit, type),
 		searchSeries(trimmedQuery, userId, fetchLimit, type),
-		type === "all" ? searchCreators(trimmedQuery, userId, fetchLimit) : [],
-		type === "all" ? searchViews(trimmedQuery, userId, fetchLimit) : [],
+		searchUntypedKinds(trimmedQuery, userId, fetchLimit, type),
 	]);
 
 	const combinedResults = [

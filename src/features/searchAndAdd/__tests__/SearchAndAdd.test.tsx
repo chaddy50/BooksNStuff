@@ -369,7 +369,7 @@ describe("SearchAndAdd", () => {
 		expect(document.activeElement).toBe(activeFilter);
 	});
 
-	it("cycles focus between filter pills with ArrowRight and activates the target pill", async () => {
+	it("cycles focus between filter pills with ArrowRight and activates the target pill", () => {
 		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
 
 		const allFilter = screen.getByText("library.allTypes").closest("button");

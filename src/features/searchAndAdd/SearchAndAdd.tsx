@@ -75,6 +75,18 @@ function focusActiveFilter(filterElements: HTMLElement[]) {
 	(activeFilter ?? filterElements[0])?.focus();
 }
 
+/** Arrow-down from the input goes to the active filter pill, or the first result if there are none. */
+function moveFocusFromInputOnArrowDown(
+	resultElements: HTMLElement[],
+	filterElements: HTMLElement[],
+) {
+	if (filterElements.length > 0) {
+		focusActiveFilter(filterElements);
+	} else {
+		resultElements[0]?.focus();
+	}
+}
+
 /** Arrow-down moves from the input to the active filter pill (or the first result if there are none), from a filter pill to the first result, or from a result to the next one. */
 function moveFocusOnArrowDown(
 	resultElements: HTMLElement[],
@@ -84,18 +96,16 @@ function moveFocusOnArrowDown(
 	resultIndex: number,
 ) {
 	if (isOnInput) {
-		if (filterElements.length > 0) {
-			focusActiveFilter(filterElements);
-		} else {
-			resultElements[0]?.focus();
-		}
+		moveFocusFromInputOnArrowDown(resultElements, filterElements);
 		return;
 	}
 	if (isOnFilter) {
 		resultElements[0]?.focus();
 		return;
 	}
-	if (resultIndex >= 0 && resultIndex < resultElements.length - 1) {
+	const isOnNonLastResult =
+		resultIndex >= 0 && resultIndex < resultElements.length - 1;
+	if (isOnNonLastResult) {
 		resultElements[resultIndex + 1]?.focus();
 	}
 }
@@ -150,6 +160,8 @@ function activateFocusedResult(
 }
 
 /** Roving-focus keyboard nav over the input, the filter pills, and the result/add-section rows below them. */
+// skipcq: JS-R1005 - a flat key-dispatch switch; every branch already delegates its actual
+// logic to an extracted move/activate function, so splitting further would only add indirection
 function handleSearchAndAddKeyDown(
 	keyboardEvent: KeyboardEvent<HTMLElement>,
 	inputElement: HTMLInputElement | null,

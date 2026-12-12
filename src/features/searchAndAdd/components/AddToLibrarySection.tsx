@@ -34,22 +34,24 @@ export function AddToLibrarySection(props: AddToLibrarySectionProps) {
 	// expanded, since (unlike the library query) it hits real third-party APIs.
 	useEffect(() => {
 		if (debounceRef.current) clearTimeout(debounceRef.current);
-		if (!isExpanded || !query.trim()) return;
 
 		let isStaleRequest = false;
-		setIsSearching(true);
-		debounceRef.current = setTimeout(async () => {
-			try {
-				const data = await searchMedia({
-					data: { query: query.trim(), type: filterType },
-				});
-				if (!isStaleRequest) setResults(data);
-			} catch {
-				if (!isStaleRequest) setResults([]);
-			} finally {
-				if (!isStaleRequest) setIsSearching(false);
-			}
-		}, DEBOUNCE_DELAY_IN_MILLISECONDS);
+
+		if (isExpanded && query.trim()) {
+			setIsSearching(true);
+			debounceRef.current = setTimeout(async () => {
+				try {
+					const data = await searchMedia({
+						data: { query: query.trim(), type: filterType },
+					});
+					if (!isStaleRequest) setResults(data);
+				} catch {
+					if (!isStaleRequest) setResults([]);
+				} finally {
+					if (!isStaleRequest) setIsSearching(false);
+				}
+			}, DEBOUNCE_DELAY_IN_MILLISECONDS);
+		}
 
 		return () => {
 			isStaleRequest = true;
