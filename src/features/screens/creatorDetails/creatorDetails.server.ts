@@ -25,31 +25,25 @@ export async function findOrCreateCreator(
 	userId: string,
 	biography: string | null,
 ): Promise<number> {
-	const [existing] = await db
+	await db
+		.insert(creators)
+		.values({ userId, name, biography })
+		.onConflictDoNothing();
+
+	const [row] = await db
 		.select({ id: creators.id, biography: creators.biography })
 		.from(creators)
 		.where(and(eq(creators.userId, userId), eq(creators.name, name)));
 
-	if (existing) {
-		if (biography && !existing.biography) {
-			await db
-				.update(creators)
-				.set({ biography })
-				.where(eq(creators.id, existing.id));
-		}
-		return existing.id;
+	if (!row) {
+		throw new Error(`Failed to find or create creator "${name}"`);
 	}
 
-	const [inserted] = await db
-		.insert(creators)
-		.values({ userId, name, biography })
-		.returning({ id: creators.id });
-
-	if (!inserted) {
-		throw new Error(`Failed to create creator: ${name}`);
+	if (biography && !row.biography) {
+		await db.update(creators).set({ biography }).where(eq(creators.id, row.id));
 	}
 
-	return inserted.id;
+	return row.id;
 }
 
 export async function fetchCreatorDetails(creatorId: number, userId: string) {
