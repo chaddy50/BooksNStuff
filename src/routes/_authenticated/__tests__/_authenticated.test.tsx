@@ -14,8 +14,8 @@ vi.mock("#/features/screens/auth/checkSession", () => ({
 	checkSession: vi.fn(),
 }));
 
-vi.mock("#/features/quickSwitcher/useQuickSwitcher", () => ({
-	QuickSwitcherProvider: ({ children }: { children: React.ReactNode }) => (
+vi.mock("#/features/searchAndAdd/useSearchAndAdd", () => ({
+	SearchAndAddProvider: ({ children }: { children: React.ReactNode }) => (
 		<div data-testid="quick-switcher-provider">{children}</div>
 	),
 }));
@@ -30,7 +30,7 @@ const AuthenticatedLayout = routeModule.Route.component;
 afterEach(cleanup);
 
 describe("AuthenticatedLayout", () => {
-	it("wraps the outlet in the QuickSwitcherProvider", () => {
+	it("wraps the outlet in the SearchAndAddProvider", () => {
 		render(<AuthenticatedLayout />);
 
 		const provider = screen.getByTestId("quick-switcher-provider");

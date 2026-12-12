@@ -21,6 +21,7 @@ export type ItemQueryItem = {
 	coverImageUrl: string | null;
 	seriesId: number | null;
 	seriesName: string | null;
+	seriesBookNumber: string | null;
 	creatorId: number | null;
 	creatorName: string | null;
 	genreId: number | null;
@@ -28,6 +29,7 @@ export type ItemQueryItem = {
 	completedAt: string | null;
 	rating: number;
 	progressPercent: number | null;
+	releaseDate: string | null;
 };
 
 export type ItemStats = {

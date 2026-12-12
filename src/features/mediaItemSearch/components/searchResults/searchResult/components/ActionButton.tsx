@@ -2,15 +2,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "#/components/hooks/useToast";
-import { StatusBadge } from "#/components/StatusBadge";
 import { Button } from "#/components/ui/button";
+import type { ExternalSearchResult } from "#/features/mediaItemSearch/api/types";
 import { PodcastArcPickerDialog } from "#/features/mediaItemSearch/components/PodcastArcPickerDialog";
 import { addToLibrary } from "#/features/mediaItemSearch/mediaItemSearch";
-import type { SearchResultWithStatus } from "#/features/mediaItemSearch/types";
 import { MediaItemType } from "#/lib/enums";
 
 interface ActionButtionProps {
-	result: SearchResultWithStatus;
+	result: ExternalSearchResult;
 	onClose: () => void;
 }
 
@@ -53,15 +52,6 @@ export function ActionButton(props: ActionButtionProps) {
 		}
 	}
 
-	function openExistingItem() {
-		if (!result.mediaItemId) return;
-		onClose();
-		navigate({
-			to: "/mediaItemDetails/$mediaItemId",
-			params: { mediaItemId: String(result.mediaItemId) },
-		});
-	}
-
 	if (result.type === MediaItemType.PODCAST) {
 		return (
 			<>
@@ -84,24 +74,14 @@ export function ActionButton(props: ActionButtionProps) {
 	}
 
 	return (
-		<>
-			{result.mediaItemId ? (
-				<StatusBadge
-					status={result.status}
-					onClick={openExistingItem}
-					disabled={isAdding}
-				/>
-			) : (
-				<Button
-					size="sm"
-					variant="outline"
-					className="shrink-0"
-					onClick={addItemToLibrary}
-					disabled={isAdding}
-				>
-					{isAdding ? t("search.adding") : t("search.addToLibrary")}
-				</Button>
-			)}
-		</>
+		<Button
+			size="sm"
+			variant="outline"
+			className="shrink-0"
+			onClick={addItemToLibrary}
+			disabled={isAdding}
+		>
+			{isAdding ? t("search.adding") : t("search.addToLibrary")}
+		</Button>
 	);
 }

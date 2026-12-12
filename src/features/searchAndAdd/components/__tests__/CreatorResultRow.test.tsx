@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { CreatorQuickSwitcherResult } from "../../types";
+import type { LibraryCreatorResult } from "../../types";
 import { CreatorResultRow } from "../CreatorResultRow";
 
 vi.mock("react-i18next", () => ({
@@ -9,7 +9,7 @@ vi.mock("react-i18next", () => ({
 
 afterEach(cleanup);
 
-const result: CreatorQuickSwitcherResult = {
+const result: LibraryCreatorResult = {
 	kind: "creator",
 	id: 1,
 	name: "Denis Villeneuve",

@@ -7,11 +7,11 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "#/components/ui/tooltip";
-import { useQuickSwitcher } from "#/features/quickSwitcher/useQuickSwitcher";
+import { useSearchAndAdd } from "#/features/searchAndAdd/useSearchAndAdd";
 
 export function SearchInput() {
 	const { t } = useTranslation();
-	const { open } = useQuickSwitcher();
+	const { open } = useSearchAndAdd();
 
 	return (
 		<Tooltip>
@@ -29,7 +29,7 @@ export function SearchInput() {
 					</span>
 				</Button>
 			</TooltipTrigger>
-			<TooltipContent>{t("quickSwitcher.triggerTooltip")}</TooltipContent>
+			<TooltipContent>{t("searchAndAdd.triggerTooltip")}</TooltipContent>
 		</Tooltip>
 	);
 }

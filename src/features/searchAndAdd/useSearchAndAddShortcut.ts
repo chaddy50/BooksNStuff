@@ -5,7 +5,7 @@ function isInsideTextField(target: EventTarget | null): boolean {
 	return tag === "INPUT" || tag === "TEXTAREA";
 }
 
-export function useQuickSwitcherShortcut(toggle: () => void) {
+export function useSearchAndAddShortcut(toggle: () => void) {
 	useEffect(() => {
 		function handleKeyDown(event: KeyboardEvent) {
 			if (event.ctrlKey && event.code === "Space") {

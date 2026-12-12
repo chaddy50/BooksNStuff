@@ -1,11 +1,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ViewQuickSwitcherResult } from "../../types";
+import type { LibraryViewResult } from "../../types";
 import { SavedViewResultRow } from "../SavedViewResultRow";
 
 afterEach(cleanup);
 
-const result: ViewQuickSwitcherResult = {
+const result: LibraryViewResult = {
 	kind: "view",
 	id: 1,
 	name: "Want to Buy",

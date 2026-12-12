@@ -25,6 +25,7 @@ function makeItem(overrides: Partial<LibraryItem> = {}): LibraryItem {
 		coverImageUrl: null,
 		seriesId: null,
 		seriesName: null,
+		seriesBookNumber: null,
 		creatorId: null,
 		creatorName: null,
 		genreId: null,
@@ -32,6 +33,7 @@ function makeItem(overrides: Partial<LibraryItem> = {}): LibraryItem {
 		completedAt: null,
 		rating: 0,
 		progressPercent: null,
+		releaseDate: null,
 		...overrides,
 	};
 }

@@ -11,7 +11,6 @@ import { findOrCreateCreator } from "#/features/screens/creatorDetails/creatorDe
 import { resolveCreatorName } from "#/lib/creator";
 import { MediaItemStatus, MediaItemType } from "#/lib/enums";
 import { syncSeriesStatus } from "#/lib/queries/seriesQuery.server";
-import type { SearchResultWithStatus } from "./types";
 
 /**
  * Flattens settled API call results, silently dropping any that rejected.
@@ -27,11 +26,11 @@ export function collectApiResults(
 }
 
 /**
- * Enriches external search results with the user's library status. Results
- * that exist in the user's library receive `mediaItemId` and `status`;
- * unrecognized results are returned unchanged.
+ * Drops any external search result already in the user's library — it's
+ * already shown in the library section of the search-and-add dialog, so
+ * showing it again here as an add candidate would be redundant.
  */
-export function attachLibraryStatus(
+export function excludeLibraryItems(
 	results: ExternalSearchResult[],
 	existingItems: Array<{
 		id: number;
@@ -39,29 +38,22 @@ export function attachLibraryStatus(
 		externalSource: string;
 		status: MediaItemStatus;
 	}>,
-): SearchResultWithStatus[] {
-	const itemByExternalKey = new Map(
-		existingItems.map((item) => [
-			`${item.externalId}:${item.externalSource}`,
-			item,
-		]),
+): ExternalSearchResult[] {
+	const existingKeys = new Set(
+		existingItems.map((item) => `${item.externalId}:${item.externalSource}`),
 	);
 
-	return results.map((result): SearchResultWithStatus => {
-		const item = itemByExternalKey.get(
-			`${result.externalId}:${result.externalSource}`,
-		);
-		if (!item) return result;
-
-		return { ...result, mediaItemId: item.id, status: item.status };
-	});
+	return results.filter(
+		(result) =>
+			!existingKeys.has(`${result.externalId}:${result.externalSource}`),
+	);
 }
 
 export async function performMediaSearch(
 	userId: string,
 	query: string,
 	type: "all" | MediaItemType,
-): Promise<SearchResultWithStatus[]> {
+): Promise<ExternalSearchResult[]> {
 	// Call relevant external APIs in parallel
 	const apiCalls: Promise<ExternalSearchResult[]>[] = [];
 
@@ -104,7 +96,7 @@ export async function performMediaSearch(
 			),
 		);
 
-	return attachLibraryStatus(externalResults, existingItems);
+	return excludeLibraryItems(externalResults, existingItems);
 }
 
 export type AddToLibraryInput = {

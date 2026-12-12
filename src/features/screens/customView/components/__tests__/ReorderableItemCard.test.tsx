@@ -39,6 +39,7 @@ const baseItem: ItemQueryItem = {
 	coverImageUrl: null,
 	seriesId: null,
 	seriesName: null,
+	seriesBookNumber: null,
 	creatorId: null,
 	creatorName: null,
 	genreId: null,
@@ -46,6 +47,7 @@ const baseItem: ItemQueryItem = {
 	completedAt: null,
 	rating: 0,
 	progressPercent: null,
+	releaseDate: null,
 };
 
 afterEach(() => {

@@ -21,6 +21,7 @@ import { eq } from "drizzle-orm";
 import { mediaItems, series } from "#/database/schema";
 import { testDb } from "#/tests/integration/db";
 import {
+	insertCreator,
 	insertMediaItem,
 	insertSeries,
 	truncateAll,
@@ -314,6 +315,91 @@ describe("cover items", () => {
 		expect(result.items[0].coverItems).toEqual([
 			{ coverImageUrl: null, title: "Malformed" },
 		]);
+	});
+});
+
+describe("shared creator name", () => {
+	it("returns the creator's name when every item in the series shares it", async () => {
+		const creatorId = await insertCreator({
+			userId: USER,
+			name: "Frank Herbert",
+		});
+		const seriesId = await makeSeries({ name: "Dune Saga" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			creatorId,
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			creatorId,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].creatorName).toBe("Frank Herbert");
+	});
+
+	it("returns null when the series' items have different creators", async () => {
+		const creatorA = await insertCreator({
+			userId: USER,
+			name: "Frank Herbert",
+		});
+		const creatorB = await insertCreator({
+			userId: USER,
+			name: "Brian Herbert",
+		});
+		const seriesId = await makeSeries({ name: "Mixed Authors" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			creatorId: creatorA,
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			creatorId: creatorB,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].creatorName).toBeNull();
+	});
+
+	it("returns null when any item in the series has no creator", async () => {
+		const creatorId = await insertCreator({
+			userId: USER,
+			name: "Frank Herbert",
+		});
+		const seriesId = await makeSeries({ name: "Partially Attributed" });
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			creatorId,
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].creatorName).toBeNull();
+	});
+
+	it("returns null for a series with no items", async () => {
+		await makeSeries({ name: "Empty" });
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].creatorName).toBeNull();
 	});
 });
 

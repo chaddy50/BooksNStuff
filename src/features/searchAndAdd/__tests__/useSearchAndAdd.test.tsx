@@ -1,16 +1,16 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { QuickSwitcherProvider, useQuickSwitcher } from "../useQuickSwitcher";
+import { SearchAndAddProvider, useSearchAndAdd } from "../useSearchAndAdd";
 
-vi.mock("../QuickSwitcher", () => ({
-	QuickSwitcher: ({ isOpen }: { isOpen: boolean }) => (
+vi.mock("../SearchAndAdd", () => ({
+	SearchAndAdd: ({ isOpen }: { isOpen: boolean }) => (
 		<div data-testid="quick-switcher-state">{String(isOpen)}</div>
 	),
 }));
 
 function OpenButton() {
-	const { open } = useQuickSwitcher();
+	const { open } = useSearchAndAdd();
 	return (
 		<button type="button" onClick={open}>
 			open
@@ -18,25 +18,25 @@ function OpenButton() {
 	);
 }
 
-function ReadQuickSwitcherOutsideProvider() {
-	useQuickSwitcher();
+function ReadSearchAndAddOutsideProvider() {
+	useSearchAndAdd();
 	return null;
 }
 
 afterEach(cleanup);
 
-describe("useQuickSwitcher", () => {
-	it("throws when used outside a QuickSwitcherProvider", () => {
-		expect(() => render(<ReadQuickSwitcherOutsideProvider />)).toThrow(
-			/QuickSwitcherProvider/,
+describe("useSearchAndAdd", () => {
+	it("throws when used outside a SearchAndAddProvider", () => {
+		expect(() => render(<ReadSearchAndAddOutsideProvider />)).toThrow(
+			/SearchAndAddProvider/,
 		);
 	});
 
 	it("starts closed and opens when a consumer calls open()", () => {
 		render(
-			<QuickSwitcherProvider>
+			<SearchAndAddProvider>
 				<OpenButton />
-			</QuickSwitcherProvider>,
+			</SearchAndAddProvider>,
 		);
 
 		expect(screen.getByTestId("quick-switcher-state")).toHaveTextContent(
@@ -52,9 +52,9 @@ describe("useQuickSwitcher", () => {
 
 	it("toggles open via the Ctrl+Space shortcut", () => {
 		render(
-			<QuickSwitcherProvider>
+			<SearchAndAddProvider>
 				<div>content</div>
-			</QuickSwitcherProvider>,
+			</SearchAndAddProvider>,
 		);
 
 		fireEvent.keyDown(document.body, {

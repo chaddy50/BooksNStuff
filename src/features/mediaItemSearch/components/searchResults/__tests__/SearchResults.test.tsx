@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "#/components/ui/tooltip";
+import type { ExternalSearchResult } from "#/features/mediaItemSearch/api/types";
 import { SearchResults } from "#/features/mediaItemSearch/components/searchResults/SearchResults";
-import type { SearchResultWithStatus } from "#/features/mediaItemSearch/types";
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
@@ -24,7 +24,7 @@ vi.mock("#/components/hooks/useToast", () => ({
 const baseProps = {
 	isSearching: false,
 	query: "",
-	results: [] as SearchResultWithStatus[],
+	results: [] as ExternalSearchResult[],
 	onClose: vi.fn(),
 };
 
@@ -55,7 +55,7 @@ describe("SearchResults", () => {
 	});
 
 	it("shows result items and no message when results are present", () => {
-		const results: SearchResultWithStatus[] = [
+		const results: ExternalSearchResult[] = [
 			{
 				title: "Dune",
 				externalId: "1",
@@ -70,7 +70,7 @@ describe("SearchResults", () => {
 	});
 
 	it("shows a pre-0 CE release year with a BCE suffix", () => {
-		const results: SearchResultWithStatus[] = [
+		const results: ExternalSearchResult[] = [
 			{
 				title: "The Epic of Gilgamesh",
 				externalId: "785115",
@@ -87,7 +87,7 @@ describe("SearchResults", () => {
 	});
 
 	it("shows a CE release year as a bare year", () => {
-		const results: SearchResultWithStatus[] = [
+		const results: ExternalSearchResult[] = [
 			{
 				title: "Dune",
 				externalId: "1",
@@ -103,7 +103,7 @@ describe("SearchResults", () => {
 	});
 
 	it("shows the author and numbered series for book results", () => {
-		const results: SearchResultWithStatus[] = [
+		const results: ExternalSearchResult[] = [
 			{
 				title: "Dune",
 				externalId: "1",
@@ -123,7 +123,7 @@ describe("SearchResults", () => {
 	});
 
 	it("separates the year and the series with a dot", () => {
-		const results: SearchResultWithStatus[] = [
+		const results: ExternalSearchResult[] = [
 			{
 				title: "Dune",
 				externalId: "1",
@@ -139,7 +139,7 @@ describe("SearchResults", () => {
 	});
 
 	it("shows the series without a number when the position is unknown", () => {
-		const results: SearchResultWithStatus[] = [
+		const results: ExternalSearchResult[] = [
 			{
 				title: "Elden Ring",
 				externalId: "1",
@@ -155,7 +155,7 @@ describe("SearchResults", () => {
 	});
 
 	it("shows the creator for podcast results", () => {
-		const results: SearchResultWithStatus[] = [
+		const results: ExternalSearchResult[] = [
 			{
 				title: "Hardcore History",
 				externalId: "1",
@@ -170,7 +170,7 @@ describe("SearchResults", () => {
 	});
 
 	it("shows no creator line for tv show results without one", () => {
-		const results: SearchResultWithStatus[] = [
+		const results: ExternalSearchResult[] = [
 			{
 				title: "Breaking Bad",
 				externalId: "1",
@@ -187,7 +187,7 @@ describe("SearchResults", () => {
 	});
 
 	it("shows the creator for tv show results that have one", () => {
-		const results: SearchResultWithStatus[] = [
+		const results: ExternalSearchResult[] = [
 			{
 				title: "Breaking Bad",
 				externalId: "1",

@@ -531,6 +531,9 @@ function buildItemSelectQuery(
 			coverImageUrl: mediaItems.coverImageUrl,
 			seriesId: mediaItems.seriesId,
 			seriesName: series.name,
+			seriesBookNumber: sql<
+				string | null
+			>`${mediaItems.metadata}->>'seriesBookNumber'`,
 			creatorId: mediaItems.creatorId,
 			creatorName: creators.name,
 			genreId: mediaItems.genreId,
@@ -538,6 +541,7 @@ function buildItemSelectQuery(
 			latestRating: sql<string | null>`latest_instance.latest_rating`,
 			completedAt: sql<string | null>`latest_instance.latest_completed_at`,
 			progressPercentRaw: sql<string | null>`current_progress.progress_percent`,
+			releaseDate: mediaItems.releaseDate,
 		})
 		.from(mediaItems)
 		.leftJoin(series, eq(mediaItems.seriesId, series.id))

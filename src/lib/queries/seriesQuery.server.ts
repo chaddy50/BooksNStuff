@@ -12,6 +12,7 @@ import {
 
 import { db } from "#/database/index";
 import {
+	creators,
 	type FilterAndSortOptions,
 	mediaItems,
 	type SeriesSortField,
@@ -54,6 +55,7 @@ export type SeriesQueryItem = {
 	finishedItemCount: number;
 	coverItems: SeriesCoverItem[];
 	expectedReleaseDate: string | null;
+	creatorName: string | null;
 };
 
 const PAGE_SIZE = 48;
@@ -211,6 +213,23 @@ export async function runSeriesQuery(
 		WHERE ranked.rn <= 4
 	)`;
 
+	// A series only has one "creator" when every one of its items shares the
+	// same non-null creatorId — mirrors getSharedCreator's in-memory rule
+	// (seriesDetailsHeader.ts), just computed here as a correlated subquery
+	// instead of over an already-loaded items array.
+	const creatorNameSql = sql<string | null>`(
+		SELECT CASE
+			WHEN COUNT(*) FILTER (WHERE ${mediaItems.creatorId} IS NULL) = 0
+				AND COUNT(DISTINCT ${mediaItems.creatorId}) = 1
+			THEN MAX(${creators.name})
+			ELSE NULL
+		END
+		FROM ${mediaItems}
+		LEFT JOIN ${creators} ON ${sql.raw('"creators"."id"')} = ${mediaItems.creatorId}
+		WHERE ${mediaItems.seriesId} = ${sql.raw('"series"."id"')}
+			AND ${sql.raw('"media_items"."user_id"')} = ${userId}
+	)`;
+
 	const expectedReleaseDateSql = sql<string | null>`(
 		SELECT MIN(${mediaItems.expectedReleaseDate})
 		FROM ${mediaItems}
@@ -301,6 +320,7 @@ export async function runSeriesQuery(
 			finishedItemCount: finishedItemCountSql,
 			coverItems: coverItemsSql,
 			expectedReleaseDate: expectedReleaseDateSql,
+			creatorName: creatorNameSql,
 		})
 		.from(series)
 		.where(and(...conditions))

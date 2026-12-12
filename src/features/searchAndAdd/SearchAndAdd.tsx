@@ -7,25 +7,25 @@ import {
 	ResponsiveDialogDescription,
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
-import { SearchPopup } from "#/features/mediaItemSearch/MediaItemSearchPopup";
-import { searchQuickSwitcher } from "#/features/quickSwitcher/quickSwitcher";
+import { SearchFilters } from "#/features/mediaItemSearch/components/searchField/SearchFilters";
+import { searchLibrary } from "#/features/searchAndAdd/searchAndAdd";
+import { AddToLibrarySection } from "./components/AddToLibrarySection";
 import { CreatorResultRow } from "./components/CreatorResultRow";
 import { NoMatchesNote } from "./components/NoMatchesNote";
 import { SavedViewResultRow } from "./components/SavedViewResultRow";
-import { SearchAndAddRow } from "./components/SearchAndAddRow";
 import { SeriesResultRow } from "./components/SeriesResultRow";
 import { ShowMoreResultsRow } from "./components/ShowMoreResultsRow";
 import { TitleResultRow } from "./components/TitleResultRow";
-import type { QuickSwitcherResult } from "./types";
+import type { LibraryResult, SearchType } from "./types";
 
-interface QuickSwitcherProps {
+interface SearchAndAddProps {
 	isOpen: boolean;
 	onClose: () => void;
 }
 
 const DEBOUNCE_DELAY_IN_MILLISECONDS = 400;
 
-function renderResultRow(result: QuickSwitcherResult, isHero: boolean) {
+function renderResultRow(result: LibraryResult, isHero: boolean) {
 	switch (result.kind) {
 		case "title":
 			return <TitleResultRow result={result} isHero={isHero} />;
@@ -36,11 +36,11 @@ function renderResultRow(result: QuickSwitcherResult, isHero: boolean) {
 		case "view":
 			return <SavedViewResultRow result={result} isHero={isHero} />;
 		default:
-			throw new Error(`Unhandled quick switcher result kind: ${result}`);
+			throw new Error(`Unhandled library result kind: ${result}`);
 	}
 }
 
-function resultRouteParams(result: QuickSwitcherResult): {
+function resultRouteParams(result: LibraryResult): {
 	to: string;
 	params: Record<string, string>;
 } {
@@ -63,17 +63,35 @@ function resultRouteParams(result: QuickSwitcherResult): {
 		case "view":
 			return { to: "/views/$viewId", params: { viewId: String(result.id) } };
 		default:
-			throw new Error(`Unhandled quick switcher result kind: ${result}`);
+			throw new Error(`Unhandled library result kind: ${result}`);
 	}
 }
 
-/** Arrow-down moves from the input to the first result, or to the next result. */
+/** Focuses the currently-pressed filter pill, or the first one if none is pressed. */
+function focusActiveFilter(filterElements: HTMLElement[]) {
+	const activeFilter = filterElements.find(
+		(filterElement) => filterElement.getAttribute("aria-pressed") === "true",
+	);
+	(activeFilter ?? filterElements[0])?.focus();
+}
+
+/** Arrow-down moves from the input to the active filter pill (or the first result if there are none), from a filter pill to the first result, or from a result to the next one. */
 function moveFocusOnArrowDown(
 	resultElements: HTMLElement[],
+	filterElements: HTMLElement[],
 	isOnInput: boolean,
+	isOnFilter: boolean,
 	resultIndex: number,
 ) {
 	if (isOnInput) {
+		if (filterElements.length > 0) {
+			focusActiveFilter(filterElements);
+		} else {
+			resultElements[0]?.focus();
+		}
+		return;
+	}
+	if (isOnFilter) {
 		resultElements[0]?.focus();
 		return;
 	}
@@ -82,18 +100,42 @@ function moveFocusOnArrowDown(
 	}
 }
 
-/** Arrow-up moves to the previous result, or back to the input from the first one. No-ops when focus isn't on a result. */
+/** Arrow-up moves a filter pill back to the input, the first result to the active filter pill (or the input if there are none), or any other result to the previous one. No-ops when focus isn't on a filter or a result. */
 function moveFocusOnArrowUp(
 	resultElements: HTMLElement[],
+	filterElements: HTMLElement[],
+	isOnFilter: boolean,
 	resultIndex: number,
 	focusInput: () => void,
 ) {
-	if (resultIndex < 0) return;
-	if (resultIndex === 0) {
+	if (isOnFilter) {
 		focusInput();
 		return;
 	}
+	if (resultIndex < 0) return;
+	if (resultIndex === 0) {
+		if (filterElements.length > 0) {
+			focusActiveFilter(filterElements);
+		} else {
+			focusInput();
+		}
+		return;
+	}
 	resultElements[resultIndex - 1]?.focus();
+}
+
+/** Arrow-left/right cycles focus between filter pills, wrapping around, and activates the newly-focused one. No-ops when focus isn't on a filter. */
+function moveFocusOnArrowLeftRight(
+	key: "ArrowLeft" | "ArrowRight",
+	filterElements: HTMLElement[],
+	filterIndex: number,
+) {
+	if (filterIndex < 0) return;
+	const nextIndex = key === "ArrowRight" ? filterIndex + 1 : filterIndex - 1;
+	const nextFilter =
+		filterElements[(nextIndex + filterElements.length) % filterElements.length];
+	nextFilter?.focus();
+	nextFilter?.click();
 }
 
 /** Activates the focused result row. No-ops when focus isn't on a result. */
@@ -107,8 +149,8 @@ function activateFocusedResult(
 	activeElement.click();
 }
 
-/** Roving-focus keyboard nav over the input and the result/search-and-add rows below it. */
-function handleQuickSwitcherKeyDown(
+/** Roving-focus keyboard nav over the input, the filter pills, and the result/add-section rows below them. */
+function handleSearchAndAddKeyDown(
 	keyboardEvent: KeyboardEvent<HTMLElement>,
 	inputElement: HTMLInputElement | null,
 ) {
@@ -116,20 +158,40 @@ function handleQuickSwitcherKeyDown(
 	const resultElements = Array.from(
 		targetContainer.querySelectorAll<HTMLElement>("[data-result]"),
 	);
+	const filterElements = Array.from(
+		targetContainer.querySelectorAll<HTMLElement>("[data-filter]"),
+	);
 	const activeElement = document.activeElement as HTMLElement;
 	const isOnInput = activeElement === inputElement;
 	const resultIndex = resultElements.indexOf(activeElement);
+	const filterIndex = filterElements.indexOf(activeElement);
+	const isOnFilter = filterIndex >= 0;
 
 	switch (keyboardEvent.key) {
 		case "ArrowDown":
 			keyboardEvent.preventDefault();
-			moveFocusOnArrowDown(resultElements, isOnInput, resultIndex);
+			moveFocusOnArrowDown(
+				resultElements,
+				filterElements,
+				isOnInput,
+				isOnFilter,
+				resultIndex,
+			);
 			break;
 		case "ArrowUp":
 			keyboardEvent.preventDefault();
-			moveFocusOnArrowUp(resultElements, resultIndex, () =>
-				inputElement?.focus(),
+			moveFocusOnArrowUp(
+				resultElements,
+				filterElements,
+				isOnFilter,
+				resultIndex,
+				() => inputElement?.focus(),
 			);
+			break;
+		case "ArrowLeft":
+		case "ArrowRight":
+			keyboardEvent.preventDefault();
+			moveFocusOnArrowLeftRight(keyboardEvent.key, filterElements, filterIndex);
 			break;
 		case "Enter":
 			activateFocusedResult(keyboardEvent, resultIndex, activeElement);
@@ -152,15 +214,15 @@ function resolveResultsAreaState(
 	return "idle";
 }
 
-function resultKey(result: QuickSwitcherResult): string {
+function resultKey(result: LibraryResult): string {
 	return `${result.kind}-${result.id}`;
 }
 
 /** Keeps the currently-shown results in place and appends only the ones not already shown. */
 function appendAdditionalResults(
-	currentResults: QuickSwitcherResult[],
-	expandedResults: QuickSwitcherResult[],
-): QuickSwitcherResult[] {
+	currentResults: LibraryResult[],
+	expandedResults: LibraryResult[],
+): LibraryResult[] {
 	const currentKeys = new Set(currentResults.map(resultKey));
 	const additionalResults = expandedResults.filter(
 		(result) => !currentKeys.has(resultKey(result)),
@@ -169,14 +231,17 @@ function appendAdditionalResults(
 }
 
 /** Debounced search against the trimmed query; results/searching reset on their own once the query goes blank. */
-function useQuickSwitcherSearch(trimmedQuery: string): {
-	results: QuickSwitcherResult[];
+function useLibrarySearch(
+	trimmedQuery: string,
+	filterType: SearchType,
+): {
+	results: LibraryResult[];
 	isSearching: boolean;
 	hasMore: boolean;
 	isLoadingMore: boolean;
 	loadMoreResults: () => void;
 } {
-	const [results, setResults] = useState<QuickSwitcherResult[]>([]);
+	const [results, setResults] = useState<LibraryResult[]>([]);
 	const [isSearching, setIsSearching] = useState(false);
 	const [hasMore, setHasMore] = useState(false);
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -195,8 +260,8 @@ function useQuickSwitcherSearch(trimmedQuery: string): {
 			setIsSearching(true);
 			debounceRef.current = setTimeout(async () => {
 				try {
-					const data = await searchQuickSwitcher({
-						data: { query: trimmedQuery },
+					const data = await searchLibrary({
+						data: { query: trimmedQuery, type: filterType },
 					});
 					if (!isStaleRequest) {
 						setResults(data.results);
@@ -217,13 +282,13 @@ function useQuickSwitcherSearch(trimmedQuery: string): {
 			isStaleRequest = true;
 			if (debounceRef.current) clearTimeout(debounceRef.current);
 		};
-	}, [trimmedQuery]);
+	}, [trimmedQuery, filterType]);
 
 	async function loadMoreResults() {
 		setIsLoadingMore(true);
 		try {
-			const data = await searchQuickSwitcher({
-				data: { query: trimmedQuery, isExpanded: true },
+			const data = await searchLibrary({
+				data: { query: trimmedQuery, type: filterType, isExpanded: true },
 			});
 			setResults((currentResults) =>
 				appendAdditionalResults(currentResults, data.results),
@@ -238,18 +303,17 @@ function useQuickSwitcherSearch(trimmedQuery: string): {
 }
 
 // skipcq: JS-R1005 - the keyboard nav, search, and hero/compact/no-matches rendering are already extracted to standalone functions and a hook; the remaining branches are the component's own result-area/search-and-add-row states, not further splittable without pure indirection
-export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
+export function SearchAndAdd({ isOpen, onClose }: SearchAndAddProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [query, setQuery] = useState("");
-	const [isAddItemPopupOpen, setIsAddItemPopupOpen] = useState(false);
-	const [addItemQuery, setAddItemQuery] = useState("");
+	const [filterType, setFilterType] = useState<SearchType>("all");
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	const trimmedQuery = query.trim();
 	const hasQuery = trimmedQuery.length > 0;
 	const { results, isSearching, hasMore, isLoadingMore, loadMoreResults } =
-		useQuickSwitcherSearch(trimmedQuery);
+		useLibrarySearch(trimmedQuery, filterType);
 	const hasResults = results.length > 0;
 	const resultsAreaState = resolveResultsAreaState(
 		isSearching,
@@ -265,109 +329,93 @@ export function QuickSwitcher({ isOpen, onClose }: QuickSwitcherProps) {
 		}
 	}, [isOpen]);
 
-	function handleSelectResult(result: QuickSwitcherResult) {
+	function handleSelectResult(result: LibraryResult) {
 		onClose();
 		navigate(resultRouteParams(result) as never);
 	}
 
-	function handleSearchAndAdd() {
-		setAddItemQuery(trimmedQuery);
-		setIsAddItemPopupOpen(true);
-		onClose();
-	}
-
 	return (
-		<>
-			<ResponsiveDialog
-				open={isOpen}
-				onOpenChange={(open) => !open && onClose()}
-				onKeyDown={(event) =>
-					handleQuickSwitcherKeyDown(event, inputRef.current)
-				}
-				className="sm:max-w-xl p-0 gap-0"
+		<ResponsiveDialog
+			open={isOpen}
+			onOpenChange={(open) => !open && onClose()}
+			onKeyDown={(event) => handleSearchAndAddKeyDown(event, inputRef.current)}
+			className="sm:max-w-xl p-0 gap-0"
+		>
+			<ResponsiveDialogTitle className="sr-only">
+				{t("searchAndAdd.placeholder")}
+			</ResponsiveDialogTitle>
+			<ResponsiveDialogDescription className="sr-only">
+				{t("searchAndAdd.placeholder")}
+			</ResponsiveDialogDescription>
+
+			<input
+				ref={inputRef}
+				type="text"
+				placeholder={t("searchAndAdd.placeholder")}
+				value={query}
+				onChange={(event) => setQuery(event.target.value)}
+				className="w-full bg-transparent px-4 py-3 text-base outline-none"
+			/>
+
+			<div className="px-4">
+				<SearchFilters type={filterType} setType={setFilterType} />
+			</div>
+
+			<div
+				data-testid="quick-switcher-results"
+				className="min-h-24 overflow-y-auto max-h-[60vh] px-2 pb-2"
 			>
-				<ResponsiveDialogTitle className="sr-only">
-					{t("quickSwitcher.placeholder")}
-				</ResponsiveDialogTitle>
-				<ResponsiveDialogDescription className="sr-only">
-					{t("quickSwitcher.placeholder")}
-				</ResponsiveDialogDescription>
+				{resultsAreaState === "searching" && (
+					<p className="py-6 text-center text-sm text-muted-foreground">
+						{t("searchAndAdd.searching")}
+					</p>
+				)}
 
-				<input
-					ref={inputRef}
-					type="text"
-					placeholder={t("quickSwitcher.placeholder")}
-					value={query}
-					onChange={(event) => setQuery(event.target.value)}
-					className="w-full bg-transparent px-4 py-3 text-base outline-none"
-				/>
+				{resultsAreaState === "results" && (
+					<div className="sticky top-0 z-10 bg-background px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+						{t("searchAndAdd.libraryHeading")}
+					</div>
+				)}
 
-				<div
-					data-testid="quick-switcher-results"
-					className="min-h-24 overflow-y-auto max-h-[60vh] px-2 py-2"
-				>
-					{resultsAreaState === "searching" && (
-						<p className="py-6 text-center text-sm text-muted-foreground">
-							{t("quickSwitcher.searching")}
-						</p>
-					)}
-
-					{resultsAreaState === "results" &&
-						results.map((result, index) => (
-							<button
-								type="button"
-								key={`${result.kind}-${result.id}`}
-								data-result=""
-								tabIndex={-1}
-								onClick={() => handleSelectResult(result)}
-								className="block w-full rounded-md p-2 text-left hover:bg-accent focus:bg-accent focus:outline-none"
-							>
-								{renderResultRow(result, index === 0)}
-							</button>
-						))}
-
-					{resultsAreaState === "results" && hasMore && (
+				{resultsAreaState === "results" &&
+					results.map((result, index) => (
 						<button
 							type="button"
+							key={`${result.kind}-${result.id}`}
 							data-result=""
 							tabIndex={-1}
-							disabled={isLoadingMore}
-							onClick={() => loadMoreResults()}
-							className="block w-full rounded-md p-2 hover:bg-accent focus:bg-accent focus:outline-none disabled:pointer-events-none disabled:opacity-50"
+							onClick={() => handleSelectResult(result)}
+							className="block w-full rounded-md p-2 text-left hover:bg-accent focus:bg-accent focus:outline-none"
 						>
-							<ShowMoreResultsRow />
+							{renderResultRow(result, index === 0)}
 						</button>
-					)}
+					))}
 
-					{resultsAreaState === "no-matches" && (
-						<NoMatchesNote query={trimmedQuery} />
-					)}
-				</div>
-
-				{/* Always mounted (not just once hasQuery) so opening the dialog
-				    already reserves this row's height — otherwise the first
-				    keystroke would visibly grow the dialog to make room for it. */}
-				<div className="px-2 pb-2">
+				{resultsAreaState === "results" && hasMore && (
 					<button
 						type="button"
-						data-result={hasQuery ? "" : undefined}
+						data-result=""
 						tabIndex={-1}
-						aria-hidden={!hasQuery}
-						onClick={hasQuery ? handleSearchAndAdd : undefined}
-						className={`block w-full rounded-md ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 ${
-							hasQuery ? "" : "invisible pointer-events-none"
-						}`}
+						disabled={isLoadingMore}
+						onClick={() => loadMoreResults()}
+						className="block w-full rounded-md p-2 hover:bg-accent focus:bg-accent focus:outline-none disabled:pointer-events-none disabled:opacity-50"
 					>
-						<SearchAndAddRow query={trimmedQuery} />
+						<ShowMoreResultsRow />
 					</button>
-				</div>
-			</ResponsiveDialog>
+				)}
 
-			<SearchPopup
-				isOpen={isAddItemPopupOpen}
-				onClose={() => setIsAddItemPopupOpen(false)}
-				initialQuery={addItemQuery}
-			/>
-		</>
+				{resultsAreaState === "no-matches" && (
+					<NoMatchesNote query={trimmedQuery} />
+				)}
+
+				{hasQuery && (
+					<AddToLibrarySection
+						query={trimmedQuery}
+						filterType={filterType}
+						onClose={onClose}
+					/>
+				)}
+			</div>
+		</ResponsiveDialog>
 	);
 }
