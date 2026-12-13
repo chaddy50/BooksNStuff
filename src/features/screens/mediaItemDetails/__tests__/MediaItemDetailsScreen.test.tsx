@@ -38,10 +38,17 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock(
 	"#/features/screens/mediaItemDetails/components/setGenre/SetGenreDialog",
 	() => ({
-		SetGenreDialog: (props: { isOpen: boolean; suggestedGenres: string[] }) =>
+		SetGenreDialog: (props: {
+			isOpen: boolean;
+			suggestedGenres: string[];
+			onClose: () => void;
+		}) =>
 			props.isOpen ? (
 				<div data-testid="set-genre-dialog">
 					{props.suggestedGenres.join(",")}
+					<button type="button" onClick={props.onClose}>
+						close genre dialog
+					</button>
 				</div>
 			) : null,
 	}),
@@ -137,6 +144,33 @@ describe("MediaItemDetailsScreen", () => {
 		locationState = { genreSuggestions: ["Fantasy"] };
 		loaderData = { ...loaderData, genreId: 3 };
 		render(<MediaItemDetailsScreen />);
+
+		expect(screen.queryByTestId("set-genre-dialog")).not.toBeInTheDocument();
+	});
+
+	it("opens the genre dialog for a newly added item reused on the same route, after being closed for the previous item", () => {
+		locationState = undefined;
+		loaderData = { id: 7, title: "Item A", instances: [], genreId: null };
+		const { rerender } = render(<MediaItemDetailsScreen />);
+		expect(screen.queryByTestId("set-genre-dialog")).not.toBeInTheDocument();
+
+		locationState = { genreSuggestions: ["Sci-Fi"] };
+		loaderData = { id: 8, title: "Item B", instances: [], genreId: null };
+		rerender(<MediaItemDetailsScreen />);
+
+		expect(screen.getByTestId("set-genre-dialog")).toHaveTextContent("Sci-Fi");
+	});
+
+	it("keeps the genre dialog closed on a later re-render of the same item after the user closes it", () => {
+		locationState = { genreSuggestions: ["Fantasy"] };
+		loaderData = { id: 7, title: "Test Item", instances: [], genreId: null };
+		const { rerender } = render(<MediaItemDetailsScreen />);
+		expect(screen.getByTestId("set-genre-dialog")).toBeInTheDocument();
+
+		fireEvent.click(screen.getByText("close genre dialog"));
+		expect(screen.queryByTestId("set-genre-dialog")).not.toBeInTheDocument();
+
+		rerender(<MediaItemDetailsScreen />);
 
 		expect(screen.queryByTestId("set-genre-dialog")).not.toBeInTheDocument();
 	});
