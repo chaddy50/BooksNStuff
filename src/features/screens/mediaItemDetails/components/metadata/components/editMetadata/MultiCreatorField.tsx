@@ -102,6 +102,30 @@ const CreatorFieldTrigger = forwardRef<
 	);
 });
 
+interface CreatorSearchInputProps {
+	inputRef: React.RefObject<HTMLInputElement | null>;
+	query: string;
+	onQueryChange: (query: string) => void;
+}
+
+function CreatorSearchInput({
+	inputRef,
+	query,
+	onQueryChange,
+}: CreatorSearchInputProps) {
+	return (
+		<div className="shrink-0 border-b border-border p-1">
+			<Input
+				ref={inputRef}
+				value={query}
+				onChange={(e) => onQueryChange(e.target.value)}
+				placeholder="Search..."
+				className="h-8 border-0 shadow-none focus-visible:ring-0"
+			/>
+		</div>
+	);
+}
+
 interface CreatorOptionsListProps {
 	pendingNewEntries: MultiCreatorFieldValue;
 	existingCreatorOptions: Array<{ id: number; name: string }>;
@@ -223,44 +247,72 @@ export function MultiCreatorField({
 
 	return (
 		<FormField label={label}>
-			<PopoverPrimitive.Root open={isOpen} onOpenChange={handleOpenChange}>
-				<PopoverPrimitive.Trigger asChild>
-					<CreatorFieldTrigger
-						triggerLabel={triggerLabel}
-						hasSelection={value.length > 0}
-					/>
-				</PopoverPrimitive.Trigger>
-				<PopoverPrimitive.Portal>
-					<PopoverPrimitive.Content
-						align="start"
-						sideOffset={4}
-						onOpenAutoFocus={(e) => {
-							e.preventDefault();
-							inputRef.current?.focus();
-						}}
-						className="bg-popover text-popover-foreground z-50 flex max-h-(--radix-popper-available-height) w-(--radix-popover-trigger-width) flex-col overflow-hidden rounded-md border shadow-md"
-					>
-						<div className="shrink-0 border-b border-border p-1">
-							<Input
-								ref={inputRef}
-								value={query}
-								onChange={(e) => setQuery(e.target.value)}
-								placeholder="Search..."
-								className="h-8 border-0 shadow-none focus-visible:ring-0"
-							/>
-						</div>
-						<CreatorOptionsList
-							pendingNewEntries={pendingNewEntries}
-							existingCreatorOptions={existingCreatorOptions}
-							selectedValue={value}
-							trimmedQuery={trimmedQuery}
-							hasExactMatch={hasExactMatch}
-							onToggle={toggle}
-							onAddNew={addNew}
-						/>
-					</PopoverPrimitive.Content>
-				</PopoverPrimitive.Portal>
-			</PopoverPrimitive.Root>
+			<CreatorDropdown
+				isOpen={isOpen}
+				onOpenChange={handleOpenChange}
+				triggerLabel={triggerLabel}
+				hasSelection={value.length > 0}
+				query={query}
+				onQueryChange={setQuery}
+				inputRef={inputRef}
+				pendingNewEntries={pendingNewEntries}
+				existingCreatorOptions={existingCreatorOptions}
+				selectedValue={value}
+				trimmedQuery={trimmedQuery}
+				hasExactMatch={hasExactMatch}
+				onToggle={toggle}
+				onAddNew={addNew}
+			/>
 		</FormField>
+	);
+}
+
+interface CreatorDropdownProps extends CreatorOptionsListProps {
+	isOpen: boolean;
+	onOpenChange: (open: boolean) => void;
+	triggerLabel: string;
+	hasSelection: boolean;
+	query: string;
+	onQueryChange: (query: string) => void;
+	inputRef: React.RefObject<HTMLInputElement | null>;
+}
+
+function CreatorDropdown({
+	isOpen,
+	onOpenChange,
+	triggerLabel,
+	hasSelection,
+	query,
+	onQueryChange,
+	inputRef,
+	...optionsListProps
+}: CreatorDropdownProps) {
+	return (
+		<PopoverPrimitive.Root open={isOpen} onOpenChange={onOpenChange}>
+			<PopoverPrimitive.Trigger asChild>
+				<CreatorFieldTrigger
+					triggerLabel={triggerLabel}
+					hasSelection={hasSelection}
+				/>
+			</PopoverPrimitive.Trigger>
+			<PopoverPrimitive.Portal>
+				<PopoverPrimitive.Content
+					align="start"
+					sideOffset={4}
+					onOpenAutoFocus={(e) => {
+						e.preventDefault();
+						inputRef.current?.focus();
+					}}
+					className="bg-popover text-popover-foreground z-50 flex max-h-(--radix-popper-available-height) w-(--radix-popover-trigger-width) flex-col overflow-hidden rounded-md border shadow-md"
+				>
+					<CreatorSearchInput
+						inputRef={inputRef}
+						query={query}
+						onQueryChange={onQueryChange}
+					/>
+					<CreatorOptionsList {...optionsListProps} />
+				</PopoverPrimitive.Content>
+			</PopoverPrimitive.Portal>
+		</PopoverPrimitive.Root>
 	);
 }
