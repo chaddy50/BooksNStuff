@@ -12,15 +12,41 @@ interface MediaItemDetailsHeaderMetaListProps {
 	mediaItemDetails: MediaItemDetails;
 }
 
-function CreatorOrPlainText(props: {
+/** Joins list items as "A" / "A and B" / "A, B, and C" — the Oxford-comma convention. */
+function naturalListSeparator(index: number, total: number): string {
+	if (index === 0) return "";
+	if (index === total - 1) return total > 2 ? ", and " : " and ";
+	return ", ";
+}
+
+/**
+ * Renders every linked creator (the common case once import/edit keep the
+ * join table in sync). Falls back to the single `creatorId`/`creatorName`
+ * pair for data that predates the join table, then to plain metadata text
+ * for an item with no linked creator at all.
+ */
+function CreatorListOrPlainText(props: {
+	creators: ReadonlyArray<{ id: number; name: string }>;
 	creatorId: number | null | undefined;
-	value: string;
+	fallbackValue: string;
 }) {
-	const { creatorId, value } = props;
+	const { creators, creatorId, fallbackValue } = props;
+	if (creators.length > 0) {
+		return (
+			<>
+				{creators.map((creator, index) => (
+					<Fragment key={creator.id}>
+						{naturalListSeparator(index, creators.length)}
+						<CreatorLink creatorId={creator.id} creatorName={creator.name} />
+					</Fragment>
+				))}
+			</>
+		);
+	}
 	return creatorId ? (
-		<CreatorLink creatorId={creatorId} creatorName={value} />
+		<CreatorLink creatorId={creatorId} creatorName={fallbackValue} />
 	) : (
-		<span>{value}</span>
+		<span>{fallbackValue}</span>
 	);
 }
 
@@ -52,14 +78,16 @@ export function MediaItemDetailsHeaderMetaList(
 		mediaItemDetails.seriesName,
 	);
 
+	const creators = mediaItemDetails.creators ?? [];
 	const segments: Array<{ key: string; node: React.ReactNode }> = [];
-	if (creatorValue) {
+	if (creators.length > 0 || creatorValue) {
 		segments.push({
 			key: "creator",
 			node: (
-				<CreatorOrPlainText
+				<CreatorListOrPlainText
+					creators={creators}
 					creatorId={mediaItemDetails.creatorId}
-					value={mediaItemDetails.creatorName ?? creatorValue}
+					fallbackValue={mediaItemDetails.creatorName ?? creatorValue ?? ""}
 				/>
 			),
 		});

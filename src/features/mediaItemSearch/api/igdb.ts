@@ -140,7 +140,10 @@ function toSearchResult(
 	game: IgdbGame,
 	timeToBeat?: IgdbTimeToBeatMetadata,
 ): ExternalSearchResult {
-	const developerCompany = game.involved_companies?.find((c) => c.developer);
+	const developerCompanies =
+		game.involved_companies?.filter((c) => c.developer) ?? [];
+	const developerNames = developerCompanies.map((c) => c.company.name);
+	const firstDeveloperBio = developerCompanies[0]?.company.description;
 
 	return {
 		externalId: String(game.id),
@@ -157,10 +160,10 @@ function toSearchResult(
 		metadata: {
 			genres: game.genres?.map((g) => g.name),
 			...(game.collections?.[0] ? { series: game.collections[0].name } : {}),
-			...(developerCompany ? { developer: developerCompany.company.name } : {}),
-			...(developerCompany?.company.description
-				? { developerBio: developerCompany.company.description }
+			...(developerNames.length > 0
+				? { developer: developerNames.join(", ") }
 				: {}),
+			...(firstDeveloperBio ? { developerBio: firstDeveloperBio } : {}),
 			...(timeToBeat ?? {}),
 		},
 	};

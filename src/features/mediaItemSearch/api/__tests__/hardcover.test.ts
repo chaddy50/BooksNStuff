@@ -117,6 +117,16 @@ describe("hardcover.search", () => {
 
 		expect(result?.releaseDate).toBeUndefined();
 	});
+
+	it("joins every author name instead of only the first", async () => {
+		const [result] = await searchWithHit({
+			id: "785115",
+			title: "The Two Noble Kinsmen",
+			author_names: ["John Fletcher", "William Shakespeare"],
+		} as SearchHitDocument & { author_names: string[] });
+
+		expect(result?.metadata?.author).toBe("John Fletcher, William Shakespeare");
+	});
 });
 
 describe("hardcover.fetchSeriesBooks", () => {
@@ -202,6 +212,27 @@ describe("hardcover.fetchSeriesBooks", () => {
 			author: "Brandon Sanderson",
 			pageCount: 541,
 		});
+	});
+
+	it("joins every contributor's name instead of only the first", async () => {
+		const { results } = await fetchSeriesBooksWith(
+			seriesBooksResponse([
+				{
+					position: 1,
+					book: {
+						...BOOK_DOCUMENT,
+						contributions: [
+							{ author: { name: "John Fletcher" } },
+							{ author: { name: "William Shakespeare" } },
+						],
+					},
+				},
+			]),
+		);
+
+		expect(results[0]?.metadata?.author).toBe(
+			"John Fletcher, William Shakespeare",
+		);
 	});
 
 	it("returns nothing and issues no request without an API key", async () => {

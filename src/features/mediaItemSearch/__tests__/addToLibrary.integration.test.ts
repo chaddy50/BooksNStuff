@@ -32,9 +32,12 @@ vi.mock("#/features/mediaItemSearch/api/igdb", () => ({
 import { asc, count, eq } from "drizzle-orm";
 import { creators, mediaItems, series } from "#/database/schema";
 import { MediaItemStatus, MediaItemType } from "#/lib/enums";
+import { getMediaItemCreators } from "#/lib/queries/mediaItemCreatorsQuery.server";
 import { testDb } from "#/tests/integration/db";
 import {
+	insertCreator,
 	insertMediaItem,
+	insertMediaItemCreator,
 	insertSeries,
 	truncateAll,
 } from "#/tests/integration/helpers";
@@ -286,5 +289,64 @@ describe("two users adding the same external item", () => {
 
 		expect(seriesCount?.count).toBe(2);
 		expect(creatorsCount?.count).toBe(2);
+	});
+
+	it("creates and links a separate creator for each co-author instead of one hybrid creator", async () => {
+		const result = await handleAddToLibrary(
+			{
+				...BASE_BOOK_INPUT,
+				title: "The Two Noble Kinsmen",
+				externalId: "hc-999",
+				metadata: { author: "John Fletcher, William Shakespeare" },
+			},
+			USER,
+		);
+
+		const creatorRows = await testDb
+			.select({ name: creators.name })
+			.from(creators)
+			.orderBy(asc(creators.name));
+		expect(creatorRows.map((row) => row.name)).toEqual([
+			"John Fletcher",
+			"William Shakespeare",
+		]);
+
+		const linkedCreators = await getMediaItemCreators(result.mediaItemId);
+		expect(linkedCreators.map((creator) => creator.name)).toEqual([
+			"John Fletcher",
+			"William Shakespeare",
+		]);
+
+		const [item] = await testDb
+			.select({ creatorId: mediaItems.creatorId })
+			.from(mediaItems)
+			.where(eq(mediaItems.id, result.mediaItemId));
+		expect(item?.creatorId).toBe(linkedCreators[0]?.id);
+	});
+
+	it("does not overwrite an existing item's linked creators when re-adding it resolves different authors", async () => {
+		const existingCreatorId = await insertCreator({
+			userId: USER,
+			name: "Original Author",
+		});
+		const existingItemId = await insertMediaItem({
+			type: MediaItemType.BOOK,
+			title: "Dune",
+			externalId: "hc-123",
+			externalSource: "hardcover",
+			userId: USER,
+			creatorId: existingCreatorId,
+		});
+		await insertMediaItemCreator({
+			mediaItemId: existingItemId,
+			creatorId: existingCreatorId,
+		});
+
+		await handleAddToLibrary(BASE_BOOK_INPUT, USER);
+
+		const linkedCreators = await getMediaItemCreators(existingItemId);
+		expect(linkedCreators).toEqual([
+			{ id: existingCreatorId, name: "Original Author" },
+		]);
 	});
 });

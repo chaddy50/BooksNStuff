@@ -16,6 +16,10 @@ import {
 } from "#/database/schema";
 import { creatorMetadataKey } from "#/lib/creator";
 import { MediaItemStatus, type MediaItemType } from "#/lib/enums";
+import {
+	getMediaItemCreators,
+	syncMediaItemCreators,
+} from "#/lib/queries/mediaItemCreatorsQuery.server";
 import { parseProgressPercentColumn } from "#/lib/queries/progressQuery.server";
 import { parseRatingColumn } from "#/lib/queries/ratingsQuery.server";
 import {
@@ -105,6 +109,7 @@ export async function getMediaItemDetailsForUser(id: number, userId: string) {
 		})),
 		relatedItems: await getRelatedMediaItems(id, userId),
 		resourceLinks: await getResourceLinks(id, userId),
+		creators: await getMediaItemCreators(id),
 	};
 }
 
@@ -706,6 +711,11 @@ export async function updateMediaItemCreator(
 		.update(mediaItems)
 		.set({ creatorId: resolvedCreatorId })
 		.where(itemPredicate);
+
+	await syncMediaItemCreators(
+		data.mediaItemId,
+		resolvedCreatorId ? [resolvedCreatorId] : [],
+	);
 
 	// Sync the JSONB metadata field to match the resolved creator name
 	const metadataKey = creatorMetadataKey(data.type);

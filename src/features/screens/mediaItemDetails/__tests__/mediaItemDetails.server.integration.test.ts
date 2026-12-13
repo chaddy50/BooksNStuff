@@ -18,11 +18,13 @@ import {
 	series,
 } from "#/database/schema";
 import { MediaItemStatus, MediaItemType } from "#/lib/enums";
+import { getMediaItemCreators } from "#/lib/queries/mediaItemCreatorsQuery.server";
 import { testDb } from "#/tests/integration/db";
 import {
 	insertCreator,
 	insertInstance,
 	insertMediaItem,
+	insertMediaItemCreator,
 	insertResourceLink,
 	insertSeries,
 	truncateAll,
@@ -503,6 +505,62 @@ describe("updateMediaItemCreator", () => {
 		).rejects.toThrow("Creator not found");
 
 		expect(await readItem(itemId)).toEqual(before);
+	});
+
+	it("replaces every previously-linked creator with the single newly-selected one", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			metadata: {},
+		});
+		const fletcher = await insertCreator({
+			userId: USER_A,
+			name: "John Fletcher",
+		});
+		const shakespeare = await insertCreator({
+			userId: USER_A,
+			name: "William Shakespeare",
+		});
+		await insertMediaItemCreator({ mediaItemId: itemId, creatorId: fletcher });
+		await insertMediaItemCreator({
+			mediaItemId: itemId,
+			creatorId: shakespeare,
+			position: 1,
+		});
+		const newCreatorId = await insertCreator({
+			userId: USER_A,
+			name: "Brandon Sanderson",
+		});
+
+		await updateMediaItemCreator(
+			{
+				mediaItemId: itemId,
+				type: MediaItemType.BOOK,
+				creatorId: newCreatorId,
+			},
+			USER_A,
+		);
+
+		expect(await getMediaItemCreators(itemId)).toEqual([
+			{ id: newCreatorId, name: "Brandon Sanderson" },
+		]);
+	});
+
+	it("leaves no linked creators when the creator is cleared to null", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			metadata: { author: "Jane Doe" },
+		});
+		const creatorId = await insertCreator({ userId: USER_A, name: "Jane Doe" });
+		await insertMediaItemCreator({ mediaItemId: itemId, creatorId });
+
+		await updateMediaItemCreator(
+			{ mediaItemId: itemId, type: MediaItemType.BOOK, creatorId: null },
+			USER_A,
+		);
+
+		expect(await getMediaItemCreators(itemId)).toEqual([]);
 	});
 });
 
@@ -1612,5 +1670,46 @@ describe("getMediaItemDetailsForUser resource links", () => {
 				title: "Walking Jane Austen's Bath",
 			}),
 		]);
+	});
+});
+
+describe("getMediaItemDetailsForUser creators", () => {
+	it("includes every creator linked to the item, in credited order", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+		});
+		const fletcher = await insertCreator({
+			userId: USER_A,
+			name: "John Fletcher",
+		});
+		const shakespeare = await insertCreator({
+			userId: USER_A,
+			name: "William Shakespeare",
+		});
+		await insertMediaItemCreator({ mediaItemId: itemId, creatorId: fletcher });
+		await insertMediaItemCreator({
+			mediaItemId: itemId,
+			creatorId: shakespeare,
+			position: 1,
+		});
+
+		const details = await getMediaItemDetailsForUser(itemId, USER_A);
+
+		expect(details.creators).toEqual([
+			{ id: fletcher, name: "John Fletcher" },
+			{ id: shakespeare, name: "William Shakespeare" },
+		]);
+	});
+
+	it("returns an empty creators list for an item with none linked", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+		});
+
+		const details = await getMediaItemDetailsForUser(itemId, USER_A);
+
+		expect(details.creators).toEqual([]);
 	});
 });

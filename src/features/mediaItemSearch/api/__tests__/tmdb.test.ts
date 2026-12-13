@@ -129,6 +129,52 @@ describe("tmdb.search", () => {
 	});
 });
 
+describe("tmdb.fetchMovieDetails", () => {
+	async function fetchMovieDetailsWith(response: unknown) {
+		vi.stubEnv("TMDB_API_KEY", "test-key");
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+		vi.resetModules();
+		const tmdb = await import("#/features/mediaItemSearch/api/tmdb");
+		return tmdb.fetchMovieDetails("120");
+	}
+
+	it("joins every director's name instead of only the first", async () => {
+		const result = await fetchMovieDetailsWith(
+			jsonResponse({
+				credits: {
+					crew: [
+						{ job: "Director", name: "Lana Wachowski" },
+						{ job: "Director", name: "Lilly Wachowski" },
+						{ job: "Writer", name: "Someone Else" },
+					],
+				},
+			}),
+		);
+
+		expect(result.director).toBe("Lana Wachowski, Lilly Wachowski");
+	});
+});
+
+describe("tmdb.fetchTvShowDetails", () => {
+	async function fetchTvShowDetailsWith(response: unknown) {
+		vi.stubEnv("TMDB_API_KEY", "test-key");
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+		vi.resetModules();
+		const tmdb = await import("#/features/mediaItemSearch/api/tmdb");
+		return tmdb.fetchTvShowDetails("1399");
+	}
+
+	it("joins every creator's name instead of only the first", async () => {
+		const result = await fetchTvShowDetailsWith(
+			jsonResponse({
+				created_by: [{ name: "David Benioff" }, { name: "D.B. Weiss" }],
+			}),
+		);
+
+		expect(result.creator).toBe("David Benioff, D.B. Weiss");
+	});
+});
+
 describe("tmdb.fetchCollectionMovies", () => {
 	it("maps each part of the collection to a result", async () => {
 		const { results } = await fetchCollectionMoviesWith([

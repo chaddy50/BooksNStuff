@@ -124,9 +124,11 @@ export async function fetchMovieDetails(
 		if (typeof data.runtime === "number" && data.runtime > 0) {
 			result.runtime = data.runtime;
 		}
-		const director = data.credits?.crew.find((c) => c.job === "Director");
-		if (director) {
-			result.director = director.name;
+		const directors = data.credits?.crew
+			.filter((c) => c.job === "Director")
+			.map((c) => c.name);
+		if (directors && directors.length > 0) {
+			result.director = directors.join(", ");
 		}
 		return result;
 	} catch {
@@ -161,8 +163,8 @@ export async function fetchTvShowDetails(showId: string): Promise<{
 			episodeRuntime?: number;
 			numberOfEpisodes?: number;
 		} = {};
-		if (data.created_by?.[0]?.name) {
-			result.creator = data.created_by[0].name;
+		if (data.created_by && data.created_by.length > 0) {
+			result.creator = data.created_by.map((c) => c.name).join(", ");
 		}
 		if (
 			typeof data.number_of_seasons === "number" &&

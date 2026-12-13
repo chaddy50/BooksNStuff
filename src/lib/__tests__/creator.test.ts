@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveCreatorRole, resolveCreatorName } from "../creator";
+import {
+	deriveCreatorRole,
+	resolveCreatorName,
+	resolveCreatorNames,
+} from "../creator";
 
 describe("resolveCreatorName", () => {
 	it("returns author for books", () => {
@@ -39,6 +43,26 @@ describe("resolveCreatorName", () => {
 
 	it("returns null when the expected field is not a string", () => {
 		expect(resolveCreatorName("book", { author: 42 })).toBeNull();
+	});
+});
+
+describe("resolveCreatorNames", () => {
+	it("splits a comma-joined multi-author string into individual trimmed names", () => {
+		expect(
+			resolveCreatorNames("book", {
+				author: "John Fletcher, William Shakespeare",
+			}),
+		).toEqual(["John Fletcher", "William Shakespeare"]);
+	});
+
+	it("returns a single-element array for a single-author string", () => {
+		expect(
+			resolveCreatorNames("book", { author: "Brandon Sanderson" }),
+		).toEqual(["Brandon Sanderson"]);
+	});
+
+	it("returns an empty array when there is no creator metadata", () => {
+		expect(resolveCreatorNames("movie", {})).toEqual([]);
 	});
 });
 

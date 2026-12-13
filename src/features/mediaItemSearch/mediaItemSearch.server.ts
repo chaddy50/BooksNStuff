@@ -8,8 +8,9 @@ import * as itunes from "#/features/mediaItemSearch/api/itunes";
 import * as tmdb from "#/features/mediaItemSearch/api/tmdb";
 import type { ExternalSearchResult } from "#/features/mediaItemSearch/api/types";
 import { findOrCreateCreator } from "#/features/screens/creatorDetails/creatorDetails.server";
-import { resolveCreatorName } from "#/lib/creator";
+import { resolveCreatorNames } from "#/lib/creator";
 import { MediaItemStatus, MediaItemType } from "#/lib/enums";
+import { syncMediaItemCreators } from "#/lib/queries/mediaItemCreatorsQuery.server";
 import { syncSeriesStatus } from "#/lib/queries/seriesQuery.server";
 import type { SearchResultWithStatus } from "./types";
 
@@ -130,20 +131,24 @@ function resolveSeriesIdForNewItem(
 	return findOrCreateSeriesForItem(seriesName, type, externalSource, userId);
 }
 
-async function resolveCreatorIdForNewItem(
+/** Creates (or finds) one creator per author and returns their ids in credited order. */
+async function resolveCreatorIdsForNewItem(
 	type: MediaItemType,
 	metadata: Record<string, unknown>,
 	externalSource: string,
 	userId: string,
-): Promise<number | null> {
-	const creatorName = resolveCreatorName(type, metadata);
-	if (!creatorName) return null;
-	const biography = await resolveCreatorBiography(
-		creatorName,
-		externalSource,
-		metadata,
-	);
-	return findOrCreateCreator(creatorName, userId, biography);
+): Promise<number[]> {
+	const creatorNames = resolveCreatorNames(type, metadata);
+	const creatorIds: number[] = [];
+	for (const name of creatorNames) {
+		const biography = await resolveCreatorBiography(
+			name,
+			externalSource,
+			metadata,
+		);
+		creatorIds.push(await findOrCreateCreator(name, userId, biography));
+	}
+	return creatorIds;
 }
 
 async function backfillExistingItem(
@@ -153,18 +158,23 @@ async function backfillExistingItem(
 		creatorId: number | null;
 	},
 	seriesId: number | null,
-	creatorId: number | null,
+	creatorIds: number[],
 	userId: string,
 ): Promise<void> {
-	const { backfilledSeriesId } = await backfillMissingRelations(
-		existingItem.id,
-		existingItem.seriesId,
-		existingItem.creatorId,
-		seriesId,
-		creatorId,
-	);
+	const primaryCreatorId = creatorIds[0] ?? null;
+	const { backfilledSeriesId, backfilledCreatorId } =
+		await backfillMissingRelations(
+			existingItem.id,
+			existingItem.seriesId,
+			existingItem.creatorId,
+			seriesId,
+			primaryCreatorId,
+		);
 	if (backfilledSeriesId) {
 		await syncSeriesStatus(backfilledSeriesId, userId);
+	}
+	if (backfilledCreatorId) {
+		await syncMediaItemCreators(existingItem.id, creatorIds);
 	}
 }
 
@@ -185,12 +195,13 @@ export async function handleAddToLibrary(
 		data.externalSource,
 		userId,
 	);
-	const creatorId = await resolveCreatorIdForNewItem(
+	const creatorIds = await resolveCreatorIdsForNewItem(
 		data.type,
 		metadata,
 		data.externalSource,
 		userId,
 	);
+	const primaryCreatorId = creatorIds[0] ?? null;
 
 	const [existingItem] = await db
 		.select({
@@ -208,7 +219,7 @@ export async function handleAddToLibrary(
 		);
 
 	if (existingItem) {
-		await backfillExistingItem(existingItem, seriesId, creatorId, userId);
+		await backfillExistingItem(existingItem, seriesId, creatorIds, userId);
 		return { mediaItemId: existingItem.id };
 	}
 
@@ -216,8 +227,9 @@ export async function handleAddToLibrary(
 		userId,
 		buildItemMetadataValues(data, metadata),
 		seriesId,
-		creatorId,
+		primaryCreatorId,
 	);
+	await syncMediaItemCreators(mediaItemId, creatorIds);
 	if (seriesId) {
 		await syncSeriesStatus(seriesId, userId);
 	}
@@ -348,6 +360,7 @@ export async function handleAddPodcastArc(
 		arcCreatorId,
 		data.status,
 	);
+	await syncMediaItemCreators(mediaItemId, arcCreatorId ? [arcCreatorId] : []);
 	await syncSeriesStatus(seriesId, userId);
 	return { mediaItemId };
 }
@@ -382,6 +395,7 @@ export async function handleCreateCustomItem(
 		null,
 		null,
 	);
+	await syncMediaItemCreators(mediaItemId, []);
 	return { mediaItemId };
 }
 
@@ -515,7 +529,10 @@ async function backfillMissingRelations(
 	existingCreatorId: number | null,
 	newSeriesId: number | null,
 	newCreatorId: number | null,
-): Promise<{ backfilledSeriesId: number | null }> {
+): Promise<{
+	backfilledSeriesId: number | null;
+	backfilledCreatorId: number | null;
+}> {
 	const backfilledSeriesId = resolveBackfilledId(existingSeriesId, newSeriesId);
 	const backfilledCreatorId = resolveBackfilledId(
 		existingCreatorId,
@@ -529,7 +546,7 @@ async function backfillMissingRelations(
 	if (Object.keys(updates).length > 0) {
 		await db.update(mediaItems).set(updates).where(eq(mediaItems.id, itemId));
 	}
-	return { backfilledSeriesId };
+	return { backfilledSeriesId, backfilledCreatorId };
 }
 
 /** The item's descriptive half, as seeded from an external API. */
