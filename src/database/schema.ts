@@ -521,6 +521,31 @@ export const mediaItemTags = pgTable(
 );
 
 /**
+ * Links a media item to every creator credited on it (e.g. both co-authors of a
+ * book), in credited order. `mediaItems.creatorId` still holds the primary
+ * (first-listed) creator for the many call sites that only need one.
+ */
+export const mediaItemCreators = pgTable(
+	"media_item_creators",
+	{
+		id: serial("id").primaryKey(),
+		mediaItemId: integer("media_item_id")
+			.notNull()
+			.references(() => mediaItems.id, { onDelete: "cascade" }),
+		creatorId: integer("creator_id")
+			.notNull()
+			.references(() => creators.id, { onDelete: "cascade" }),
+		position: integer("position").notNull().default(0),
+	},
+	(table) => [
+		uniqueIndex("media_item_creators_item_creator_unique").on(
+			table.mediaItemId,
+			table.creatorId,
+		),
+	],
+);
+
+/**
  * Symmetric "related item" links between two media items (e.g. a book and its
  * movie adaptation). One row covers both directions — `mediaItemIdA` is always
  * the smaller id, enforced in the server layer (not the database) before every

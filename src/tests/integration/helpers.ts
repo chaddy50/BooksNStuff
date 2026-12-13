@@ -6,6 +6,7 @@ import {
 	type FilterAndSortOptions,
 	genres,
 	type ItemSortField,
+	mediaItemCreators,
 	mediaItemInstances,
 	mediaItemProgressUpdates,
 	mediaItemRelations,
@@ -64,6 +65,7 @@ export async function truncateAll() {
 			media_item_tags,
 			media_item_relations,
 			media_item_resource_links,
+			media_item_creators,
 			view_item_order,
 			next_up_item_order,
 			media_items,
@@ -275,6 +277,19 @@ export async function insertCreator(
 
 	if (!row) throw new Error("insertCreator failed");
 	return row.id;
+}
+
+/** Links a creator to a media item via `media_item_creators`. */
+export async function insertMediaItemCreator(options: {
+	mediaItemId: number;
+	creatorId: number;
+	position?: number;
+}): Promise<void> {
+	await testDb.insert(mediaItemCreators).values({
+		mediaItemId: options.mediaItemId,
+		creatorId: options.creatorId,
+		position: options.position ?? 0,
+	});
 }
 
 /**

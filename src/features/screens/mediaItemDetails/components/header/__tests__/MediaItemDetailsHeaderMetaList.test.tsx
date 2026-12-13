@@ -112,4 +112,46 @@ describe("MediaItemDetailsHeaderMetaList", () => {
 
 		expect(container).toBeEmptyDOMElement();
 	});
+
+	it("renders every linked creator as its own link, joined naturally", () => {
+		render(
+			<MediaItemDetailsHeaderMetaList
+				mediaItemDetails={makeMediaItemDetails({
+					creators: [
+						{ id: 1, name: "John Fletcher" },
+						{ id: 2, name: "William Shakespeare" },
+					],
+				})}
+			/>,
+		);
+
+		expect(screen.getByRole("link", { name: "John Fletcher" })).toHaveAttribute(
+			"href",
+			"/creator/1",
+		);
+		expect(
+			screen.getByRole("link", { name: "William Shakespeare" }),
+		).toHaveAttribute("href", "/creator/2");
+		expect(
+			screen.getByTestId("media-item-details-header-meta-list").textContent,
+		).toContain("John Fletcher and William Shakespeare");
+	});
+
+	it("joins three or more linked creators with an Oxford comma", () => {
+		render(
+			<MediaItemDetailsHeaderMetaList
+				mediaItemDetails={makeMediaItemDetails({
+					creators: [
+						{ id: 1, name: "A" },
+						{ id: 2, name: "B" },
+						{ id: 3, name: "C" },
+					],
+				})}
+			/>,
+		);
+
+		expect(
+			screen.getByTestId("media-item-details-header-meta-list").textContent,
+		).toContain("A, B, and C");
+	});
 });

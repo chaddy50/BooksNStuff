@@ -223,7 +223,11 @@ function toSeriesBookMetadata(
 		// library grid.
 		series: seriesName,
 		seriesBookNumber: toSeriesBookNumber(position),
-		author: book.contributions?.[0]?.author?.name,
+		author:
+			book.contributions
+				?.map((contribution) => contribution.author?.name)
+				.filter((name): name is string => Boolean(name))
+				.join(", ") || undefined,
 		pageCount: book.pages ?? undefined,
 	};
 }
@@ -326,7 +330,7 @@ export async function search(query: string): Promise<ExternalSearchResult[]> {
 
 	return hits.map((hit) => {
 		const metadata: Record<string, unknown> = {
-			author: hit.author_names?.[0],
+			author: hit.author_names?.filter(Boolean).join(", ") || undefined,
 			pageCount: hit.pages,
 			genres: hit.genres?.slice(0, 5),
 		};

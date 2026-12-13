@@ -32,6 +32,23 @@ export function resolveCreatorName(
 }
 
 /**
+ * Like resolveCreatorName, but splits a comma-joined multi-creator string (e.g.
+ * two co-authors) into individual trimmed names, so each gets its own creator
+ * record.
+ */
+export function resolveCreatorNames(
+	type: MediaItemType,
+	metadata: Record<string, unknown>,
+): string[] {
+	const value = resolveCreatorName(type, metadata);
+	if (!value) return [];
+	return value
+		.split(",")
+		.map((name) => name.trim())
+		.filter(Boolean);
+}
+
+/**
  * Groups media types by their shared JSONB creator-name key, the inverse of
  * CREATOR_METADATA_KEY_BY_TYPE. Callers that rewrite metadata by key (e.g.
  * propagating a creator rename) need the types that share each key.

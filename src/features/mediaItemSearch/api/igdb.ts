@@ -136,12 +136,29 @@ export async function fetchTimesToBeat(
 const GAME_FIELDS =
 	"fields name,cover.url,first_release_date,summary,genres.name,collections.name,involved_companies.developer,involved_companies.company.name,involved_companies.company.description;";
 
+/** Every developer credit on a game, as a joined name list plus the first one's bio. */
+function toDeveloperMetadata(game: IgdbGame): {
+	developer?: string;
+	developerBio?: string;
+} {
+	const developerCompanies =
+		game.involved_companies?.filter((c) => c.developer) ?? [];
+	const developerNames = developerCompanies.map((c) => c.company.name);
+	const firstDeveloperBio = developerCompanies[0]?.company.description;
+
+	return {
+		...(developerNames.length > 0
+			? { developer: developerNames.join(", ") }
+			: {}),
+		...(firstDeveloperBio ? { developerBio: firstDeveloperBio } : {}),
+	};
+}
+
+// skipcq: JS-R1005 - a flat object-literal mapping; the branches are each field's own optionality, already as split as toDeveloperMetadata allows without fragmenting the result shape
 function toSearchResult(
 	game: IgdbGame,
 	timeToBeat?: IgdbTimeToBeatMetadata,
 ): ExternalSearchResult {
-	const developerCompany = game.involved_companies?.find((c) => c.developer);
-
 	return {
 		externalId: String(game.id),
 		externalSource: "igdb",
@@ -157,10 +174,7 @@ function toSearchResult(
 		metadata: {
 			genres: game.genres?.map((g) => g.name),
 			...(game.collections?.[0] ? { series: game.collections[0].name } : {}),
-			...(developerCompany ? { developer: developerCompany.company.name } : {}),
-			...(developerCompany?.company.description
-				? { developerBio: developerCompany.company.description }
-				: {}),
+			...toDeveloperMetadata(game),
 			...(timeToBeat ?? {}),
 		},
 	};

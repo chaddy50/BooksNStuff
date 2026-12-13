@@ -226,4 +226,30 @@ describe("igdb.search", () => {
 		});
 		expect(results[0]?.metadata.timeToBeatFetchedAt).toBeTypeOf("string");
 	});
+
+	it("joins every developer company's name instead of only the first", async () => {
+		const { igdb } = await importIgdbWith([
+			tokenResponse(),
+			jsonResponse([
+				{
+					...GAME,
+					involved_companies: [
+						{
+							developer: true,
+							company: { name: "BioWare", description: "A Canadian studio." },
+						},
+						{
+							developer: true,
+							company: { name: "Edmonton Studio" },
+						},
+					],
+				},
+			]),
+			jsonResponse([]),
+		]);
+
+		const results = await igdb.search("mass effect");
+
+		expect(results[0]?.metadata.developer).toBe("BioWare, Edmonton Studio");
+	});
 });

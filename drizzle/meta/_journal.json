@@ -379,6 +379,27 @@
       "when": 1796440382018,
       "tag": "0053_cloudy_sabretooth",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797115027454,
+      "tag": "0054_add_media_item_creators",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797115033412,
+      "tag": "0055_backfill_media_item_creators",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797115497804,
+      "tag": "0056_split_hybrid_creators",
+      "breakpoints": true
     }
   ]
 }

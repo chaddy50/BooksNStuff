@@ -12,15 +12,41 @@ interface MediaItemDetailsHeaderMetaListProps {
 	mediaItemDetails: MediaItemDetails;
 }
 
-function CreatorOrPlainText(props: {
+/** Joins list items as "A" / "A and B" / "A, B, and C" — the Oxford-comma convention. */
+function naturalListSeparator(index: number, total: number): string {
+	if (index === 0) return "";
+	if (index === total - 1) return total > 2 ? ", and " : " and ";
+	return ", ";
+}
+
+/**
+ * Renders every linked creator (the common case once import/edit keep the
+ * join table in sync). Falls back to the single `creatorId`/`creatorName`
+ * pair for data that predates the join table, then to plain metadata text
+ * for an item with no linked creator at all.
+ */
+function CreatorListOrPlainText(props: {
+	creators: ReadonlyArray<{ id: number; name: string }>;
 	creatorId: number | null | undefined;
-	value: string;
+	fallbackValue: string;
 }) {
-	const { creatorId, value } = props;
+	const { creators, creatorId, fallbackValue } = props;
+	if (creators.length > 0) {
+		return (
+			<>
+				{creators.map((creator, index) => (
+					<Fragment key={creator.id}>
+						{naturalListSeparator(index, creators.length)}
+						<CreatorLink creatorId={creator.id} creatorName={creator.name} />
+					</Fragment>
+				))}
+			</>
+		);
+	}
 	return creatorId ? (
-		<CreatorLink creatorId={creatorId} creatorName={value} />
+		<CreatorLink creatorId={creatorId} creatorName={fallbackValue} />
 	) : (
-		<span>{value}</span>
+		<span>{fallbackValue}</span>
 	);
 }
 
@@ -34,6 +60,45 @@ function SeriesOrPlainText(props: {
 	) : (
 		<span>{value}</span>
 	);
+}
+
+type MetaSegment = { key: string; node: React.ReactNode };
+
+// skipcq: JS-R1005 - a short guard clause plus a prop-building object literal; already extracted from the main component, further splitting would fragment one cohesive decision
+function buildCreatorSegment(
+	mediaItemDetails: MediaItemDetails,
+	creatorValue: string | undefined,
+): MetaSegment | null {
+	const creators = mediaItemDetails.creators ?? [];
+	if (creators.length === 0 && !creatorValue) return null;
+
+	return {
+		key: "creator",
+		node: (
+			<CreatorListOrPlainText
+				creators={creators}
+				creatorId={mediaItemDetails.creatorId}
+				fallbackValue={mediaItemDetails.creatorName ?? creatorValue ?? ""}
+			/>
+		),
+	};
+}
+
+function buildSeriesSegment(
+	mediaItemDetails: MediaItemDetails,
+	seriesLabel: string | undefined,
+): MetaSegment | null {
+	if (!seriesLabel) return null;
+
+	return {
+		key: "series",
+		node: (
+			<SeriesOrPlainText
+				seriesId={mediaItemDetails.seriesId}
+				value={seriesLabel}
+			/>
+		),
+	};
 }
 
 /** Creator and series only — release year and genre now live in the Overview details list instead. */
@@ -52,29 +117,10 @@ export function MediaItemDetailsHeaderMetaList(
 		mediaItemDetails.seriesName,
 	);
 
-	const segments: Array<{ key: string; node: React.ReactNode }> = [];
-	if (creatorValue) {
-		segments.push({
-			key: "creator",
-			node: (
-				<CreatorOrPlainText
-					creatorId={mediaItemDetails.creatorId}
-					value={mediaItemDetails.creatorName ?? creatorValue}
-				/>
-			),
-		});
-	}
-	if (seriesLabel) {
-		segments.push({
-			key: "series",
-			node: (
-				<SeriesOrPlainText
-					seriesId={mediaItemDetails.seriesId}
-					value={seriesLabel}
-				/>
-			),
-		});
-	}
+	const segments = [
+		buildCreatorSegment(mediaItemDetails, creatorValue),
+		buildSeriesSegment(mediaItemDetails, seriesLabel),
+	].filter((segment): segment is MetaSegment => segment !== null);
 
 	if (segments.length === 0) return null;
 

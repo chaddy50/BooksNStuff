@@ -103,6 +103,14 @@ type TmdbMovieDetails = {
 	};
 };
 
+/** Joins contributor names into one string, or leaves the field unset if there are none. */
+function joinNames(
+	names: ReadonlyArray<string> | undefined,
+): string | undefined {
+	if (!names || names.length === 0) return undefined;
+	return names.join(", ");
+}
+
 export async function fetchMovieDetails(
 	movieId: string,
 ): Promise<{ series?: string; runtime?: number; director?: string }> {
@@ -124,9 +132,11 @@ export async function fetchMovieDetails(
 		if (typeof data.runtime === "number" && data.runtime > 0) {
 			result.runtime = data.runtime;
 		}
-		const director = data.credits?.crew.find((c) => c.job === "Director");
+		const director = joinNames(
+			data.credits?.crew.filter((c) => c.job === "Director").map((c) => c.name),
+		);
 		if (director) {
-			result.director = director.name;
+			result.director = director;
 		}
 		return result;
 	} catch {
@@ -161,8 +171,9 @@ export async function fetchTvShowDetails(showId: string): Promise<{
 			episodeRuntime?: number;
 			numberOfEpisodes?: number;
 		} = {};
-		if (data.created_by?.[0]?.name) {
-			result.creator = data.created_by[0].name;
+		const creator = joinNames(data.created_by?.map((c) => c.name));
+		if (creator) {
+			result.creator = creator;
 		}
 		if (
 			typeof data.number_of_seasons === "number" &&
