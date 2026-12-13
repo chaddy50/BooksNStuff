@@ -15,7 +15,7 @@ describe("ShowMoreResultsRow", () => {
 	it("renders the show-more-results label", () => {
 		render(<ShowMoreResultsRow />);
 		expect(
-			screen.getByText("quickSwitcher.showMoreResults"),
+			screen.getByText("searchAndAdd.showMoreResults"),
 		).toBeInTheDocument();
 	});
 });

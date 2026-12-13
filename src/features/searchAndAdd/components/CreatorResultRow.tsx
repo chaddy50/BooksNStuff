@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 
 import { CreatorAvatar } from "#/components/CreatorAvatar";
-import type { CreatorQuickSwitcherResult } from "../types";
+import type { LibraryCreatorResult } from "../types";
 
 interface CreatorResultRowProps {
-	result: CreatorQuickSwitcherResult;
+	result: LibraryCreatorResult;
 	isHero: boolean;
 }
 

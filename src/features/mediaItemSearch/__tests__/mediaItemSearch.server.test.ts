@@ -39,9 +39,9 @@ import * as igdb from "#/features/mediaItemSearch/api/igdb";
 import * as itunes from "#/features/mediaItemSearch/api/itunes";
 import * as tmdb from "#/features/mediaItemSearch/api/tmdb";
 import {
-	attachLibraryStatus,
 	collectApiResults,
 	enrichTmdbMetadata,
+	excludeLibraryItems,
 	performMediaSearch,
 	resolveCreatorBiography,
 } from "../mediaItemSearch.server";
@@ -98,19 +98,16 @@ describe("collectApiResults", () => {
 });
 
 // ---------------------------------------------------------------------------
-// attachLibraryStatus
+// excludeLibraryItems
 // ---------------------------------------------------------------------------
 
-describe("attachLibraryStatus", () => {
+describe("excludeLibraryItems", () => {
 	it("returns results unchanged when the user owns nothing", () => {
-		const results = attachLibraryStatus([baseResult], []);
-		expect(results).toHaveLength(1);
-		expect(results[0]).toEqual(baseResult);
-		expect(results[0].mediaItemId).toBeUndefined();
-		expect(results[0].status).toBeUndefined();
+		const results = excludeLibraryItems([baseResult], []);
+		expect(results).toEqual([baseResult]);
 	});
 
-	it("attaches mediaItemId and status when result is in the user's library", () => {
+	it("excludes a result that is already in the user's library", () => {
 		const existingItems = [
 			{
 				id: 99,
@@ -119,12 +116,11 @@ describe("attachLibraryStatus", () => {
 				status: MediaItemStatus.COMPLETED,
 			},
 		];
-		const results = attachLibraryStatus([baseResult], existingItems);
-		expect(results[0].mediaItemId).toBe(99);
-		expect(results[0].status).toBe(MediaItemStatus.COMPLETED);
+		const results = excludeLibraryItems([baseResult], existingItems);
+		expect(results).toEqual([]);
 	});
 
-	it("handles mixed results independently — library items enriched, others unchanged", () => {
+	it("excludes matched results independently, keeping the rest", () => {
 		const libraryResult: ExternalSearchResult = {
 			...baseResult,
 			externalId: "42",
@@ -145,19 +141,17 @@ describe("attachLibraryStatus", () => {
 			},
 		];
 
-		const results = attachLibraryStatus(
+		const results = excludeLibraryItems(
 			[libraryResult, newResult],
 			existingItems,
 		);
 
-		expect(results[0].mediaItemId).toBe(7);
-		expect(results[0].status).toBe(MediaItemStatus.IN_PROGRESS);
-		expect(results[1].mediaItemId).toBeUndefined();
-		expect(results[1].status).toBeUndefined();
+		expect(results).toEqual([newResult]);
 	});
 
-	// The map is keyed on both halves of the external identity: two providers can
-	// legitimately reuse the same externalId, and they must not cross-attach.
+	// The exclusion is keyed on both halves of the external identity: two
+	// providers can legitimately reuse the same externalId, and owning one
+	// must not exclude the other.
 	it("keys on externalId AND externalSource, not externalId alone", () => {
 		const tmdbResult: ExternalSearchResult = {
 			...baseResult,
@@ -179,20 +173,12 @@ describe("attachLibraryStatus", () => {
 			},
 		];
 
-		const results = attachLibraryStatus(
+		const results = excludeLibraryItems(
 			[tmdbResult, igdbResult],
 			existingItems,
 		);
 
-		expect(results[0].mediaItemId).toBe(7);
-		expect(results[1].mediaItemId).toBeUndefined();
-	});
-
-	// Regression guard for the collapse: the caller now passes user-scoped items
-	// straight from media_items, so there is no shared-metadata array that could
-	// let one user's row shadow another's.
-	it("takes only results and the caller's own items", () => {
-		expect(attachLibraryStatus.length).toBe(2);
+		expect(results).toEqual([igdbResult]);
 	});
 });
 

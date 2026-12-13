@@ -50,10 +50,11 @@ beforeEach(async () => {
 	vi.mocked(tmdb.search).mockResolvedValue([DUNE_RESULT]);
 });
 
-describe("performMediaSearch library status", () => {
+describe("performMediaSearch library exclusion", () => {
 	// The read half of the shared-metadata bug: the old query had no userId
-	// filter at all, so another user's row could mark a result as owned.
-	it("does not mark a result the caller does not own", async () => {
+	// filter at all, so another user's row could exclude a result that isn't
+	// actually in the caller's own library.
+	it("does not exclude a result another user owns", async () => {
 		await insertMediaItem({
 			userId: USER_B,
 			type: MediaItemType.MOVIE,
@@ -61,18 +62,17 @@ describe("performMediaSearch library status", () => {
 			externalSource: DUNE_RESULT.externalSource,
 		});
 
-		const [result] = await performMediaSearch(
+		const results = await performMediaSearch(
 			USER_A,
 			"dune",
 			MediaItemType.MOVIE,
 		);
 
-		expect(result.mediaItemId).toBeUndefined();
-		expect(result.status).toBeUndefined();
+		expect(results).toHaveLength(1);
 	});
 
-	it("attaches the caller's own mediaItemId and status", async () => {
-		const itemId = await insertMediaItem({
+	it("excludes a result the caller already owns", async () => {
+		await insertMediaItem({
 			userId: USER_A,
 			type: MediaItemType.MOVIE,
 			externalId: DUNE_RESULT.externalId,
@@ -80,47 +80,29 @@ describe("performMediaSearch library status", () => {
 			status: MediaItemStatus.IN_PROGRESS,
 		});
 
-		const [result] = await performMediaSearch(
+		const results = await performMediaSearch(
 			USER_A,
 			"dune",
 			MediaItemType.MOVIE,
 		);
 
-		expect(result.mediaItemId).toBe(itemId);
-		expect(result.status).toBe(MediaItemStatus.IN_PROGRESS);
+		expect(results).toEqual([]);
 	});
 
-	it("gives each user their own status for the same external item", async () => {
-		const itemA = await insertMediaItem({
+	it("excludes the item only for the user who owns it, not for a user who doesn't", async () => {
+		await insertMediaItem({
 			userId: USER_A,
 			type: MediaItemType.MOVIE,
 			externalId: DUNE_RESULT.externalId,
 			externalSource: DUNE_RESULT.externalSource,
 			status: MediaItemStatus.IN_PROGRESS,
 		});
-		const itemB = await insertMediaItem({
-			userId: USER_B,
-			type: MediaItemType.MOVIE,
-			externalId: DUNE_RESULT.externalId,
-			externalSource: DUNE_RESULT.externalSource,
-			status: MediaItemStatus.BACKLOG,
-		});
 
-		const [forA] = await performMediaSearch(
-			USER_A,
-			"dune",
-			MediaItemType.MOVIE,
-		);
-		const [forB] = await performMediaSearch(
-			USER_B,
-			"dune",
-			MediaItemType.MOVIE,
-		);
+		const forA = await performMediaSearch(USER_A, "dune", MediaItemType.MOVIE);
+		const forB = await performMediaSearch(USER_B, "dune", MediaItemType.MOVIE);
 
-		expect(forA.mediaItemId).toBe(itemA);
-		expect(forA.status).toBe(MediaItemStatus.IN_PROGRESS);
-		expect(forB.mediaItemId).toBe(itemB);
-		expect(forB.status).toBe(MediaItemStatus.BACKLOG);
+		expect(forA).toEqual([]);
+		expect(forB).toHaveLength(1);
 	});
 
 	it("passes unmatched results through unchanged", async () => {
@@ -133,7 +115,7 @@ describe("performMediaSearch library status", () => {
 	});
 
 	it("matches on externalSource as well as externalId", async () => {
-		// Same externalId, different provider — must not cross-attach.
+		// Same externalId, different provider — must not cross-exclude.
 		await insertMediaItem({
 			userId: USER_A,
 			type: MediaItemType.VIDEO_GAME,
@@ -141,12 +123,12 @@ describe("performMediaSearch library status", () => {
 			externalSource: "igdb",
 		});
 
-		const [result] = await performMediaSearch(
+		const results = await performMediaSearch(
 			USER_A,
 			"dune",
 			MediaItemType.MOVIE,
 		);
 
-		expect(result.mediaItemId).toBeUndefined();
+		expect(results).toHaveLength(1);
 	});
 });

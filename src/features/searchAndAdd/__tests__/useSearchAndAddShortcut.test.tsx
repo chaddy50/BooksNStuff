@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useQuickSwitcherShortcut } from "../useQuickSwitcherShortcut";
+import { useSearchAndAddShortcut } from "../useSearchAndAddShortcut";
 
 function ShortcutHarness({ toggle }: { toggle: () => void }) {
-	useQuickSwitcherShortcut(toggle);
+	useSearchAndAddShortcut(toggle);
 	return (
 		<div>
 			<input aria-label="unrelated input" />
@@ -15,7 +15,7 @@ function ShortcutHarness({ toggle }: { toggle: () => void }) {
 
 afterEach(cleanup);
 
-describe("useQuickSwitcherShortcut", () => {
+describe("useSearchAndAddShortcut", () => {
 	it("calls toggle on Ctrl+Space regardless of focus", () => {
 		const toggle = vi.fn();
 		render(<ShortcutHarness toggle={toggle} />);

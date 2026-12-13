@@ -7,13 +7,14 @@ import type { MediaItemType } from "#/lib/enums";
 import { runItemQuery } from "#/lib/queries/itemQuery.server";
 import { runSeriesQuery } from "#/lib/queries/seriesQuery.server";
 import {
-	type CreatorQuickSwitcherResult,
 	DEFAULT_RESULT_LIMIT,
 	EXPANDED_RESULT_LIMIT,
-	type QuickSwitcherResult,
-	type SeriesQuickSwitcherResult,
-	type TitleQuickSwitcherResult,
-	type ViewQuickSwitcherResult,
+	type LibraryCreatorResult,
+	type LibraryResult,
+	type LibrarySeriesResult,
+	type LibraryTitleResult,
+	type LibraryViewResult,
+	type SearchType,
 } from "./types";
 
 const PER_KIND_FETCH_LIMIT = 5;
@@ -27,14 +28,14 @@ const MATCH_TIER_RANK: Record<MatchTier, number> = {
 	contains: 2,
 };
 
-const KIND_PRIORITY_RANK: Record<QuickSwitcherResult["kind"], number> = {
+const KIND_PRIORITY_RANK: Record<LibraryResult["kind"], number> = {
 	title: 0,
 	series: 1,
 	creator: 2,
 	view: 3,
 };
 
-function resolveDisplayName(result: QuickSwitcherResult): string {
+function resolveDisplayName(result: LibraryResult): string {
 	return result.kind === "title" ? result.title : result.name;
 }
 
@@ -47,11 +48,11 @@ function scoreMatchTier(name: string, query: string): MatchTier {
 	return "contains";
 }
 
-export function rankQuickSwitcherResults(
-	results: QuickSwitcherResult[],
+export function rankLibraryResults(
+	results: LibraryResult[],
 	query: string,
 	limit: number = DEFAULT_RESULT_LIMIT,
-): QuickSwitcherResult[] {
+): LibraryResult[] {
 	const ranked = [...results].sort((a, b) => {
 		const tierDifference =
 			MATCH_TIER_RANK[scoreMatchTier(resolveDisplayName(a), query)] -
@@ -68,9 +69,10 @@ async function searchTitles(
 	query: string,
 	userId: string,
 	fetchLimit: number,
-): Promise<TitleQuickSwitcherResult[]> {
+	type: SearchType,
+): Promise<LibraryTitleResult[]> {
 	const { items } = await runItemQuery(
-		{ titleQuery: query },
+		{ titleQuery: query, mediaTypes: type === "all" ? undefined : [type] },
 		userId,
 		0,
 		undefined,
@@ -84,6 +86,10 @@ async function searchTitles(
 		type: item.type,
 		status: item.status,
 		coverImageUrl: item.coverImageUrl,
+		creatorName: item.creatorName,
+		releaseDate: item.releaseDate,
+		seriesName: item.seriesName,
+		seriesBookNumber: item.seriesBookNumber,
 	}));
 }
 
@@ -91,9 +97,10 @@ async function searchSeries(
 	query: string,
 	userId: string,
 	fetchLimit: number,
-): Promise<SeriesQuickSwitcherResult[]> {
+	type: SearchType,
+): Promise<LibrarySeriesResult[]> {
 	const { items } = await runSeriesQuery(
-		{ titleQuery: query },
+		{ titleQuery: query, mediaTypes: type === "all" ? undefined : [type] },
 		userId,
 		0,
 		fetchLimit,
@@ -103,6 +110,9 @@ async function searchSeries(
 		kind: "series",
 		id: item.id,
 		name: item.name,
+		type: item.type,
+		status: item.status,
+		creatorName: item.creatorName,
 		itemCount: item.itemCount,
 		finishedItemCount: item.finishedItemCount,
 		coverItems: item.coverItems,
@@ -118,7 +128,7 @@ async function searchCreators(
 	query: string,
 	userId: string,
 	fetchLimit: number,
-): Promise<CreatorQuickSwitcherResult[]> {
+): Promise<LibraryCreatorResult[]> {
 	const matchingCreators = await db
 		.select({ id: creators.id, name: creators.name })
 		.from(creators)
@@ -162,7 +172,7 @@ async function searchViews(
 	query: string,
 	userId: string,
 	fetchLimit: number,
-): Promise<ViewQuickSwitcherResult[]> {
+): Promise<LibraryViewResult[]> {
 	const matchingViews = await db
 		.select({ id: views.id, name: views.name })
 		.from(views)
@@ -176,24 +186,55 @@ async function searchViews(
 	}));
 }
 
-export async function searchQuickSwitcherResults(
+function resolveSearchLimits(isExpanded: boolean): {
+	fetchLimit: number;
+	resultLimit: number;
+} {
+	return {
+		fetchLimit: isExpanded
+			? EXPANDED_PER_KIND_FETCH_LIMIT
+			: PER_KIND_FETCH_LIMIT,
+		resultLimit: isExpanded ? EXPANDED_RESULT_LIMIT : DEFAULT_RESULT_LIMIT,
+	};
+}
+
+/**
+ * Creators and saved views aren't typed by media type, so a specific type
+ * filter excludes them entirely rather than showing them unfiltered.
+ */
+async function searchUntypedKinds(
 	query: string,
 	userId: string,
+	fetchLimit: number,
+	type: SearchType,
+): Promise<{
+	creatorResults: LibraryCreatorResult[];
+	viewResults: LibraryViewResult[];
+}> {
+	if (type !== "all") return { creatorResults: [], viewResults: [] };
+
+	const [creatorResults, viewResults] = await Promise.all([
+		searchCreators(query, userId, fetchLimit),
+		searchViews(query, userId, fetchLimit),
+	]);
+	return { creatorResults, viewResults };
+}
+
+export async function searchLibraryResults(
+	query: string,
+	userId: string,
+	type: SearchType = "all",
 	isExpanded = false,
-): Promise<{ results: QuickSwitcherResult[]; hasMore: boolean }> {
+): Promise<{ results: LibraryResult[]; hasMore: boolean }> {
 	const trimmedQuery = query.trim();
 	if (!trimmedQuery) return { results: [], hasMore: false };
 
-	const fetchLimit = isExpanded
-		? EXPANDED_PER_KIND_FETCH_LIMIT
-		: PER_KIND_FETCH_LIMIT;
-	const resultLimit = isExpanded ? EXPANDED_RESULT_LIMIT : DEFAULT_RESULT_LIMIT;
+	const { fetchLimit, resultLimit } = resolveSearchLimits(isExpanded);
 
-	const [titles, series, creatorResults, viewResults] = await Promise.all([
-		searchTitles(trimmedQuery, userId, fetchLimit),
-		searchSeries(trimmedQuery, userId, fetchLimit),
-		searchCreators(trimmedQuery, userId, fetchLimit),
-		searchViews(trimmedQuery, userId, fetchLimit),
+	const [titles, series, { creatorResults, viewResults }] = await Promise.all([
+		searchTitles(trimmedQuery, userId, fetchLimit, type),
+		searchSeries(trimmedQuery, userId, fetchLimit, type),
+		searchUntypedKinds(trimmedQuery, userId, fetchLimit, type),
 	]);
 
 	const combinedResults = [
@@ -204,11 +245,7 @@ export async function searchQuickSwitcherResults(
 	];
 
 	return {
-		results: rankQuickSwitcherResults(
-			combinedResults,
-			trimmedQuery,
-			resultLimit,
-		),
+		results: rankLibraryResults(combinedResults, trimmedQuery, resultLimit),
 		hasMore: combinedResults.length > resultLimit,
 	};
 }

@@ -1,9 +1,9 @@
 import { List } from "lucide-react";
 
-import type { ViewQuickSwitcherResult } from "../types";
+import type { LibraryViewResult } from "../types";
 
 interface SavedViewResultRowProps {
-	result: ViewQuickSwitcherResult;
+	result: LibraryViewResult;
 	isHero: boolean;
 }
 

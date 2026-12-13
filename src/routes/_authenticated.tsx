@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { QuickSwitcherProvider } from "#/features/quickSwitcher/useQuickSwitcher";
 import { checkSession } from "#/features/screens/auth/checkSession";
+import { SearchAndAddProvider } from "#/features/searchAndAdd/useSearchAndAdd";
 
 export const Route = createFileRoute("/_authenticated")({
 	beforeLoad: async () => {
@@ -14,8 +14,8 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
 	return (
-		<QuickSwitcherProvider>
+		<SearchAndAddProvider>
 			<Outlet />
-		</QuickSwitcherProvider>
+		</SearchAndAddProvider>
 	);
 }

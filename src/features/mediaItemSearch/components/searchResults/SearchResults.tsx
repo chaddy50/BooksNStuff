@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { SearchResultWithStatus } from "#/features/mediaItemSearch/types";
+import type { ExternalSearchResult } from "#/features/mediaItemSearch/api/types";
 import { SearchResult } from "./searchResult/SearchResult";
 
 interface SearchResultsProps {
 	isSearching: boolean;
 	query: string;
-	results: SearchResultWithStatus[];
+	results: ExternalSearchResult[];
 	onClose: () => void;
 }
 

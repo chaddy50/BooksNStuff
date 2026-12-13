@@ -5,19 +5,11 @@ import {
 	render,
 	screen,
 } from "@testing-library/react";
-import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MediaItemStatus, MediaItemType } from "#/lib/enums";
-import { QuickSwitcher } from "../QuickSwitcher";
-import type { QuickSwitcherResult } from "../types";
-
-// Mirrors how QuickSwitcherProvider really wires isOpen/onClose — onClose
-// genuinely flips isOpen to false, unlike a static prop in a test.
-function StatefulQuickSwitcher() {
-	const [isOpen, setIsOpen] = useState(true);
-	return <QuickSwitcher isOpen={isOpen} onClose={() => setIsOpen(false)} />;
-}
+import { SearchAndAdd } from "../SearchAndAdd";
+import type { LibraryResult } from "../types";
 
 const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({
@@ -38,20 +30,9 @@ vi.mock("react-i18next", () => ({
 	}),
 }));
 
-const searchQuickSwitcher = vi.fn();
-vi.mock("#/features/quickSwitcher/quickSwitcher", () => ({
-	searchQuickSwitcher: (...args: unknown[]) => searchQuickSwitcher(...args),
-}));
-
-vi.mock("#/features/mediaItemSearch/MediaItemSearchPopup", () => ({
-	SearchPopup: ({
-		isOpen,
-		initialQuery,
-	}: {
-		isOpen: boolean;
-		initialQuery?: string;
-	}) =>
-		isOpen ? <div data-testid="add-item-popup">{initialQuery}</div> : null,
+const searchLibrary = vi.fn();
+vi.mock("#/features/searchAndAdd/searchAndAdd", () => ({
+	searchLibrary: (...args: unknown[]) => searchLibrary(...args),
 }));
 
 vi.mock("../components/TitleResultRow", () => ({
@@ -74,20 +55,37 @@ vi.mock("../components/SavedViewResultRow", () => ({
 		<span>{result.name}</span>
 	),
 }));
+vi.mock("../components/AddToLibrarySection", () => ({
+	AddToLibrarySection: ({
+		query,
+		filterType,
+	}: {
+		query: string;
+		filterType: string;
+	}) => (
+		<div data-testid="add-to-library-section">
+			{query}:{filterType}
+		</div>
+	),
+}));
 
 afterEach(cleanup);
 afterEach(() => {
 	navigate.mockClear();
-	searchQuickSwitcher.mockClear();
+	searchLibrary.mockClear();
 });
 
-const titleResult: QuickSwitcherResult = {
+const titleResult: LibraryResult = {
 	kind: "title",
 	id: 42,
 	title: "Severance",
 	type: MediaItemType.TV_SHOW,
 	status: MediaItemStatus.IN_PROGRESS,
 	coverImageUrl: null,
+	creatorName: null,
+	releaseDate: null,
+	seriesName: null,
+	seriesBookNumber: null,
 };
 
 async function typeQuery(query: string) {
@@ -99,72 +97,28 @@ async function typeQuery(query: string) {
 	});
 }
 
-describe("QuickSwitcher", () => {
+describe("SearchAndAdd", () => {
 	it("reserves the results area's minimum height before anything has been typed", () => {
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
 		expect(screen.getByTestId("quick-switcher-results")).toHaveClass(
 			"min-h-24",
 		);
 	});
 
-	it("keeps the search-and-add row mounted but invisible and out of keyboard nav before typing", () => {
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
-
-		const searchAndAddButton = screen
-			.getByText("quickSwitcher.searchAndAdd")
-			.closest("button");
-
-		expect(searchAndAddButton).toHaveClass("invisible");
-		expect(searchAndAddButton).not.toHaveAttribute("data-result");
-	});
-
-	it("makes the search-and-add row visible and keyboard-navigable once there's a query", async () => {
-		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce({ results: [], hasMore: false });
-
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
-		await typeQuery("severance");
-
-		const searchAndAddButton = screen
-			.getByText("quickSwitcher.searchAndAdd:severance")
-			.closest("button");
-
-		expect(searchAndAddButton).not.toHaveClass("invisible");
-		expect(searchAndAddButton).toHaveAttribute("data-result");
-
-		vi.useRealTimers();
-	});
-
-	it("gives the search-and-add row a visible focus ring", async () => {
-		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce({ results: [], hasMore: false });
-
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
-		await typeQuery("severance");
-
-		const searchAndAddButton = screen
-			.getByText("quickSwitcher.searchAndAdd:severance")
-			.closest("button");
-
-		expect(searchAndAddButton).toHaveClass("focus:ring-2", "focus:ring-ring");
-
-		vi.useRealTimers();
-	});
-
 	it("shows a searching indicator instead of the no-matches note while a search is in flight", async () => {
 		vi.useFakeTimers();
 		let resolveSearch!: (value: {
-			results: QuickSwitcherResult[];
+			results: LibraryResult[];
 			hasMore: boolean;
 		}) => void;
-		searchQuickSwitcher.mockImplementationOnce(
+		searchLibrary.mockImplementationOnce(
 			() =>
 				new Promise((resolve) => {
 					resolveSearch = resolve;
 				}),
 		);
 
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
 		fireEvent.change(screen.getByRole("textbox"), {
 			target: { value: "severance" },
 		});
@@ -172,9 +126,9 @@ describe("QuickSwitcher", () => {
 			await vi.advanceTimersByTimeAsync(400);
 		});
 
-		expect(screen.getByText("quickSwitcher.searching")).toBeInTheDocument();
+		expect(screen.getByText("searchAndAdd.searching")).toBeInTheDocument();
 		expect(
-			screen.queryByText("quickSwitcher.noMatchesTitle"),
+			screen.queryByText("searchAndAdd.noMatchesTitle"),
 		).not.toBeInTheDocument();
 
 		await act(async () => {
@@ -183,23 +137,36 @@ describe("QuickSwitcher", () => {
 		});
 
 		expect(
-			screen.queryByText("quickSwitcher.searching"),
+			screen.queryByText("searchAndAdd.searching"),
 		).not.toBeInTheDocument();
-		expect(
-			screen.getByText("quickSwitcher.noMatchesTitle"),
-		).toBeInTheDocument();
+		expect(screen.getByText("searchAndAdd.noMatchesTitle")).toBeInTheDocument();
+
+		vi.useRealTimers();
+	});
+
+	it("shows an 'in your library' section label above the results when there are matches", async () => {
+		vi.useFakeTimers();
+		searchLibrary.mockResolvedValueOnce({
+			results: [titleResult],
+			hasMore: false,
+		});
+
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
+		await typeQuery("severance");
+
+		expect(screen.getByText("searchAndAdd.libraryHeading")).toBeInTheDocument();
 
 		vi.useRealTimers();
 	});
 
 	it("renders the best match as the hero result and navigates on Enter", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce({
+		searchLibrary.mockResolvedValueOnce({
 			results: [titleResult],
 			hasMore: false,
 		});
 
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
 		await typeQuery("severance");
 
 		const row = screen.getByText("Severance").closest("[data-result]");
@@ -218,13 +185,13 @@ describe("QuickSwitcher", () => {
 
 	it("closes the dialog when a result is selected", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce({
+		searchLibrary.mockResolvedValueOnce({
 			results: [titleResult],
 			hasMore: false,
 		});
 		const onClose = vi.fn();
 
-		render(<QuickSwitcher isOpen onClose={onClose} />);
+		render(<SearchAndAdd isOpen onClose={onClose} />);
 		await typeQuery("severance");
 
 		fireEvent.click(screen.getByText("Severance"));
@@ -234,77 +201,68 @@ describe("QuickSwitcher", () => {
 		vi.useRealTimers();
 	});
 
-	it("shows the no-matches note and the search-and-add row when nothing matches", async () => {
+	it("shows the no-matches note when nothing matches, alongside the add-to-library section", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce({ results: [], hasMore: false });
+		searchLibrary.mockResolvedValueOnce({ results: [], hasMore: false });
 
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
 		await typeQuery("nothing here");
 
 		expect(
-			screen.getByText("quickSwitcher.noMatchesFor:nothing here"),
-		).toBeInTheDocument();
-		expect(
-			screen.getByText("quickSwitcher.searchAndAdd:nothing here"),
+			screen.getByText("searchAndAdd.noMatchesFor:nothing here"),
 		).toBeInTheDocument();
 		expect(screen.queryByText("Severance")).not.toBeInTheDocument();
+		expect(screen.getByTestId("add-to-library-section")).toBeInTheDocument();
 
 		vi.useRealTimers();
 	});
 
-	it("closes itself and opens the Add Item popup pre-filled when search-and-add is activated", async () => {
+	it("renders the add-to-library section with the current query and filter type, never a second dialog", async () => {
 		vi.useFakeTimers();
+		searchLibrary.mockResolvedValueOnce({ results: [], hasMore: false });
 
-		// Uses a stateful isOpen/onClose pair (not static props) so that closing
-		// the quick switcher for real, the way QuickSwitcherProvider does, can't
-		// silently clobber the Add Item popup's own open state.
-		searchQuickSwitcher.mockResolvedValueOnce({ results: [], hasMore: false });
-
-		render(<StatefulQuickSwitcher />);
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
 		await typeQuery("thousand splendid");
 
-		fireEvent.click(
-			screen.getByText("quickSwitcher.searchAndAdd:thousand splendid"),
+		expect(screen.getByTestId("add-to-library-section")).toHaveTextContent(
+			"thousand splendid:all",
 		);
-
-		expect(screen.getByTestId("add-item-popup")).toHaveTextContent(
-			"thousand splendid",
-		);
+		expect(screen.getAllByRole("dialog")).toHaveLength(1);
 
 		vi.useRealTimers();
 	});
 
 	it("shows a show-more-results row when more results exist, and appends the new results on click without losing the current ones", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce({
+		searchLibrary.mockResolvedValueOnce({
 			results: [titleResult],
 			hasMore: true,
 		});
 
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
 		await typeQuery("severance");
 
-		expect(searchQuickSwitcher).toHaveBeenLastCalledWith({
-			data: { query: "severance" },
+		expect(searchLibrary).toHaveBeenLastCalledWith({
+			data: { query: "severance", type: "all" },
 		});
 
-		const expandedResult: QuickSwitcherResult = {
+		const expandedResult: LibraryResult = {
 			...titleResult,
 			id: 99,
 			title: "Severance: The Lexington Letter",
 		};
 		let resolveExpandedSearch!: (value: {
-			results: QuickSwitcherResult[];
+			results: LibraryResult[];
 			hasMore: boolean;
 		}) => void;
-		searchQuickSwitcher.mockImplementationOnce(
+		searchLibrary.mockImplementationOnce(
 			() =>
 				new Promise((resolve) => {
 					resolveExpandedSearch = resolve;
 				}),
 		);
 
-		fireEvent.click(screen.getByText("quickSwitcher.showMoreResults"));
+		fireEvent.click(screen.getByText("searchAndAdd.showMoreResults"));
 
 		// The original result is still shown while the expanded fetch is in flight.
 		expect(screen.getByText("Severance")).toBeInTheDocument();
@@ -317,15 +275,15 @@ describe("QuickSwitcher", () => {
 			await Promise.resolve();
 		});
 
-		expect(searchQuickSwitcher).toHaveBeenLastCalledWith({
-			data: { query: "severance", isExpanded: true },
+		expect(searchLibrary).toHaveBeenLastCalledWith({
+			data: { query: "severance", type: "all", isExpanded: true },
 		});
 		expect(screen.getByText("Severance")).toBeInTheDocument();
 		expect(
 			screen.getByText("Severance: The Lexington Letter"),
 		).toBeInTheDocument();
 		expect(
-			screen.queryByText("quickSwitcher.showMoreResults"),
+			screen.queryByText("searchAndAdd.showMoreResults"),
 		).not.toBeInTheDocument();
 
 		vi.useRealTimers();
@@ -333,16 +291,16 @@ describe("QuickSwitcher", () => {
 
 	it("does not show a show-more-results row when there are no additional matches", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce({
+		searchLibrary.mockResolvedValueOnce({
 			results: [titleResult],
 			hasMore: false,
 		});
 
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
 		await typeQuery("severance");
 
 		expect(
-			screen.queryByText("quickSwitcher.showMoreResults"),
+			screen.queryByText("searchAndAdd.showMoreResults"),
 		).not.toBeInTheDocument();
 
 		vi.useRealTimers();
@@ -350,39 +308,104 @@ describe("QuickSwitcher", () => {
 
 	it("collapses back to the default results and re-fetches when the query changes after expanding", async () => {
 		vi.useFakeTimers();
-		searchQuickSwitcher.mockResolvedValueOnce({
+		searchLibrary.mockResolvedValueOnce({
 			results: [titleResult],
 			hasMore: true,
 		});
 
-		render(<QuickSwitcher isOpen onClose={vi.fn()} />);
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
 		await typeQuery("severance");
 
-		searchQuickSwitcher.mockResolvedValueOnce({
+		searchLibrary.mockResolvedValueOnce({
 			results: [titleResult],
 			hasMore: false,
 		});
-		fireEvent.click(screen.getByText("quickSwitcher.showMoreResults"));
+		fireEvent.click(screen.getByText("searchAndAdd.showMoreResults"));
 		await act(async () => {
 			await Promise.resolve();
 		});
 
-		searchQuickSwitcher.mockResolvedValueOnce({
+		searchLibrary.mockResolvedValueOnce({
 			results: [titleResult],
 			hasMore: true,
 		});
 		await typeQuery("sever");
 
-		expect(searchQuickSwitcher).toHaveBeenLastCalledWith({
-			data: { query: "sever" },
+		expect(searchLibrary).toHaveBeenLastCalledWith({
+			data: { query: "sever", type: "all" },
 		});
+
+		vi.useRealTimers();
+	});
+
+	it("re-issues the library query with the selected type when a filter pill is clicked", async () => {
+		vi.useFakeTimers();
+		searchLibrary.mockResolvedValue({ results: [], hasMore: false });
+
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
+		await typeQuery("severance");
+
+		fireEvent.click(screen.getByText("mediaType.book"));
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(400);
+		});
+
+		expect(searchLibrary).toHaveBeenLastCalledWith({
+			data: { query: "severance", type: MediaItemType.BOOK },
+		});
+
+		vi.useRealTimers();
+	});
+
+	it("moves focus from the input to the active filter pill on ArrowDown", () => {
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
+
+		const input = screen.getByRole("textbox");
+		input.focus();
+		fireEvent.keyDown(input, { key: "ArrowDown" });
+
+		const activeFilter = screen.getByText("library.allTypes").closest("button");
+		expect(activeFilter).toHaveAttribute("aria-pressed", "true");
+		expect(document.activeElement).toBe(activeFilter);
+	});
+
+	it("cycles focus between filter pills with ArrowRight and activates the target pill", () => {
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
+
+		const allFilter = screen.getByText("library.allTypes").closest("button");
+		(allFilter as HTMLElement).focus();
+		fireEvent.keyDown(allFilter as HTMLElement, { key: "ArrowRight" });
+
+		const bookFilter = screen.getByText("mediaType.book").closest("button");
+		expect(document.activeElement).toBe(bookFilter);
+		expect(bookFilter).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("moves focus from the last filter pill to the first result on ArrowDown", async () => {
+		vi.useFakeTimers();
+		searchLibrary.mockResolvedValueOnce({
+			results: [titleResult],
+			hasMore: false,
+		});
+
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
+		await typeQuery("severance");
+
+		const podcastFilter = screen
+			.getByText("mediaType.podcast")
+			.closest("button");
+		(podcastFilter as HTMLElement).focus();
+		fireEvent.keyDown(podcastFilter as HTMLElement, { key: "ArrowDown" });
+
+		const firstResult = screen.getByText("Severance").closest("[data-result]");
+		expect(document.activeElement).toBe(firstResult);
 
 		vi.useRealTimers();
 	});
 
 	it("closes without navigating when Escape is pressed", () => {
 		const onClose = vi.fn();
-		render(<QuickSwitcher isOpen onClose={onClose} />);
+		render(<SearchAndAdd isOpen onClose={onClose} />);
 
 		fireEvent.keyDown(document, { key: "Escape" });
 
