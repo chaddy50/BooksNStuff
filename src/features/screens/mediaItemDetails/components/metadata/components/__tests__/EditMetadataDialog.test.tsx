@@ -48,7 +48,9 @@ vi.mock("#/features/mediaItemSearch/components/PodcastArcPickerDialog", () => ({
 }));
 
 vi.mock("../editMetadata/SeriesField", () => ({ SeriesField: () => null }));
-vi.mock("../editMetadata/CreatorField", () => ({ CreatorField: () => null }));
+vi.mock("../editMetadata/MultiCreatorField", () => ({
+	MultiCreatorField: () => null,
+}));
 vi.mock("../editMetadata/GenreField", () => ({ GenreField: () => null }));
 vi.mock("../editMetadata/BookFields", () => ({ BookFields: () => null }));
 vi.mock("../editMetadata/MovieFields", () => ({ MovieFields: () => null }));
@@ -70,6 +72,7 @@ const baseMediaItemDetails = {
 	seriesName: null,
 	creatorId: null,
 	creatorName: null,
+	creators: [],
 	genreId: null,
 	genreName: null,
 	tags: [],

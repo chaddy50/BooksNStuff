@@ -418,7 +418,11 @@ describe("updateMediaItemCreator", () => {
 			});
 
 			await updateMediaItemCreator(
-				{ mediaItemId: itemId, type, creatorId },
+				{
+					mediaItemId: itemId,
+					type,
+					creators: [{ mode: "existing", creatorId }],
+				},
 				USER_A,
 			);
 
@@ -430,6 +434,40 @@ describe("updateMediaItemCreator", () => {
 		},
 	);
 
+	it("joins every creator's name into the metadata key, in order", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			metadata: {},
+		});
+		const fletcher = await insertCreator({
+			userId: USER_A,
+			name: "John Fletcher",
+		});
+		const shakespeare = await insertCreator({
+			userId: USER_A,
+			name: "William Shakespeare",
+		});
+
+		await updateMediaItemCreator(
+			{
+				mediaItemId: itemId,
+				type: MediaItemType.BOOK,
+				creators: [
+					{ mode: "existing", creatorId: fletcher },
+					{ mode: "existing", creatorId: shakespeare },
+				],
+			},
+			USER_A,
+		);
+
+		const metadata = (await readItem(itemId))?.metadata as Record<
+			string,
+			unknown
+		>;
+		expect(metadata.author).toBe("John Fletcher, William Shakespeare");
+	});
+
 	it("leaves the other user's identical item untouched", async () => {
 		const { itemA, itemB } = await seedBothUsersOwnSameItem();
 		const beforeB = await readItem(itemB);
@@ -439,14 +477,18 @@ describe("updateMediaItemCreator", () => {
 		});
 
 		await updateMediaItemCreator(
-			{ mediaItemId: itemA, type: MediaItemType.MOVIE, creatorId },
+			{
+				mediaItemId: itemA,
+				type: MediaItemType.MOVIE,
+				creators: [{ mode: "existing", creatorId }],
+			},
 			USER_A,
 		);
 
 		expect(await readItem(itemB)).toEqual(beforeB);
 	});
 
-	it("removes the type's creator key when creatorId is null, keeping siblings", async () => {
+	it("removes the type's creator key when the creator list is empty, keeping siblings", async () => {
 		const itemId = await insertMediaItem({
 			userId: USER_A,
 			type: MediaItemType.MOVIE,
@@ -454,7 +496,7 @@ describe("updateMediaItemCreator", () => {
 		});
 
 		await updateMediaItemCreator(
-			{ mediaItemId: itemId, type: MediaItemType.MOVIE, creatorId: null },
+			{ mediaItemId: itemId, type: MediaItemType.MOVIE, creators: [] },
 			USER_A,
 		);
 
@@ -473,7 +515,11 @@ describe("updateMediaItemCreator", () => {
 
 		await expect(
 			updateMediaItemCreator(
-				{ mediaItemId: itemB, type: MediaItemType.MOVIE, creatorId },
+				{
+					mediaItemId: itemB,
+					type: MediaItemType.MOVIE,
+					creators: [{ mode: "existing", creatorId }],
+				},
 				USER_A,
 			),
 		).rejects.toThrow("Unauthorized");
@@ -498,13 +544,33 @@ describe("updateMediaItemCreator", () => {
 				{
 					mediaItemId: itemId,
 					type: MediaItemType.MOVIE,
-					creatorId: othersCreatorId,
+					creators: [{ mode: "existing", creatorId: othersCreatorId }],
 				},
 				USER_A,
 			),
 		).rejects.toThrow("Creator not found");
 
 		expect(await readItem(itemId)).toEqual(before);
+	});
+
+	it("creates a new creator for a 'new' entry before linking it", async () => {
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			metadata: {},
+		});
+
+		await updateMediaItemCreator(
+			{
+				mediaItemId: itemId,
+				type: MediaItemType.BOOK,
+				creators: [{ mode: "new", name: "Brandon Sanderson" }],
+			},
+			USER_A,
+		);
+
+		const linkedCreators = await getMediaItemCreators(itemId);
+		expect(linkedCreators.map((c) => c.name)).toEqual(["Brandon Sanderson"]);
 	});
 
 	it("replaces every previously-linked creator with the single newly-selected one", async () => {
@@ -536,7 +602,7 @@ describe("updateMediaItemCreator", () => {
 			{
 				mediaItemId: itemId,
 				type: MediaItemType.BOOK,
-				creatorId: newCreatorId,
+				creators: [{ mode: "existing", creatorId: newCreatorId }],
 			},
 			USER_A,
 		);
@@ -546,7 +612,7 @@ describe("updateMediaItemCreator", () => {
 		]);
 	});
 
-	it("leaves no linked creators when the creator is cleared to null", async () => {
+	it("leaves no linked creators when the creator list is cleared", async () => {
 		const itemId = await insertMediaItem({
 			userId: USER_A,
 			type: MediaItemType.BOOK,
@@ -556,7 +622,7 @@ describe("updateMediaItemCreator", () => {
 		await insertMediaItemCreator({ mediaItemId: itemId, creatorId });
 
 		await updateMediaItemCreator(
-			{ mediaItemId: itemId, type: MediaItemType.BOOK, creatorId: null },
+			{ mediaItemId: itemId, type: MediaItemType.BOOK, creators: [] },
 			USER_A,
 		);
 

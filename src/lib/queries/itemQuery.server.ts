@@ -20,6 +20,7 @@ import {
 	type FilterAndSortOptions,
 	genres,
 	type ItemSortField,
+	mediaItemCreators,
 	mediaItemInstances,
 	mediaItems,
 	mediaItemTags,
@@ -137,6 +138,18 @@ function buildCreatorCondition(selectedCreators: string[] | undefined) {
 
 	return or(
 		inArray(creators.name, selectedCreators),
+		exists(
+			db
+				.select({ one: sql`1` })
+				.from(mediaItemCreators)
+				.innerJoin(creators, eq(mediaItemCreators.creatorId, creators.id))
+				.where(
+					and(
+						eq(mediaItemCreators.mediaItemId, mediaItems.id),
+						inArray(creators.name, selectedCreators),
+					),
+				),
+		),
 		sql`${mediaItems.metadata}->>'author' = ANY(${selectedCreatorsArraySql})`,
 		sql`${mediaItems.metadata}->>'director' = ANY(${selectedCreatorsArraySql})`,
 		sql`${mediaItems.metadata}->>'creator' = ANY(${selectedCreatorsArraySql})`,

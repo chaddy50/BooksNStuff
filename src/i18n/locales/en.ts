@@ -581,9 +581,9 @@ export const en = {
 		noSeries: "No series",
 		createNewSeries: "Create new series...",
 		newSeriesName: "New series name",
-		noCreator: "No creator",
+		addCreator: "Add creator",
+		removeCreator: "Remove",
 		createNewCreator: "Create new creator...",
-		newCreatorName: "New creator name",
 	},
 	creatorDetails: {
 		items: "Works",

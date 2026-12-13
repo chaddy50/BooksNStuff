@@ -4,6 +4,7 @@ import {
 	formatDateRange,
 	getLocalDateString,
 	isDeepEqual,
+	naturalListSeparator,
 } from "../utils";
 
 describe("getLocalDateString", () => {
@@ -160,5 +161,23 @@ describe("isDeepEqual", () => {
 
 	it("treats a key holding undefined as different from an absent key", () => {
 		expect(isDeepEqual({ a: undefined }, {})).toBe(false);
+	});
+});
+
+describe("naturalListSeparator", () => {
+	it("returns no separator before the only item", () => {
+		expect(naturalListSeparator(0, 1)).toBe("");
+	});
+
+	it('returns " and " before the second of two items', () => {
+		expect(naturalListSeparator(1, 2)).toBe(" and ");
+	});
+
+	it("returns a comma before a middle item of three or more", () => {
+		expect(naturalListSeparator(1, 3)).toBe(", ");
+	});
+
+	it("returns an Oxford comma before the last of three or more items", () => {
+		expect(naturalListSeparator(2, 3)).toBe(", and ");
 	});
 });

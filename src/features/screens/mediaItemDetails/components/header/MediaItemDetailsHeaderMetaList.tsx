@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { SeriesLink } from "#/components/SeriesLink";
 import { CreatorLink } from "#/features/screens/mediaItemDetails/components/metadata/components/CreatorLink";
 import type { MediaItemDetails } from "#/features/screens/mediaItemDetails/mediaItemDetails";
+import { naturalListSeparator } from "#/lib/utils";
 import {
 	getPrimaryCreatorValue,
 	getSeriesLabel,
@@ -10,13 +11,6 @@ import {
 
 interface MediaItemDetailsHeaderMetaListProps {
 	mediaItemDetails: MediaItemDetails;
-}
-
-/** Joins list items as "A" / "A and B" / "A, B, and C" — the Oxford-comma convention. */
-function naturalListSeparator(index: number, total: number): string {
-	if (index === 0) return "";
-	if (index === total - 1) return total > 2 ? ", and " : " and ";
-	return ", ";
 }
 
 /**

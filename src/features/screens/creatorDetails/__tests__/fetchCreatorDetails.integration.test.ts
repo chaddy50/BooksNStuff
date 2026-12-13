@@ -11,6 +11,7 @@ import {
 	insertCreator,
 	insertInstance,
 	insertMediaItem,
+	insertMediaItemCreator,
 	truncateAll,
 } from "#/tests/integration/helpers";
 import { fetchCreatorDetails } from "../creatorDetails.server";
@@ -106,5 +107,51 @@ describe("fetchCreatorDetails", () => {
 			averageRating: null,
 		});
 		expect(details.role).toBeNull();
+	});
+
+	it("includes an item where this creator is a co-author rather than the primary", async () => {
+		const primaryCreatorId = await insertCreator({
+			userId: USER_A,
+			name: "John Fletcher",
+		});
+		const coCreatorId = await insertCreator({
+			userId: USER_A,
+			name: "William Shakespeare",
+		});
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			title: "The Two Noble Kinsmen",
+			creatorId: primaryCreatorId,
+		});
+		await insertMediaItemCreator({
+			mediaItemId: itemId,
+			creatorId: primaryCreatorId,
+		});
+		await insertMediaItemCreator({
+			mediaItemId: itemId,
+			creatorId: coCreatorId,
+			position: 1,
+		});
+
+		const details = await fetchCreatorDetails(coCreatorId, USER_A);
+
+		expect(details.items.map((item) => item.title)).toEqual([
+			"The Two Noble Kinsmen",
+		]);
+	});
+
+	it("does not duplicate an item where this creator is both primary and linked in the join table", async () => {
+		const creatorId = await insertCreator({ userId: USER_A, name: "Author" });
+		const itemId = await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.BOOK,
+			creatorId,
+		});
+		await insertMediaItemCreator({ mediaItemId: itemId, creatorId });
+
+		const details = await fetchCreatorDetails(creatorId, USER_A);
+
+		expect(details.items).toHaveLength(1);
 	});
 });

@@ -629,6 +629,7 @@ type SurfaceItem = {
 	seriesBookNumber: null;
 	creatorId: null;
 	creatorName: null;
+	creators: never[];
 	genreId: null;
 	genreName: null;
 	progressPercent: number | null;
@@ -652,6 +653,7 @@ function buildSurfaceItem(overrides: Partial<SurfaceItem> = {}): SurfaceItem {
 		seriesBookNumber: null,
 		creatorId: null,
 		creatorName: null,
+		creators: [],
 		genreId: null,
 		genreName: null,
 		progressPercent: null,

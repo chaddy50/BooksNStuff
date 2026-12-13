@@ -53,6 +53,7 @@ function makeItem(overrides: Partial<SeriesItem> = {}): SeriesItem {
 		metadata: {},
 		creatorId: null,
 		creatorName: null,
+		creators: [],
 		rating: 0,
 		completedAt: null,
 		progressPercent: null,
@@ -129,8 +130,8 @@ describe("SeriesDetailsHeader", () => {
 	it("renders the shared creator as a link when every item shares one creator", () => {
 		renderHeader({
 			items: [
-				makeItem({ creatorId: 7, creatorName: "Stephen King" }),
-				makeItem({ id: 2, creatorId: 7, creatorName: "Stephen King" }),
+				makeItem({ creators: [{ id: 7, name: "Stephen King" }] }),
+				makeItem({ id: 2, creators: [{ id: 7, name: "Stephen King" }] }),
 			],
 		});
 
@@ -143,8 +144,8 @@ describe("SeriesDetailsHeader", () => {
 	it("renders no creator link when items don't share one creator", () => {
 		renderHeader({
 			items: [
-				makeItem({ creatorId: 7, creatorName: "Stephen King" }),
-				makeItem({ id: 2, creatorId: 8, creatorName: "Someone Else" }),
+				makeItem({ creators: [{ id: 7, name: "Stephen King" }] }),
+				makeItem({ id: 2, creators: [{ id: 8, name: "Someone Else" }] }),
 			],
 		});
 

@@ -20,6 +20,7 @@ import {
 	insertGenre,
 	insertInstance,
 	insertMediaItem,
+	insertMediaItemCreator,
 	insertSeries,
 	insertTag,
 	insertView,
@@ -484,6 +485,37 @@ describe("creators filter", () => {
 
 		expect(result.items).toHaveLength(1);
 		expect(result.items[0].title).toBe("Old Movie");
+	});
+
+	it("matches an item where the selected creator is a co-author rather than the primary", async () => {
+		const primaryId = await insertCreator({
+			userId: USER,
+			name: "John Fletcher",
+		});
+		const coCreatorId = await insertCreator({
+			userId: USER,
+			name: "William Shakespeare",
+		});
+		const itemId = await insertItem({
+			title: "The Two Noble Kinsmen",
+			type: MediaItemType.BOOK,
+			creatorId: primaryId,
+		});
+		await insertMediaItemCreator({ mediaItemId: itemId, creatorId: primaryId });
+		await insertMediaItemCreator({
+			mediaItemId: itemId,
+			creatorId: coCreatorId,
+			position: 1,
+		});
+
+		const result = await runItemQuery(
+			{ creators: ["William Shakespeare"] },
+			USER,
+		);
+
+		expect(result.items.map((item) => item.title)).toEqual([
+			"The Two Noble Kinsmen",
+		]);
 	});
 });
 
