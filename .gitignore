@@ -15,7 +15,8 @@ todos.json
 TESTING_IDEAS.md
 CONTEXT.md
 media-tracker-plan.md
-.claude
+.claude/*
+!.claude/skills
 common-components-usage.md
 interview-questions.md
 CODE_REVIEW.md
