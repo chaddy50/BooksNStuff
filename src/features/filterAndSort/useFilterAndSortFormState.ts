@@ -18,6 +18,12 @@ import type {
 } from "./components/Filters";
 import type { SortingOptionsProps } from "./components/SortingOptions";
 
+function toggleInArray<T>(array: T[], value: T): T[] {
+	return array.includes(value)
+		? array.filter((item) => item !== value)
+		: [...array, value];
+}
+
 export function useFilterAndSortFormState(
 	initialSubject: ViewSubject,
 	initialFilters: FilterAndSortOptions = {},
@@ -73,51 +79,27 @@ export function useFilterAndSortFormState(
 	);
 
 	function toggleMediaType(type: MediaItemType) {
-		setSelectedMediaTypes((previous) =>
-			previous.includes(type)
-				? previous.filter((t) => t !== type)
-				: [...previous, type],
-		);
+		setSelectedMediaTypes((previous) => toggleInArray(previous, type));
 	}
 
 	function toggleStatus(status: MediaItemStatus) {
-		setSelectedStatuses((previous) =>
-			previous.includes(status)
-				? previous.filter((s) => s !== status)
-				: [...previous, status],
-		);
+		setSelectedStatuses((previous) => toggleInArray(previous, status));
 	}
 
 	function togglePurchaseStatus(status: PurchaseStatus) {
-		setSelectedPurchaseStatuses((previous) =>
-			previous.includes(status)
-				? previous.filter((s) => s !== status)
-				: [...previous, status],
-		);
+		setSelectedPurchaseStatuses((previous) => toggleInArray(previous, status));
 	}
 
 	function toggleTag(tag: string) {
-		setSelectedTags((previous) =>
-			previous.includes(tag)
-				? previous.filter((t) => t !== tag)
-				: [...previous, tag],
-		);
+		setSelectedTags((previous) => toggleInArray(previous, tag));
 	}
 
 	function toggleGenre(genre: string) {
-		setSelectedGenres((previous) =>
-			previous.includes(genre)
-				? previous.filter((g) => g !== genre)
-				: [...previous, genre],
-		);
+		setSelectedGenres((previous) => toggleInArray(previous, genre));
 	}
 
 	function toggleCreator(creator: string) {
-		setSelectedCreators((previous) =>
-			previous.includes(creator)
-				? previous.filter((c) => c !== creator)
-				: [...previous, creator],
-		);
+		setSelectedCreators((previous) => toggleInArray(previous, creator));
 	}
 
 	function onSubjectChanged(newSubject: ViewSubject) {
