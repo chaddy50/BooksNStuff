@@ -1,4 +1,13 @@
-import { and, count, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	isNotNull,
+	isNull,
+	type SQL,
+	sql,
+} from "drizzle-orm";
 
 import { db } from "#/database/index";
 import {
@@ -685,6 +694,40 @@ async function resolveCreatorEntry(
 	return { id: entry.creatorId, name: existing.name };
 }
 
+async function resolveAllCreatorEntries(
+	entries: CreatorEntry[],
+	userId: string,
+): Promise<Array<{ id: number; name: string }>> {
+	const resolved: Array<{ id: number; name: string }> = [];
+	for (const entry of entries) {
+		resolved.push(await resolveCreatorEntry(entry, userId));
+	}
+	return resolved;
+}
+
+/** Writes the resolved creator names (joined, or removes the key when there are none) into the type's metadata key. */
+async function syncCreatorMetadataKey(
+	itemPredicate: SQL | undefined,
+	metadataKey: string,
+	resolvedCreators: Array<{ id: number; name: string }>,
+): Promise<void> {
+	if (resolvedCreators.length === 0) {
+		await db
+			.update(mediaItems)
+			.set({ metadata: sql`${mediaItems.metadata} - ${metadataKey}` })
+			.where(itemPredicate);
+		return;
+	}
+
+	const joinedCreatorName = resolvedCreators.map((c) => c.name).join(", ");
+	await db
+		.update(mediaItems)
+		.set({
+			metadata: sql`jsonb_set(coalesce(${mediaItems.metadata}, '{}'), ${sql.raw(`'{${metadataKey}}'`)}, ${JSON.stringify(joinedCreatorName)}::jsonb)`,
+		})
+		.where(itemPredicate);
+}
+
 export async function updateMediaItemCreator(
 	data: UpdateMediaItemCreatorInput,
 	userId: string,
@@ -699,15 +742,11 @@ export async function updateMediaItemCreator(
 		throw new Error("Unauthorized");
 	}
 
-	const resolvedCreators: Array<{ id: number; name: string }> = [];
-	for (const entry of data.creators) {
-		resolvedCreators.push(await resolveCreatorEntry(entry, userId));
-	}
+	const resolvedCreators = await resolveAllCreatorEntries(
+		data.creators,
+		userId,
+	);
 	const primaryCreatorId = resolvedCreators[0]?.id ?? null;
-	const joinedCreatorName =
-		resolvedCreators.length > 0
-			? resolvedCreators.map((c) => c.name).join(", ")
-			: null;
 
 	const itemPredicate = and(
 		eq(mediaItems.id, data.mediaItemId),
@@ -724,22 +763,11 @@ export async function updateMediaItemCreator(
 		resolvedCreators.map((c) => c.id),
 	);
 
-	// Sync the JSONB metadata field to match the resolved creator names
-	const metadataKey = creatorMetadataKey(data.type);
-
-	if (joinedCreatorName) {
-		await db
-			.update(mediaItems)
-			.set({
-				metadata: sql`jsonb_set(coalesce(${mediaItems.metadata}, '{}'), ${sql.raw(`'{${metadataKey}}'`)}, ${JSON.stringify(joinedCreatorName)}::jsonb)`,
-			})
-			.where(itemPredicate);
-	} else {
-		await db
-			.update(mediaItems)
-			.set({ metadata: sql`${mediaItems.metadata} - ${metadataKey}` })
-			.where(itemPredicate);
-	}
+	await syncCreatorMetadataKey(
+		itemPredicate,
+		creatorMetadataKey(data.type),
+		resolvedCreators,
+	);
 }
 
 export async function removeFromLibrary(

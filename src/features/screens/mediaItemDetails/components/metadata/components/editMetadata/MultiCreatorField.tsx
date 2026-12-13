@@ -1,6 +1,6 @@
 import { CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Input } from "#/components/ui/input";
@@ -68,12 +68,109 @@ function OptionRow({ optionKey, name, isSelected, onToggle }: OptionRowProps) {
 	);
 }
 
+interface CreatorFieldTriggerProps
+	extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+	triggerLabel: string;
+	hasSelection: boolean;
+}
+
+const CreatorFieldTrigger = forwardRef<
+	HTMLButtonElement,
+	CreatorFieldTriggerProps
+>(function CreatorFieldTrigger(
+	{ triggerLabel, hasSelection, className, ...buttonProps },
+	ref,
+) {
+	return (
+		<button
+			ref={ref}
+			type="button"
+			className={cn(
+				"border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]",
+				hasSelection && "border-primary",
+				className,
+			)}
+			{...buttonProps}
+		>
+			<span
+				className={cn("truncate", !hasSelection && "text-muted-foreground")}
+			>
+				{triggerLabel}
+			</span>
+			<ChevronDownIcon className="size-4 shrink-0 opacity-50" />
+		</button>
+	);
+});
+
+interface CreatorOptionsListProps {
+	pendingNewEntries: MultiCreatorFieldValue;
+	existingCreatorOptions: Array<{ id: number; name: string }>;
+	selectedValue: MultiCreatorFieldValue;
+	trimmedQuery: string;
+	hasExactMatch: boolean;
+	onToggle: (entry: MultiCreatorFieldValue[number]) => void;
+	onAddNew: (name: string) => void;
+}
+
+function CreatorOptionsList({
+	pendingNewEntries,
+	existingCreatorOptions,
+	selectedValue,
+	trimmedQuery,
+	hasExactMatch,
+	onToggle,
+	onAddNew,
+}: CreatorOptionsListProps) {
+	const { t } = useTranslation();
+
+	return (
+		<div role="listbox" className="min-h-0 max-h-56 flex-1 overflow-y-auto p-1">
+			{pendingNewEntries.map((entry) => (
+				<OptionRow
+					key={`new-${entry.name}`}
+					optionKey={`new-${entry.name}`}
+					name={entry.name}
+					isSelected
+					onToggle={() => onToggle(entry)}
+				/>
+			))}
+			{existingCreatorOptions.map((creator) => (
+				<OptionRow
+					key={creator.id}
+					optionKey={String(creator.id)}
+					name={creator.name}
+					isSelected={selectedValue.some(
+						(entry) =>
+							entry.mode === "existing" && entry.creatorId === creator.id,
+					)}
+					onToggle={() =>
+						onToggle({
+							mode: "existing",
+							creatorId: creator.id,
+							name: creator.name,
+						})
+					}
+				/>
+			))}
+			{trimmedQuery && !hasExactMatch && (
+				<button
+					type="button"
+					onClick={() => onAddNew(trimmedQuery)}
+					className={cn(itemOptionClasses, "text-muted-foreground gap-1.5")}
+				>
+					<PlusIcon className="size-3.5 shrink-0" />
+					{t("metadata.createNewCreator")} &quot;{trimmedQuery}&quot;
+				</button>
+			)}
+		</div>
+	);
+}
+
 export function MultiCreatorField({
 	label,
 	initialValue,
 	onChange,
 }: MultiCreatorFieldProps) {
-	const { t } = useTranslation();
 	const [value, setValue] = useState<MultiCreatorFieldValue>(initialValue);
 	const [creatorList, setCreatorList] = useState<
 		{ id: number; name: string }[]
@@ -128,23 +225,10 @@ export function MultiCreatorField({
 		<FormField label={label}>
 			<PopoverPrimitive.Root open={isOpen} onOpenChange={handleOpenChange}>
 				<PopoverPrimitive.Trigger asChild>
-					<button
-						type="button"
-						className={cn(
-							"border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]",
-							value.length > 0 && "border-primary",
-						)}
-					>
-						<span
-							className={cn(
-								"truncate",
-								value.length === 0 && "text-muted-foreground",
-							)}
-						>
-							{triggerLabel}
-						</span>
-						<ChevronDownIcon className="size-4 shrink-0 opacity-50" />
-					</button>
+					<CreatorFieldTrigger
+						triggerLabel={triggerLabel}
+						hasSelection={value.length > 0}
+					/>
 				</PopoverPrimitive.Trigger>
 				<PopoverPrimitive.Portal>
 					<PopoverPrimitive.Content
@@ -165,52 +249,15 @@ export function MultiCreatorField({
 								className="h-8 border-0 shadow-none focus-visible:ring-0"
 							/>
 						</div>
-						<div
-							role="listbox"
-							className="min-h-0 max-h-56 flex-1 overflow-y-auto p-1"
-						>
-							{pendingNewEntries.map((entry) => (
-								<OptionRow
-									key={`new-${entry.name}`}
-									optionKey={`new-${entry.name}`}
-									name={entry.name}
-									isSelected
-									onToggle={() => toggle(entry)}
-								/>
-							))}
-							{existingCreatorOptions.map((creator) => (
-								<OptionRow
-									key={creator.id}
-									optionKey={String(creator.id)}
-									name={creator.name}
-									isSelected={value.some(
-										(entry) =>
-											entry.mode === "existing" &&
-											entry.creatorId === creator.id,
-									)}
-									onToggle={() =>
-										toggle({
-											mode: "existing",
-											creatorId: creator.id,
-											name: creator.name,
-										})
-									}
-								/>
-							))}
-							{trimmedQuery && !hasExactMatch && (
-								<button
-									type="button"
-									onClick={() => addNew(trimmedQuery)}
-									className={cn(
-										itemOptionClasses,
-										"text-muted-foreground gap-1.5",
-									)}
-								>
-									<PlusIcon className="size-3.5 shrink-0" />
-									{t("metadata.createNewCreator")} "{trimmedQuery}"
-								</button>
-							)}
-						</div>
+						<CreatorOptionsList
+							pendingNewEntries={pendingNewEntries}
+							existingCreatorOptions={existingCreatorOptions}
+							selectedValue={value}
+							trimmedQuery={trimmedQuery}
+							hasExactMatch={hasExactMatch}
+							onToggle={toggle}
+							onAddNew={addNew}
+						/>
 					</PopoverPrimitive.Content>
 				</PopoverPrimitive.Portal>
 			</PopoverPrimitive.Root>

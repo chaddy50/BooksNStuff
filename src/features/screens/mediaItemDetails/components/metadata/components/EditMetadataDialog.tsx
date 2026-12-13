@@ -69,6 +69,15 @@ function resolveCreatorSelection(creatorFieldValue: MultiCreatorFieldValue) {
 	);
 }
 
+/** The single legacy creatorId/creatorName pair, for data that predates the join table. */
+function legacyCreatorEntry(
+	mediaItemDetails: MediaItemDetails,
+): { mode: "existing"; creatorId: number; name: string } | null {
+	const { creatorId, creatorName } = mediaItemDetails;
+	if (!creatorId || !creatorName) return null;
+	return { mode: "existing", creatorId, name: creatorName };
+}
+
 /** Falls back to the single legacy creatorId/creatorName pair for data that predates the join table. */
 function initialCreatorFieldValue(
 	mediaItemDetails: MediaItemDetails,
@@ -80,18 +89,9 @@ function initialCreatorFieldValue(
 			name: creator.name,
 		}));
 	}
-	if (
-		mediaItemDetails.creatorId !== null &&
-		mediaItemDetails.creatorId !== undefined &&
-		mediaItemDetails.creatorName
-	) {
-		return [
-			{
-				mode: "existing" as const,
-				creatorId: mediaItemDetails.creatorId,
-				name: mediaItemDetails.creatorName,
-			},
-		];
+	const legacyEntry = legacyCreatorEntry(mediaItemDetails);
+	if (legacyEntry) {
+		return [legacyEntry];
 	}
 	return [];
 }
