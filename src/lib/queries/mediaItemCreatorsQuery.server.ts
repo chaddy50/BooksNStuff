@@ -28,7 +28,7 @@ export async function syncMediaItemCreators(
 }
 
 /** Every creator linked to a media item, in credited order. */
-export async function getMediaItemCreators(
+export function getMediaItemCreators(
 	mediaItemId: number,
 ): Promise<Array<{ id: number; name: string }>> {
 	return db

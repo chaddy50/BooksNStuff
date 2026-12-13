@@ -62,6 +62,44 @@ function SeriesOrPlainText(props: {
 	);
 }
 
+type MetaSegment = { key: string; node: React.ReactNode };
+
+function buildCreatorSegment(
+	mediaItemDetails: MediaItemDetails,
+	creatorValue: string | undefined,
+): MetaSegment | null {
+	const creators = mediaItemDetails.creators ?? [];
+	if (creators.length === 0 && !creatorValue) return null;
+
+	return {
+		key: "creator",
+		node: (
+			<CreatorListOrPlainText
+				creators={creators}
+				creatorId={mediaItemDetails.creatorId}
+				fallbackValue={mediaItemDetails.creatorName ?? creatorValue ?? ""}
+			/>
+		),
+	};
+}
+
+function buildSeriesSegment(
+	mediaItemDetails: MediaItemDetails,
+	seriesLabel: string | undefined,
+): MetaSegment | null {
+	if (!seriesLabel) return null;
+
+	return {
+		key: "series",
+		node: (
+			<SeriesOrPlainText
+				seriesId={mediaItemDetails.seriesId}
+				value={seriesLabel}
+			/>
+		),
+	};
+}
+
 /** Creator and series only — release year and genre now live in the Overview details list instead. */
 export function MediaItemDetailsHeaderMetaList(
 	props: MediaItemDetailsHeaderMetaListProps,
@@ -78,31 +116,10 @@ export function MediaItemDetailsHeaderMetaList(
 		mediaItemDetails.seriesName,
 	);
 
-	const creators = mediaItemDetails.creators ?? [];
-	const segments: Array<{ key: string; node: React.ReactNode }> = [];
-	if (creators.length > 0 || creatorValue) {
-		segments.push({
-			key: "creator",
-			node: (
-				<CreatorListOrPlainText
-					creators={creators}
-					creatorId={mediaItemDetails.creatorId}
-					fallbackValue={mediaItemDetails.creatorName ?? creatorValue ?? ""}
-				/>
-			),
-		});
-	}
-	if (seriesLabel) {
-		segments.push({
-			key: "series",
-			node: (
-				<SeriesOrPlainText
-					seriesId={mediaItemDetails.seriesId}
-					value={seriesLabel}
-				/>
-			),
-		});
-	}
+	const segments = [
+		buildCreatorSegment(mediaItemDetails, creatorValue),
+		buildSeriesSegment(mediaItemDetails, seriesLabel),
+	].filter((segment): segment is MetaSegment => segment !== null);
 
 	if (segments.length === 0) return null;
 
