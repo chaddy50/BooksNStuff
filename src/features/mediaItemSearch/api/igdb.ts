@@ -154,6 +154,7 @@ function toDeveloperMetadata(game: IgdbGame): {
 	};
 }
 
+// skipcq: JS-R1005 - a flat object-literal mapping; the branches are each field's own optionality, already as split as toDeveloperMetadata allows without fragmenting the result shape
 function toSearchResult(
 	game: IgdbGame,
 	timeToBeat?: IgdbTimeToBeatMetadata,

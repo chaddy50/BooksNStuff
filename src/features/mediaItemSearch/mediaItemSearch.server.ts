@@ -278,6 +278,7 @@ export type AddPodcastArcInput = {
 	status: MediaItemStatus;
 };
 
+// skipcq: JS-R1005 - mostly pre-existing complexity from find-or-create series/creator plus an idempotency check; this PR added a single line to it (the syncMediaItemCreators call)
 export async function handleAddPodcastArc(
 	data: AddPodcastArcInput,
 	userId: string,

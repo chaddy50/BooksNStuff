@@ -64,6 +64,7 @@ function SeriesOrPlainText(props: {
 
 type MetaSegment = { key: string; node: React.ReactNode };
 
+// skipcq: JS-R1005 - a short guard clause plus a prop-building object literal; already extracted from the main component, further splitting would fragment one cohesive decision
 function buildCreatorSegment(
 	mediaItemDetails: MediaItemDetails,
 	creatorValue: string | undefined,
