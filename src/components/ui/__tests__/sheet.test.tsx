@@ -49,3 +49,33 @@ describe("SheetContent drag handle", () => {
 		expect(onOpenChange).not.toHaveBeenCalled();
 	});
 });
+
+describe("SheetContent variant", () => {
+	it("renders no drag handle for the fullscreen variant", () => {
+		render(
+			<Sheet open onOpenChange={vi.fn()}>
+				<SheetContent variant="fullscreen">
+					<p>Sheet content</p>
+				</SheetContent>
+			</Sheet>,
+		);
+
+		expect(
+			document.querySelector('[data-slot="sheet-drag-handle"]'),
+		).toBeNull();
+	});
+
+	it("sizes the fullscreen variant to the full viewport instead of an 85vh bottom sheet", () => {
+		render(
+			<Sheet open onOpenChange={vi.fn()}>
+				<SheetContent variant="fullscreen">
+					<p>Sheet content</p>
+				</SheetContent>
+			</Sheet>,
+		);
+
+		const content = document.querySelector('[data-slot="sheet-content"]');
+		expect(content).toHaveClass("inset-0", "h-dvh");
+		expect(content).not.toHaveClass("max-h-[85vh]");
+	});
+});

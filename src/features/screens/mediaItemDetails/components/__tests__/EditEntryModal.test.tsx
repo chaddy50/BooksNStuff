@@ -10,8 +10,10 @@ vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+let isMobile = false;
+
 vi.mock("#/components/hooks/useIsMobile", () => ({
-	useIsMobile: () => false,
+	useIsMobile: () => isMobile,
 }));
 
 vi.mock("#/components/hooks/useUserSettings", () => ({
@@ -51,7 +53,10 @@ const baseProps = {
 	onSeriesCompletionNeeded: vi.fn(),
 };
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	isMobile = false;
+});
 beforeEach(async () => {
 	toast.mockClear();
 	const { useUserSettings } = await import(
@@ -231,5 +236,42 @@ describe("EditEntryModal", () => {
 				}),
 			}),
 		);
+	});
+
+	it("closes from the header's Close button at a mobile viewport", () => {
+		isMobile = true;
+		const onClose = vi.fn();
+
+		render(<EditEntryModal {...baseProps} onClose={onClose} />);
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.cancel" }),
+		);
+
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("saves from the header's Save button at a mobile viewport", async () => {
+		isMobile = true;
+		const { saveInstance } = await import(
+			"#/features/screens/mediaItemDetails/mediaItemDetails"
+		);
+		vi.mocked(saveInstance).mockClear();
+
+		render(<EditEntryModal {...baseProps} />);
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.save" }),
+		);
+
+		await vi.waitFor(() => expect(saveInstance).toHaveBeenCalledTimes(1));
+	});
+
+	it("shows Remove Entry at the end of the scrollable body at a mobile viewport", () => {
+		isMobile = true;
+
+		render(<EditEntryModal {...baseProps} />);
+
+		expect(
+			screen.getByText("mediaItemDetails.removeEntry"),
+		).toBeInTheDocument();
 	});
 });

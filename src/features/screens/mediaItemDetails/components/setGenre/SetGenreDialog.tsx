@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "#/components/ui/button";
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "#/components/ui/dialog";
+	ResponsiveDialog,
+	ResponsiveDialogBody,
+	ResponsiveDialogDescription,
+	ResponsiveDialogFooter,
+	ResponsiveDialogHeader,
+	ResponsiveDialogTitle,
+} from "#/components/ui/responsive-dialog";
 import {
 	GenreField,
 	type GenreFieldValue,
@@ -62,17 +62,28 @@ export function SetGenreDialog({
 	}
 
 	return (
-		<Dialog open={isOpen}>
-			<DialogContent
-				className="sm:max-w-lg"
-				showCloseButton={false}
-				onEscapeKeyDown={(event) => event.preventDefault()}
-				onInteractOutside={(event) => event.preventDefault()}
+		<ResponsiveDialog
+			open={isOpen}
+			onOpenChange={() => {}}
+			className="sm:max-w-lg"
+			showCloseButton={false}
+			onEscapeKeyDown={(event) => event.preventDefault()}
+			onInteractOutside={(event) => event.preventDefault()}
+		>
+			<ResponsiveDialogHeader
+				save={{
+					label: t("common.save"),
+					onClick: handleSave,
+					disabled: isSaveDisabled,
+				}}
 			>
-				<DialogHeader>
-					<DialogTitle>{t("genre.promptTitle")}</DialogTitle>
-					<DialogDescription>{t("genre.promptDescription")}</DialogDescription>
-				</DialogHeader>
+				<ResponsiveDialogTitle>{t("genre.promptTitle")}</ResponsiveDialogTitle>
+			</ResponsiveDialogHeader>
+
+			<ResponsiveDialogBody className="flex flex-col gap-4">
+				<ResponsiveDialogDescription>
+					{t("genre.promptDescription")}
+				</ResponsiveDialogDescription>
 
 				{suggestedGenres.length > 0 && (
 					<div className="flex flex-wrap gap-2">
@@ -106,13 +117,13 @@ export function SetGenreDialog({
 				)}
 
 				<GenreField initialGenreName={null} onChange={setGenreFieldValue} />
+			</ResponsiveDialogBody>
 
-				<DialogFooter>
-					<Button onClick={handleSave} disabled={isSaveDisabled}>
-						{t("common.save")}
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+			<ResponsiveDialogFooter>
+				<Button onClick={handleSave} disabled={isSaveDisabled}>
+					{t("common.save")}
+				</Button>
+			</ResponsiveDialogFooter>
+		</ResponsiveDialog>
 	);
 }

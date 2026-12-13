@@ -12,6 +12,7 @@ import {
 	ResponsiveDialogDescription,
 	ResponsiveDialogFooter,
 	ResponsiveDialogHeader,
+	ResponsiveDialogMobileDestructiveRow,
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
 import type {
@@ -224,16 +225,28 @@ export function EditEntryModal({
 
 	return (
 		<ResponsiveDialog open={open} onOpenChange={(next) => !next && onClose()}>
-			<ResponsiveDialogHeader>
+			<ResponsiveDialogHeader
+				close={{
+					label: t("mediaItemDetails.cancel"),
+					onClick: onClose,
+					disabled: saving,
+				}}
+				save={{
+					label: t("mediaItemDetails.save"),
+					onClick: handleSave,
+					disabled: saving,
+				}}
+			>
 				<ResponsiveDialogTitle>
 					{t("mediaItemDetails.editEntry")}
 				</ResponsiveDialogTitle>
-				<ResponsiveDialogDescription className="sr-only">
-					{t("mediaItemDetails.editEntryDescription")}
-				</ResponsiveDialogDescription>
 			</ResponsiveDialogHeader>
 
 			<ResponsiveDialogBody className="flex flex-col gap-5">
+				<ResponsiveDialogDescription className="sr-only">
+					{t("mediaItemDetails.editEntryDescription")}
+				</ResponsiveDialogDescription>
+
 				<div className="grid grid-cols-2 gap-x-4 gap-y-1.5 max-w-sm">
 					<label
 						className="text-sm text-muted-foreground"
@@ -294,6 +307,12 @@ export function EditEntryModal({
 					totalSeasons={totalSeasons}
 					editor={seasonReviewsEditor}
 				/>
+
+				<ResponsiveDialogMobileDestructiveRow>
+					<DeleteButton onClick={handleRemove} disabled={saving}>
+						{t("mediaItemDetails.removeEntry")}
+					</DeleteButton>
+				</ResponsiveDialogMobileDestructiveRow>
 			</ResponsiveDialogBody>
 
 			<ResponsiveDialogFooter>

@@ -51,6 +51,7 @@ export const en = {
 		loading: "Loading...",
 		save: "Save",
 		cancel: "Cancel",
+		close: "Close",
 		confirmDelete: "Yes, Delete",
 		deleting: "Deleting...",
 	},

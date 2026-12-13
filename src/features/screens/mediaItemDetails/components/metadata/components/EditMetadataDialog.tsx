@@ -12,6 +12,7 @@ import {
 	ResponsiveDialogDescription,
 	ResponsiveDialogFooter,
 	ResponsiveDialogHeader,
+	ResponsiveDialogMobileDestructiveRow,
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
 import { Textarea } from "#/components/ui/textarea";
@@ -212,16 +213,28 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 				open={isOpen}
 				onOpenChange={(open) => !open && setIsOpen(false)}
 			>
-				<ResponsiveDialogHeader>
+				<ResponsiveDialogHeader
+					close={{
+						label: t("mediaItemDetails.cancel"),
+						onClick: () => setIsOpen(false),
+						disabled: isSaving,
+					}}
+					save={{
+						label: t("mediaItemDetails.save"),
+						onClick: handleSave,
+						disabled: isSaveDisabled,
+					}}
+				>
 					<ResponsiveDialogTitle>
 						{t("mediaItemDetails.edit")}
 					</ResponsiveDialogTitle>
-					<ResponsiveDialogDescription className="sr-only">
-						{t("mediaItemDetails.editMetadataDescription")}
-					</ResponsiveDialogDescription>
 				</ResponsiveDialogHeader>
 
 				<ResponsiveDialogBody className="flex flex-col gap-4 md:max-h-[65vh] md:overflow-y-auto md:pr-1">
+					<ResponsiveDialogDescription className="sr-only">
+						{t("mediaItemDetails.editMetadataDescription")}
+					</ResponsiveDialogDescription>
+
 					<FormField label={t("metadata.title")}>
 						<Input value={title} onChange={(e) => setTitle(e.target.value)} />
 					</FormField>
@@ -324,6 +337,12 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 						pendingTags={pendingTags}
 						onPendingTagsChange={setPendingTags}
 					/>
+
+					<ResponsiveDialogMobileDestructiveRow>
+						<DeleteButton onClick={onRequestDelete} disabled={isDeleting}>
+							{t("mediaItemDetails.removeFromLibrary")}
+						</DeleteButton>
+					</ResponsiveDialogMobileDestructiveRow>
 				</ResponsiveDialogBody>
 
 				<ResponsiveDialogFooter>

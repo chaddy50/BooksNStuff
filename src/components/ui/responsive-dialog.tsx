@@ -1,5 +1,8 @@
+import { XIcon } from "lucide-react";
+import type { Dialog as DialogPrimitive } from "radix-ui";
 import type * as React from "react";
 import { useIsMobile } from "#/components/hooks/useIsMobile";
+import { Button } from "#/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -22,6 +25,12 @@ interface ResponsiveDialogProps {
 	className?: string;
 	showCloseButton?: boolean;
 	onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+	onEscapeKeyDown?: React.ComponentProps<
+		typeof DialogPrimitive.Content
+	>["onEscapeKeyDown"];
+	onInteractOutside?: React.ComponentProps<
+		typeof DialogPrimitive.Content
+	>["onInteractOutside"];
 }
 
 function ResponsiveDialog({
@@ -31,6 +40,8 @@ function ResponsiveDialog({
 	className,
 	showCloseButton = true,
 	onKeyDown,
+	onEscapeKeyDown,
+	onInteractOutside,
 }: ResponsiveDialogProps) {
 	const isMobile = useIsMobile();
 
@@ -40,7 +51,10 @@ function ResponsiveDialog({
 				<SheetContent
 					className={className}
 					showCloseButton={false}
+					variant="fullscreen"
 					onKeyDown={onKeyDown}
+					onEscapeKeyDown={onEscapeKeyDown}
+					onInteractOutside={onInteractOutside}
 				>
 					{children}
 				</SheetContent>
@@ -54,6 +68,8 @@ function ResponsiveDialog({
 				className={className}
 				showCloseButton={showCloseButton}
 				onKeyDown={onKeyDown}
+				onEscapeKeyDown={onEscapeKeyDown}
+				onInteractOutside={onInteractOutside}
 			>
 				{children}
 			</DialogContent>
@@ -61,13 +77,64 @@ function ResponsiveDialog({
 	);
 }
 
+interface ResponsiveDialogHeaderAction {
+	label: string;
+	onClick: () => void;
+	disabled?: boolean;
+}
+
+interface ResponsiveDialogHeaderProps extends React.ComponentProps<"div"> {
+	close?: ResponsiveDialogHeaderAction;
+	save?: ResponsiveDialogHeaderAction;
+}
+
 function ResponsiveDialogHeader({
 	className,
+	children,
+	close,
+	save,
 	...props
-}: React.ComponentProps<"div">) {
+}: ResponsiveDialogHeaderProps) {
 	const isMobile = useIsMobile();
+
+	if (isMobile && (close || save)) {
+		return (
+			<div
+				data-slot="sheet-header"
+				className="flex items-center justify-between gap-2 border-b border-border px-2 py-2"
+			>
+				{close ? (
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						onClick={close.onClick}
+						disabled={close.disabled}
+						aria-label={close.label}
+						className="text-muted-foreground"
+					>
+						<XIcon />
+					</Button>
+				) : (
+					<div className="size-9" />
+				)}
+				<div className="flex-1 truncate text-center">{children}</div>
+				{save ? (
+					<Button size="sm" onClick={save.onClick} disabled={save.disabled}>
+						{save.label}
+					</Button>
+				) : (
+					<div className="size-9" />
+				)}
+			</div>
+		);
+	}
+
 	const Header = isMobile ? SheetHeader : DialogHeader;
-	return <Header className={className} {...props} />;
+	return (
+		<Header className={className} {...props}>
+			{children}
+		</Header>
+	);
 }
 
 function ResponsiveDialogTitle({
@@ -95,7 +162,10 @@ function ResponsiveDialogBody({
 	return (
 		<div
 			data-slot="responsive-dialog-body"
-			className={cn(isMobile && "px-6 py-4 overflow-y-auto", className)}
+			className={cn(
+				isMobile && "flex-1 min-h-0 px-6 py-4 overflow-y-auto",
+				className,
+			)}
 			{...props}
 		/>
 	);
@@ -106,14 +176,29 @@ function ResponsiveDialogFooter({
 	...props
 }: React.ComponentProps<"div">) {
 	const isMobile = useIsMobile();
+	if (isMobile) return null;
 	return (
 		<div
 			data-slot="responsive-dialog-footer"
 			className={cn(
 				"flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-				isMobile && "px-6 pt-4 pb-6 border-t border-border",
 				className,
 			)}
+			{...props}
+		/>
+	);
+}
+
+/** Destructive action placement for mobile, where Save/Cancel moved into the header and the footer no longer renders. */
+function ResponsiveDialogMobileDestructiveRow({
+	className,
+	...props
+}: React.ComponentProps<"div">) {
+	const isMobile = useIsMobile();
+	if (!isMobile) return null;
+	return (
+		<div
+			className={cn("mt-2 border-t border-border pt-4", className)}
 			{...props}
 		/>
 	);
@@ -126,4 +211,5 @@ export {
 	ResponsiveDialogDescription,
 	ResponsiveDialogBody,
 	ResponsiveDialogFooter,
+	ResponsiveDialogMobileDestructiveRow,
 };

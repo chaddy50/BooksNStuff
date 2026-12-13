@@ -6,11 +6,16 @@ vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+let isMobile = false;
+
 vi.mock("#/components/hooks/useIsMobile", () => ({
-	useIsMobile: () => false,
+	useIsMobile: () => isMobile,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	isMobile = false;
+});
 
 describe("DropMediaItemDialog", () => {
 	it("calls onConfirm with the typed reason when Drop is clicked", () => {
@@ -80,5 +85,60 @@ describe("DropMediaItemDialog", () => {
 		expect(
 			screen.getByText("mediaItemDetails.markAsDropped").closest("button"),
 		).toBeDisabled();
+	});
+
+	it("calls onClose from the header's Close button at a mobile viewport", () => {
+		isMobile = true;
+		const onClose = vi.fn();
+		const onConfirm = vi.fn();
+
+		render(
+			<DropMediaItemDialog
+				open
+				onClose={onClose}
+				onConfirm={onConfirm}
+				isSubmitting={false}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "common.cancel" }));
+
+		expect(onClose).toHaveBeenCalled();
+		expect(onConfirm).not.toHaveBeenCalled();
+	});
+
+	it("calls onConfirm from the header's Save button at a mobile viewport", () => {
+		isMobile = true;
+		const onConfirm = vi.fn();
+
+		render(
+			<DropMediaItemDialog
+				open
+				onClose={vi.fn()}
+				onConfirm={onConfirm}
+				isSubmitting={false}
+			/>,
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.markAsDropped" }),
+		);
+
+		expect(onConfirm).toHaveBeenCalledWith("");
+	});
+
+	it("keeps the drop-reason description visible in the body at a mobile viewport", () => {
+		isMobile = true;
+
+		render(
+			<DropMediaItemDialog
+				open
+				onClose={vi.fn()}
+				onConfirm={vi.fn()}
+				isSubmitting={false}
+			/>,
+		);
+
+		expect(
+			screen.getByText("mediaItemDetails.dropDialogDescription"),
+		).toBeInTheDocument();
 	});
 });

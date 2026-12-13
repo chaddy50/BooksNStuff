@@ -44,16 +44,28 @@ export function DropMediaItemDialog({
 			onOpenChange={(isOpen) => !isOpen && handleClose()}
 			className="sm:max-w-md"
 		>
-			<ResponsiveDialogHeader>
+			<ResponsiveDialogHeader
+				close={{
+					label: t("common.cancel"),
+					onClick: handleClose,
+					disabled: isSubmitting,
+				}}
+				save={{
+					label: t("mediaItemDetails.markAsDropped"),
+					onClick: handleConfirm,
+					disabled: isSubmitting,
+				}}
+			>
 				<ResponsiveDialogTitle>
 					{t("mediaItemDetails.dropDialogTitle")}
 				</ResponsiveDialogTitle>
-				<ResponsiveDialogDescription>
-					{t("mediaItemDetails.dropDialogDescription")}
-				</ResponsiveDialogDescription>
 			</ResponsiveDialogHeader>
 
 			<ResponsiveDialogBody>
+				<ResponsiveDialogDescription>
+					{t("mediaItemDetails.dropDialogDescription")}
+				</ResponsiveDialogDescription>
+
 				<FormField label={t("mediaItemDetails.dropReasonLabel")}>
 					<Textarea
 						value={reason}

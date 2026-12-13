@@ -16,11 +16,13 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => navigate,
 }));
 
-// ResponsiveDialog branches on this; pin to the desktop Dialog so these tests
-// exercise one deterministic shell. The mobile Sheet branch is covered by
-// responsive-dialog.tsx's own test suite.
+// ResponsiveDialog branches on this; most tests pin to the desktop Dialog so
+// they exercise one deterministic shell (the mobile Sheet branch itself is
+// covered by responsive-dialog.tsx's own test suite). A few tests below flip
+// this to mobile to prove the Close button here is wired to the right handler.
+let isMobile = false;
 vi.mock("#/components/hooks/useIsMobile", () => ({
-	useIsMobile: () => false,
+	useIsMobile: () => isMobile,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -73,6 +75,7 @@ afterEach(cleanup);
 afterEach(() => {
 	navigate.mockClear();
 	searchLibrary.mockClear();
+	isMobile = false;
 });
 
 const titleResult: LibraryResult = {
@@ -411,5 +414,24 @@ describe("SearchAndAdd", () => {
 
 		expect(onClose).toHaveBeenCalled();
 		expect(navigate).not.toHaveBeenCalled();
+	});
+
+	it("closes from the header's Close button at a mobile viewport", () => {
+		isMobile = true;
+		const onClose = vi.fn();
+		render(<SearchAndAdd isOpen onClose={onClose} />);
+
+		fireEvent.click(screen.getByRole("button", { name: "common.close" }));
+
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("renders no Save button in the header at a mobile viewport", () => {
+		isMobile = true;
+		render(<SearchAndAdd isOpen onClose={vi.fn()} />);
+
+		expect(
+			screen.queryByRole("button", { name: /save/i }),
+		).not.toBeInTheDocument();
 	});
 });

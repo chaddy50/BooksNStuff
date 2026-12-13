@@ -14,6 +14,7 @@ import {
 	ResponsiveDialogDescription,
 	ResponsiveDialogFooter,
 	ResponsiveDialogHeader,
+	ResponsiveDialogMobileDestructiveRow,
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
 import {
@@ -109,16 +110,28 @@ export function EditSeriesDialog({
 				onOpenChange={(open) => !open && setIsOpen(false)}
 				className="sm:max-w-lg"
 			>
-				<ResponsiveDialogHeader>
+				<ResponsiveDialogHeader
+					close={{
+						label: t("common.cancel"),
+						onClick: () => setIsOpen(false),
+						disabled: isSaving,
+					}}
+					save={{
+						label: t("common.save"),
+						onClick: handleSave,
+						disabled: isSaving,
+					}}
+				>
 					<ResponsiveDialogTitle>
 						{t("seriesDetails.edit")}
 					</ResponsiveDialogTitle>
-					<ResponsiveDialogDescription className="sr-only">
-						{t("seriesDetails.editDescription")}
-					</ResponsiveDialogDescription>
 				</ResponsiveDialogHeader>
 
 				<ResponsiveDialogBody className="flex flex-col gap-4 md:max-h-[65vh] md:overflow-y-auto md:pr-1">
+					<ResponsiveDialogDescription className="sr-only">
+						{t("seriesDetails.editDescription")}
+					</ResponsiveDialogDescription>
+
 					<FormField label={t("metadata.title")}>
 						<Input value={name} onChange={(e) => setName(e.target.value)} />
 					</FormField>
@@ -159,6 +172,12 @@ export function EditSeriesDialog({
 							{t("seriesDetails.ongoing")}
 						</Label>
 					</div>
+
+					<ResponsiveDialogMobileDestructiveRow>
+						<DeleteButton onClick={onRequestDelete} disabled={isDeleting}>
+							{t("seriesDetails.delete")}
+						</DeleteButton>
+					</ResponsiveDialogMobileDestructiveRow>
 				</ResponsiveDialogBody>
 
 				<ResponsiveDialogFooter>
