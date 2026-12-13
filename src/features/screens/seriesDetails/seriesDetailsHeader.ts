@@ -5,26 +5,27 @@ import type {
 import { MediaItemStatus, NextItemStatus } from "#/lib/enums";
 import { formatDate } from "#/lib/utils";
 
-export function getSharedCreator(
+/**
+ * Creators common to every item in the series, in the first item's credited
+ * order. A series co-written throughout by two authors returns both; a series
+ * where even one item is missing a creator, or the sets differ, returns [].
+ */
+export function getSharedCreators(
 	items: SeriesItem[],
-): { id: number; name: string } | null {
-	const firstItem = items[0];
-	const allItemsSameCreator =
-		items.length > 0 &&
-		items.every(
-			(item) =>
-				item.creatorId !== null && item.creatorId === firstItem?.creatorId,
-		);
+): Array<{ id: number; name: string }> {
+	if (items.length === 0) return [];
 
-	if (
-		!allItemsSameCreator ||
-		firstItem?.creatorId == null ||
-		!firstItem?.creatorName
-	) {
-		return null;
-	}
+	const [firstItem, ...restItems] = items;
+	const firstCreators = firstItem?.creators ?? [];
+	if (firstCreators.length === 0) return [];
 
-	return { id: firstItem.creatorId, name: firstItem.creatorName };
+	const restCreatorIdSets = restItems.map(
+		(item) => new Set((item.creators ?? []).map((c) => c.id)),
+	);
+
+	return firstCreators.filter((creator) =>
+		restCreatorIdSets.every((idSet) => idSet.has(creator.id)),
+	);
 }
 
 function getSeriesCompletedAt(seriesDetails: SeriesDetails): string | null {

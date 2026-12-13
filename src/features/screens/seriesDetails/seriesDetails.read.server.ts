@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "#/database/index";
 import { creators, mediaItems, series } from "#/database/schema";
+import { getMediaItemCreatorsForItems } from "#/lib/queries/mediaItemCreatorsQuery.server";
 import { attachRatingsAndProgress } from "#/lib/queries/ratingsAndProgressQuery.server";
 import { parseRatingColumn } from "#/lib/queries/ratingsQuery.server";
 import { buildSeriesItemOrderClauses } from "#/lib/queries/seriesItemOrder.server";
@@ -56,7 +57,14 @@ export async function getSeriesDetailsForUser(
 		};
 	}
 
-	const itemsWithRatings = await attachRatingsAndProgress(items);
+	const creatorsByItemId = await getMediaItemCreatorsForItems(
+		items.map((item) => item.id),
+	);
+	const itemsWithCreators = items.map((item) => ({
+		...item,
+		creators: creatorsByItemId.get(item.id) ?? [],
+	}));
+	const itemsWithRatings = await attachRatingsAndProgress(itemsWithCreators);
 
 	return {
 		...row,

@@ -14,7 +14,9 @@ import { isNotFound } from "@tanstack/react-router";
 
 import { MediaItemType } from "#/lib/enums";
 import {
+	insertCreator,
 	insertMediaItem,
+	insertMediaItemCreator,
 	insertSeries,
 	truncateAll,
 } from "#/tests/integration/helpers";
@@ -60,5 +62,58 @@ describe("getSeriesDetailsForUser", () => {
 		await expect(getSeriesDetailsForUser(999, USER)).rejects.toSatisfy(
 			isNotFound,
 		);
+	});
+
+	it("attaches every linked creator to each item, in credited order", async () => {
+		const seriesId = await insertSeries({
+			userId: USER,
+			name: "The Two Noble Kinsmen",
+			type: MediaItemType.BOOK,
+		});
+		const fletcher = await insertCreator({
+			userId: USER,
+			name: "John Fletcher",
+		});
+		const shakespeare = await insertCreator({
+			userId: USER,
+			name: "William Shakespeare",
+		});
+		const itemId = await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			title: "Act One",
+		});
+		await insertMediaItemCreator({ mediaItemId: itemId, creatorId: fletcher });
+		await insertMediaItemCreator({
+			mediaItemId: itemId,
+			creatorId: shakespeare,
+			position: 1,
+		});
+
+		const result = await getSeriesDetailsForUser(seriesId, USER);
+
+		expect(result.items[0]?.creators).toEqual([
+			{ id: fletcher, name: "John Fletcher" },
+			{ id: shakespeare, name: "William Shakespeare" },
+		]);
+	});
+
+	it("attaches an empty creators list to an item with no linked creator", async () => {
+		const seriesId = await insertSeries({
+			userId: USER,
+			name: "Solo Series",
+			type: MediaItemType.BOOK,
+		});
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			title: "Book One",
+		});
+
+		const result = await getSeriesDetailsForUser(seriesId, USER);
+
+		expect(result.items[0]?.creators).toEqual([]);
 	});
 });

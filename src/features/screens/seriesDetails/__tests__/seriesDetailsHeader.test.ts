@@ -5,7 +5,7 @@ import type {
 } from "#/features/screens/seriesDetails/seriesDetails";
 import {
 	getSeriesCaptionLabels,
-	getSharedCreator,
+	getSharedCreators,
 } from "#/features/screens/seriesDetails/seriesDetailsHeader";
 import { MediaItemStatus, MediaItemType, PurchaseStatus } from "#/lib/enums";
 
@@ -24,6 +24,7 @@ function makeItem(overrides: Partial<SeriesItem> = {}): SeriesItem {
 		metadata: {},
 		creatorId: null,
 		creatorName: null,
+		creators: [],
 		rating: 0,
 		completedAt: null,
 		progressPercent: null,
@@ -31,39 +32,65 @@ function makeItem(overrides: Partial<SeriesItem> = {}): SeriesItem {
 	} as SeriesItem;
 }
 
-describe("getSharedCreator", () => {
-	it("returns the shared creator when every item has the same creator", () => {
+const SANDERSON = { id: 7, name: "Brandon Sanderson" };
+const FLETCHER = { id: 1, name: "John Fletcher" };
+const SHAKESPEARE = { id: 2, name: "William Shakespeare" };
+
+describe("getSharedCreators", () => {
+	it("returns the shared creator when every item has the same single creator", () => {
 		const items = [
-			makeItem({ creatorId: 7, creatorName: "Brandon Sanderson" }),
-			makeItem({ id: 2, creatorId: 7, creatorName: "Brandon Sanderson" }),
+			makeItem({ creators: [SANDERSON] }),
+			makeItem({ id: 2, creators: [SANDERSON] }),
 		];
 
-		expect(getSharedCreator(items)).toEqual({
-			id: 7,
-			name: "Brandon Sanderson",
-		});
+		expect(getSharedCreators(items)).toEqual([SANDERSON]);
 	});
 
-	it("returns null when items have different creators", () => {
+	it("returns every creator shared by all items, in the first item's order", () => {
 		const items = [
-			makeItem({ creatorId: 7, creatorName: "Brandon Sanderson" }),
-			makeItem({ id: 2, creatorId: 8, creatorName: "Someone Else" }),
+			makeItem({ creators: [FLETCHER, SHAKESPEARE] }),
+			makeItem({ id: 2, creators: [FLETCHER, SHAKESPEARE] }),
+			makeItem({ id: 3, creators: [FLETCHER, SHAKESPEARE] }),
 		];
 
-		expect(getSharedCreator(items)).toBeNull();
+		expect(getSharedCreators(items)).toEqual([FLETCHER, SHAKESPEARE]);
 	});
 
-	it("returns null when any item has no creator", () => {
+	it("returns only the creators present on every item, when one item has an extra", () => {
 		const items = [
-			makeItem({ creatorId: 7, creatorName: "Brandon Sanderson" }),
-			makeItem({ id: 2, creatorId: null, creatorName: null }),
+			makeItem({ creators: [FLETCHER, SHAKESPEARE] }),
+			makeItem({ id: 2, creators: [FLETCHER] }),
 		];
 
-		expect(getSharedCreator(items)).toBeNull();
+		expect(getSharedCreators(items)).toEqual([FLETCHER]);
 	});
 
-	it("returns null for an empty item list", () => {
-		expect(getSharedCreator([])).toBeNull();
+	it("returns an empty list when items have no overlapping creators", () => {
+		const items = [
+			makeItem({ creators: [SANDERSON] }),
+			makeItem({ id: 2, creators: [FLETCHER] }),
+		];
+
+		expect(getSharedCreators(items)).toEqual([]);
+	});
+
+	it("returns an empty list when any item has no linked creator", () => {
+		const items = [
+			makeItem({ creators: [SANDERSON] }),
+			makeItem({ id: 2, creators: [] }),
+		];
+
+		expect(getSharedCreators(items)).toEqual([]);
+	});
+
+	it("returns an empty list for an empty item list", () => {
+		expect(getSharedCreators([])).toEqual([]);
+	});
+
+	it("returns the one linked creator for a single-item series", () => {
+		expect(getSharedCreators([makeItem({ creators: [SANDERSON] })])).toEqual([
+			SANDERSON,
+		]);
 	});
 });
 

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { db } from "#/database/index";
 import { creators, mediaItemCreators } from "#/database/schema";
@@ -37,4 +37,30 @@ export function getMediaItemCreators(
 		.innerJoin(creators, eq(mediaItemCreators.creatorId, creators.id))
 		.where(eq(mediaItemCreators.mediaItemId, mediaItemId))
 		.orderBy(mediaItemCreators.position);
+}
+
+/** Every creator linked to each of the given media items, in credited order. */
+export async function getMediaItemCreatorsForItems(
+	mediaItemIds: readonly number[],
+): Promise<Map<number, Array<{ id: number; name: string }>>> {
+	if (mediaItemIds.length === 0) return new Map();
+
+	const rows = await db
+		.select({
+			mediaItemId: mediaItemCreators.mediaItemId,
+			id: creators.id,
+			name: creators.name,
+		})
+		.from(mediaItemCreators)
+		.innerJoin(creators, eq(mediaItemCreators.creatorId, creators.id))
+		.where(inArray(mediaItemCreators.mediaItemId, mediaItemIds))
+		.orderBy(mediaItemCreators.position);
+
+	const byItemId = new Map<number, Array<{ id: number; name: string }>>();
+	for (const row of rows) {
+		const list = byItemId.get(row.mediaItemId) ?? [];
+		list.push({ id: row.id, name: row.name });
+		byItemId.set(row.mediaItemId, list);
+	}
+	return byItemId;
 }

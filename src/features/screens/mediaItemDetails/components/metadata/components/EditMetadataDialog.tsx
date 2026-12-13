@@ -28,14 +28,14 @@ import { saveMediaItemGenre } from "#/lib/genres/genres";
 import { getReleaseYear, releaseYearToDate } from "#/lib/releaseDate";
 import { saveMediaItemTags } from "#/lib/tags";
 import { BookFields } from "./editMetadata/BookFields";
-import {
-	CreatorField,
-	type CreatorFieldValue,
-} from "./editMetadata/CreatorField";
 import { FormField } from "./editMetadata/FormField";
 import { GameFields } from "./editMetadata/GameFields";
 import { GenreField, type GenreFieldValue } from "./editMetadata/GenreField";
 import { MovieFields } from "./editMetadata/MovieFields";
+import {
+	MultiCreatorField,
+	type MultiCreatorFieldValue,
+} from "./editMetadata/MultiCreatorField";
 import { SeriesField, type SeriesFieldValue } from "./editMetadata/SeriesField";
 import { StatusFields } from "./editMetadata/StatusFields";
 import { TvShowFields } from "./editMetadata/TvShowFields";
@@ -61,17 +61,39 @@ function resolveSeriesSelection(seriesFieldValue: SeriesFieldValue) {
 	};
 }
 
-function resolveCreatorSelection(creatorFieldValue: CreatorFieldValue) {
-	return {
-		creatorId:
-			creatorFieldValue.mode === "existing"
-				? creatorFieldValue.creatorId
-				: null,
-		newCreatorName:
-			creatorFieldValue.mode === "new"
-				? creatorFieldValue.name.trim()
-				: undefined,
-	};
+function resolveCreatorSelection(creatorFieldValue: MultiCreatorFieldValue) {
+	return creatorFieldValue.map((entry) =>
+		entry.mode === "existing"
+			? { mode: "existing" as const, creatorId: entry.creatorId }
+			: { mode: "new" as const, name: entry.name.trim() },
+	);
+}
+
+/** Falls back to the single legacy creatorId/creatorName pair for data that predates the join table. */
+function initialCreatorFieldValue(
+	mediaItemDetails: MediaItemDetails,
+): MultiCreatorFieldValue {
+	if (mediaItemDetails.creators && mediaItemDetails.creators.length > 0) {
+		return mediaItemDetails.creators.map((creator) => ({
+			mode: "existing" as const,
+			creatorId: creator.id,
+			name: creator.name,
+		}));
+	}
+	if (
+		mediaItemDetails.creatorId !== null &&
+		mediaItemDetails.creatorId !== undefined &&
+		mediaItemDetails.creatorName
+	) {
+		return [
+			{
+				mode: "existing" as const,
+				creatorId: mediaItemDetails.creatorId,
+				name: mediaItemDetails.creatorName,
+			},
+		];
+	}
+	return [];
 }
 
 function resolveGenreName(genreFieldValue: GenreFieldValue) {
@@ -121,12 +143,10 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 			? { mode: "existing", seriesId: mediaItemDetails.seriesId }
 			: { mode: "none" },
 	);
-	const [creatorFieldValue, setCreatorFieldValue] = useState<CreatorFieldValue>(
-		mediaItemDetails.creatorId !== null &&
-			mediaItemDetails.creatorId !== undefined
-			? { mode: "existing", creatorId: mediaItemDetails.creatorId }
-			: { mode: "none" },
-	);
+	const [creatorFieldValue, setCreatorFieldValue] =
+		useState<MultiCreatorFieldValue>(() =>
+			initialCreatorFieldValue(mediaItemDetails),
+		);
 	const [genreFieldValue, setGenreFieldValue] = useState<GenreFieldValue>(
 		mediaItemDetails.genreName !== null &&
 			mediaItemDetails.genreName !== undefined
@@ -140,8 +160,9 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 	const isSaveDisabled =
 		isSaving ||
 		(seriesFieldValue.mode === "new" && seriesFieldValue.name.trim() === "") ||
-		(creatorFieldValue.mode === "new" &&
-			creatorFieldValue.name.trim() === "") ||
+		creatorFieldValue.some(
+			(entry) => entry.mode === "new" && entry.name.trim() === "",
+		) ||
 		(genreFieldValue.mode === "set" && genreFieldValue.name.trim() === "");
 
 	async function handleSave() {
@@ -170,7 +191,7 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 				data: {
 					mediaItemId: mediaItemDetails.id,
 					type: mediaItemDetails.type,
-					...resolveCreatorSelection(creatorFieldValue),
+					creators: resolveCreatorSelection(creatorFieldValue),
 				},
 			});
 
@@ -264,7 +285,7 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 						onChange={setSeriesFieldValue}
 					/>
 
-					<CreatorField
+					<MultiCreatorField
 						label={
 							mediaItemDetails.type === MediaItemType.BOOK
 								? t("metadata.author")
@@ -274,7 +295,7 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 										? t("metadata.developer")
 										: t("metadata.creator")
 						}
-						initialCreatorId={mediaItemDetails.creatorId ?? null}
+						initialValue={creatorFieldValue}
 						onChange={setCreatorFieldValue}
 					/>
 

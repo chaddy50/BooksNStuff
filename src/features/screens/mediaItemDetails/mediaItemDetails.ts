@@ -209,13 +209,17 @@ export const updateMediaItemSeries = createServerFn({ method: "POST" })
 		return updateMediaItemSeriesForUser(data, user.id);
 	});
 
+const creatorEntrySchema = z.union([
+	z.object({ mode: z.literal("existing"), creatorId: z.number() }),
+	z.object({ mode: z.literal("new"), name: z.string() }),
+]);
+
 export const updateMediaItemCreator = createServerFn({ method: "POST" })
 	.inputValidator(
 		z.object({
 			mediaItemId: z.number(),
 			type: z.enum(mediaTypeEnum.enumValues),
-			creatorId: z.number().nullable(),
-			newCreatorName: z.string().optional(),
+			creators: z.array(creatorEntrySchema),
 		}),
 	)
 	.handler(async ({ data }) => {

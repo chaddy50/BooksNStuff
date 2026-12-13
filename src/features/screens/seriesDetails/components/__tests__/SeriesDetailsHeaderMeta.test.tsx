@@ -29,6 +29,7 @@ function makeItem(overrides: Partial<SeriesItem> = {}): SeriesItem {
 		metadata: {},
 		creatorId: null,
 		creatorName: null,
+		creators: [],
 		rating: 0,
 		completedAt: null,
 		progressPercent: null,
@@ -43,8 +44,8 @@ describe("SeriesDetailsHeaderMeta", () => {
 		render(
 			<SeriesDetailsHeaderMeta
 				items={[
-					makeItem({ creatorId: 7, creatorName: "Stephen King" }),
-					makeItem({ id: 2, creatorId: 7, creatorName: "Stephen King" }),
+					makeItem({ creators: [{ id: 7, name: "Stephen King" }] }),
+					makeItem({ id: 2, creators: [{ id: 7, name: "Stephen King" }] }),
 				]}
 			/>,
 		);
@@ -59,13 +60,33 @@ describe("SeriesDetailsHeaderMeta", () => {
 		render(
 			<SeriesDetailsHeaderMeta
 				items={[
-					makeItem({ creatorId: 7, creatorName: "Stephen King" }),
-					makeItem({ id: 2, creatorId: 8, creatorName: "Someone Else" }),
+					makeItem({ creators: [{ id: 7, name: "Stephen King" }] }),
+					makeItem({ id: 2, creators: [{ id: 8, name: "Someone Else" }] }),
 				]}
 			/>,
 		);
 
 		expect(screen.queryByRole("link")).not.toBeInTheDocument();
+	});
+
+	it("renders every shared creator as its own link, joined naturally", () => {
+		const fletcher = { id: 1, name: "John Fletcher" };
+		const shakespeare = { id: 2, name: "William Shakespeare" };
+		render(
+			<SeriesDetailsHeaderMeta
+				items={[
+					makeItem({ creators: [fletcher, shakespeare] }),
+					makeItem({ id: 2, creators: [fletcher, shakespeare] }),
+				]}
+			/>,
+		);
+
+		expect(
+			screen.getByRole("link", { name: "John Fletcher" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: "William Shakespeare" }),
+		).toBeInTheDocument();
 	});
 
 	it("renders the item count", () => {

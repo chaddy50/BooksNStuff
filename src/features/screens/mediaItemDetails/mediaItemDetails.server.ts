@@ -654,35 +654,35 @@ export async function updateMediaItemSeries(
 	);
 }
 
+export type CreatorEntry =
+	| { mode: "existing"; creatorId: number }
+	| { mode: "new"; name: string };
+
 export type UpdateMediaItemCreatorInput = {
 	mediaItemId: number;
 	type: MediaItemType;
-	creatorId: number | null;
-	newCreatorName?: string;
+	creators: CreatorEntry[];
 };
 
-async function resolveCreatorIdAndName(
-	data: UpdateMediaItemCreatorInput,
+async function resolveCreatorEntry(
+	entry: CreatorEntry,
 	userId: string,
-): Promise<{ id: number | null; name: string | null }> {
-	if (data.newCreatorName) {
+): Promise<{ id: number; name: string }> {
+	if (entry.mode === "new") {
 		const [newCreator] = await db
 			.insert(creators)
-			.values({ name: data.newCreatorName, userId, biography: null })
+			.values({ name: entry.name, userId, biography: null })
 			.returning({ id: creators.id });
 		if (!newCreator) throw new Error("Failed to create creator");
-		return { id: newCreator.id, name: data.newCreatorName };
-	}
-	if (data.creatorId === null) {
-		return { id: null, name: null };
+		return { id: newCreator.id, name: entry.name };
 	}
 
 	const [existing] = await db
 		.select({ name: creators.name })
 		.from(creators)
-		.where(and(eq(creators.id, data.creatorId), eq(creators.userId, userId)));
+		.where(and(eq(creators.id, entry.creatorId), eq(creators.userId, userId)));
 	if (!existing) throw new Error("Creator not found");
-	return { id: data.creatorId, name: existing.name };
+	return { id: entry.creatorId, name: existing.name };
 }
 
 export async function updateMediaItemCreator(
@@ -699,8 +699,15 @@ export async function updateMediaItemCreator(
 		throw new Error("Unauthorized");
 	}
 
-	const { id: resolvedCreatorId, name: resolvedCreatorName } =
-		await resolveCreatorIdAndName(data, userId);
+	const resolvedCreators: Array<{ id: number; name: string }> = [];
+	for (const entry of data.creators) {
+		resolvedCreators.push(await resolveCreatorEntry(entry, userId));
+	}
+	const primaryCreatorId = resolvedCreators[0]?.id ?? null;
+	const joinedCreatorName =
+		resolvedCreators.length > 0
+			? resolvedCreators.map((c) => c.name).join(", ")
+			: null;
 
 	const itemPredicate = and(
 		eq(mediaItems.id, data.mediaItemId),
@@ -709,22 +716,22 @@ export async function updateMediaItemCreator(
 
 	await db
 		.update(mediaItems)
-		.set({ creatorId: resolvedCreatorId })
+		.set({ creatorId: primaryCreatorId })
 		.where(itemPredicate);
 
 	await syncMediaItemCreators(
 		data.mediaItemId,
-		resolvedCreatorId ? [resolvedCreatorId] : [],
+		resolvedCreators.map((c) => c.id),
 	);
 
-	// Sync the JSONB metadata field to match the resolved creator name
+	// Sync the JSONB metadata field to match the resolved creator names
 	const metadataKey = creatorMetadataKey(data.type);
 
-	if (resolvedCreatorName) {
+	if (joinedCreatorName) {
 		await db
 			.update(mediaItems)
 			.set({
-				metadata: sql`jsonb_set(coalesce(${mediaItems.metadata}, '{}'), ${sql.raw(`'{${metadataKey}}'`)}, ${JSON.stringify(resolvedCreatorName)}::jsonb)`,
+				metadata: sql`jsonb_set(coalesce(${mediaItems.metadata}, '{}'), ${sql.raw(`'{${metadataKey}}'`)}, ${JSON.stringify(joinedCreatorName)}::jsonb)`,
 			})
 			.where(itemPredicate);
 	} else {

@@ -1,7 +1,7 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, or, sql } from "drizzle-orm";
 
 import { db } from "#/database/index";
-import { creators, mediaItems } from "#/database/schema";
+import { creators, mediaItemCreators, mediaItems } from "#/database/schema";
 import {
 	deriveCreatorRole,
 	groupMediaItemTypesByCreatorMetadataKey,
@@ -69,7 +69,23 @@ export async function fetchCreatorDetails(creatorId: number, userId: string) {
 		})
 		.from(mediaItems)
 		.where(
-			and(eq(mediaItems.creatorId, creatorId), eq(mediaItems.userId, userId)),
+			and(
+				eq(mediaItems.userId, userId),
+				or(
+					eq(mediaItems.creatorId, creatorId),
+					exists(
+						db
+							.select({ one: sql`1` })
+							.from(mediaItemCreators)
+							.where(
+								and(
+									eq(mediaItemCreators.mediaItemId, mediaItems.id),
+									eq(mediaItemCreators.creatorId, creatorId),
+								),
+							),
+					),
+				),
+			),
 		)
 		.orderBy(asc(mediaItems.releaseDate), asc(mediaItems.sortTitle));
 

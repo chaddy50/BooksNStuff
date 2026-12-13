@@ -127,3 +127,10 @@ export function formatDateRange(
 		return null;
 	}
 }
+
+/** "A" / "A and B" / "A, B, and C" — the Oxford-comma convention. */
+export function naturalListSeparator(index: number, total: number): string {
+	if (index === 0) return "";
+	if (index === total - 1) return total > 2 ? ", and " : " and ";
+	return ", ";
+}
