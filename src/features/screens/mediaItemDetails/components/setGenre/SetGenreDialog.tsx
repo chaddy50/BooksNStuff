@@ -61,8 +61,9 @@ export function SetGenreDialog({
 		}
 	}
 
-	// Forced choice: only a successful save (via handleSave -> onClose) may close this dialog.
-	function handleOpenChange() {}
+	function handleOpenChange() {
+		// Forced choice: only a successful save (via handleSave -> onClose) may close this dialog.
+	}
 
 	return (
 		<ResponsiveDialog
