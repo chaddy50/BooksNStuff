@@ -26,7 +26,10 @@ export function MediaItemDetailsScreen() {
 	const mediaItemDetails = route.useLoaderData();
 	const { t } = useTranslation();
 	const router = useRouter();
-	const genrePrompt = useGenrePrompt({ genreId: mediaItemDetails.genreId });
+	const genrePrompt = useGenrePrompt({
+		mediaItemId: mediaItemDetails.id,
+		genreId: mediaItemDetails.genreId,
+	});
 	const deleteConfirmation = useDeleteConfirmation({
 		onDelete: async () => {
 			await removeFromLibrary({ data: { mediaItemId: mediaItemDetails.id } });
