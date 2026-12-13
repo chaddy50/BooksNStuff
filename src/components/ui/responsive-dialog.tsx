@@ -88,6 +88,60 @@ interface ResponsiveDialogHeaderProps extends React.ComponentProps<"div"> {
 	save?: ResponsiveDialogHeaderAction;
 }
 
+function ResponsiveDialogHeaderCloseButton({
+	action,
+}: {
+	action?: ResponsiveDialogHeaderAction;
+}) {
+	if (!action) return <div className="size-9" />;
+	return (
+		<Button
+			variant="ghost"
+			size="icon-sm"
+			onClick={action.onClick}
+			disabled={action.disabled}
+			aria-label={action.label}
+			className="text-muted-foreground"
+		>
+			<XIcon />
+		</Button>
+	);
+}
+
+function ResponsiveDialogHeaderSaveButton({
+	action,
+}: {
+	action?: ResponsiveDialogHeaderAction;
+}) {
+	if (!action) return <div className="size-9" />;
+	return (
+		<Button size="sm" onClick={action.onClick} disabled={action.disabled}>
+			{action.label}
+		</Button>
+	);
+}
+
+function ResponsiveDialogMobileAppBar({
+	children,
+	close,
+	save,
+}: {
+	children: React.ReactNode;
+	close?: ResponsiveDialogHeaderAction;
+	save?: ResponsiveDialogHeaderAction;
+}) {
+	return (
+		<div
+			data-slot="sheet-header"
+			className="flex items-center justify-between gap-2 border-b border-border px-2 py-2"
+		>
+			<ResponsiveDialogHeaderCloseButton action={close} />
+			<div className="flex-1 truncate text-center">{children}</div>
+			<ResponsiveDialogHeaderSaveButton action={save} />
+		</div>
+	);
+}
+
 function ResponsiveDialogHeader({
 	className,
 	children,
@@ -99,33 +153,9 @@ function ResponsiveDialogHeader({
 
 	if (isMobile && (close || save)) {
 		return (
-			<div
-				data-slot="sheet-header"
-				className="flex items-center justify-between gap-2 border-b border-border px-2 py-2"
-			>
-				{close ? (
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						onClick={close.onClick}
-						disabled={close.disabled}
-						aria-label={close.label}
-						className="text-muted-foreground"
-					>
-						<XIcon />
-					</Button>
-				) : (
-					<div className="size-9" />
-				)}
-				<div className="flex-1 truncate text-center">{children}</div>
-				{save ? (
-					<Button size="sm" onClick={save.onClick} disabled={save.disabled}>
-						{save.label}
-					</Button>
-				) : (
-					<div className="size-9" />
-				)}
-			</div>
+			<ResponsiveDialogMobileAppBar close={close} save={save}>
+				{children}
+			</ResponsiveDialogMobileAppBar>
 		);
 	}
 

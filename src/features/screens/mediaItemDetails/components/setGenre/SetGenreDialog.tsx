@@ -61,10 +61,13 @@ export function SetGenreDialog({
 		}
 	}
 
+	// Forced choice: only a successful save (via handleSave -> onClose) may close this dialog.
+	function handleOpenChange() {}
+
 	return (
 		<ResponsiveDialog
 			open={isOpen}
-			onOpenChange={() => {}}
+			onOpenChange={handleOpenChange}
 			className="sm:max-w-lg"
 			showCloseButton={false}
 			onEscapeKeyDown={(event) => event.preventDefault()}
