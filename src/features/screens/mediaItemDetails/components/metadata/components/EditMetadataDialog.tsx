@@ -3,10 +3,12 @@ import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteButton } from "#/components/DeleteButton";
+import { useIsMobile } from "#/components/hooks/useIsMobile";
 import { useToast } from "#/components/hooks/useToast";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import {
+	RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME,
 	ResponsiveDialog,
 	ResponsiveDialogBody,
 	ResponsiveDialogDescription,
@@ -88,6 +90,7 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const { toast } = useToast();
+	const isMobile = useIsMobile();
 
 	const [isOpen, setIsOpen] = useState(false);
 	const [isArcDialogOpen, setIsArcDialogOpen] = useState(false);
@@ -212,16 +215,28 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 				open={isOpen}
 				onOpenChange={(open) => !open && setIsOpen(false)}
 			>
-				<ResponsiveDialogHeader>
+				<ResponsiveDialogHeader
+					close={{
+						label: t("mediaItemDetails.cancel"),
+						onClick: () => setIsOpen(false),
+						disabled: isSaving,
+					}}
+					save={{
+						label: t("mediaItemDetails.save"),
+						onClick: handleSave,
+						disabled: isSaveDisabled,
+					}}
+				>
 					<ResponsiveDialogTitle>
 						{t("mediaItemDetails.edit")}
 					</ResponsiveDialogTitle>
-					<ResponsiveDialogDescription className="sr-only">
-						{t("mediaItemDetails.editMetadataDescription")}
-					</ResponsiveDialogDescription>
 				</ResponsiveDialogHeader>
 
 				<ResponsiveDialogBody className="flex flex-col gap-4 md:max-h-[65vh] md:overflow-y-auto md:pr-1">
+					<ResponsiveDialogDescription className="sr-only">
+						{t("mediaItemDetails.editMetadataDescription")}
+					</ResponsiveDialogDescription>
+
 					<FormField label={t("metadata.title")}>
 						<Input value={title} onChange={(e) => setTitle(e.target.value)} />
 					</FormField>
@@ -324,6 +339,16 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 						pendingTags={pendingTags}
 						onPendingTagsChange={setPendingTags}
 					/>
+
+					{isMobile && (
+						<DeleteButton
+							onClick={onRequestDelete}
+							disabled={isDeleting}
+							className={RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME}
+						>
+							{t("mediaItemDetails.removeFromLibrary")}
+						</DeleteButton>
+					)}
 				</ResponsiveDialogBody>
 
 				<ResponsiveDialogFooter>

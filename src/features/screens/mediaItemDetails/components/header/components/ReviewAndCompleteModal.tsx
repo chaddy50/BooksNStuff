@@ -130,16 +130,28 @@ export function ReviewAndCompleteModal({
 			onOpenChange={(next) => !next && onClose()}
 			showCloseButton={false}
 		>
-			<ResponsiveDialogHeader>
+			<ResponsiveDialogHeader
+				close={{
+					label: t("mediaItemDetails.cancel"),
+					onClick: onClose,
+					disabled: saving,
+				}}
+				save={{
+					label: t("mediaItemDetails.markComplete"),
+					onClick: handleMarkComplete,
+					disabled: saving,
+				}}
+			>
 				<ResponsiveDialogTitle>
 					{t("mediaItemDetails.reviewAndComplete")}
 				</ResponsiveDialogTitle>
-				<ResponsiveDialogDescription className="sr-only">
-					{t("mediaItemDetails.reviewAndCompleteDescription")}
-				</ResponsiveDialogDescription>
 			</ResponsiveDialogHeader>
 
 			<ResponsiveDialogBody className="flex flex-col gap-5">
+				<ResponsiveDialogDescription className="sr-only">
+					{t("mediaItemDetails.reviewAndCompleteDescription")}
+				</ResponsiveDialogDescription>
+
 				<RatingEditor
 					rating={rating}
 					fictionRating={fictionRating}

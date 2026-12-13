@@ -10,6 +10,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MediaItemType } from "#/lib/enums";
 import { EditMetadataDialog } from "../EditMetadataDialog";
 
+let isMobile = false;
+
+vi.mock("#/components/hooks/useIsMobile", () => ({
+	useIsMobile: () => isMobile,
+}));
+
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -89,6 +95,7 @@ function renderEditMetadataDialog(
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+	isMobile = false;
 });
 
 describe("EditMetadataDialog", () => {
@@ -188,5 +195,53 @@ describe("EditMetadataDialog", () => {
 		expect(
 			screen.getByText("mediaItemDetails.removeFromLibrary").closest("button"),
 		).toBeDisabled();
+	});
+
+	it("closes the dialog from the header's Close button at a mobile viewport", () => {
+		isMobile = true;
+		renderEditMetadataDialog();
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.edit" }),
+		);
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.cancel" }),
+		);
+
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	it("saves from the header's Save button at a mobile viewport", async () => {
+		isMobile = true;
+		const { updateMediaItemMetadata } = await import(
+			"#/features/screens/mediaItemDetails/mediaItemDetails"
+		);
+		renderEditMetadataDialog();
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.edit" }),
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.save" }),
+		);
+
+		await waitFor(() =>
+			expect(updateMediaItemMetadata).toHaveBeenCalledTimes(1),
+		);
+	});
+
+	it("shows Remove from Library at the end of the scrollable body at a mobile viewport", () => {
+		isMobile = true;
+		renderEditMetadataDialog();
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.edit" }),
+		);
+
+		expect(
+			screen.getByText("mediaItemDetails.removeFromLibrary"),
+		).toBeInTheDocument();
 	});
 });

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import {
 	ResponsiveDialog,
 	ResponsiveDialogDescription,
+	ResponsiveDialogHeader,
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
 import { SearchFilters } from "#/features/mediaItemSearch/components/searchField/SearchFilters";
@@ -353,9 +354,13 @@ export function SearchAndAdd({ isOpen, onClose }: SearchAndAddProps) {
 			onKeyDown={(event) => handleSearchAndAddKeyDown(event, inputRef.current)}
 			className="sm:max-w-xl p-0 gap-0"
 		>
-			<ResponsiveDialogTitle className="sr-only">
-				{t("searchAndAdd.placeholder")}
-			</ResponsiveDialogTitle>
+			<ResponsiveDialogHeader
+				close={{ label: t("common.close"), onClick: onClose }}
+			>
+				<ResponsiveDialogTitle className="sr-only">
+					{t("searchAndAdd.placeholder")}
+				</ResponsiveDialogTitle>
+			</ResponsiveDialogHeader>
 			<ResponsiveDialogDescription className="sr-only">
 				{t("searchAndAdd.placeholder")}
 			</ResponsiveDialogDescription>
@@ -375,7 +380,7 @@ export function SearchAndAdd({ isOpen, onClose }: SearchAndAddProps) {
 
 			<div
 				data-testid="quick-switcher-results"
-				className="min-h-24 overflow-y-auto max-h-[60vh] px-2 pb-2"
+				className="min-h-24 overflow-y-auto max-h-[60dvh] px-2 pb-2"
 			>
 				{resultsAreaState === "searching" && (
 					<p className="py-6 text-center text-sm text-muted-foreground">

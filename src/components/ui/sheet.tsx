@@ -129,9 +129,11 @@ function SheetContent({
 	className,
 	children,
 	showCloseButton = true,
+	variant = "sheet",
 	...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
 	showCloseButton?: boolean;
+	variant?: "sheet" | "fullscreen";
 }) {
 	const contentRef = useRef<HTMLDivElement>(null);
 	const [isDragging, setIsDragging] = useState(false);
@@ -149,17 +151,22 @@ function SheetContent({
 						: undefined
 				}
 				className={cn(
-					"bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-xl border-t shadow-lg duration-300 outline-none max-h-[85vh]",
+					"bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom fixed z-50 flex flex-col outline-none duration-300",
+					variant === "fullscreen"
+						? "inset-0 h-dvh"
+						: "inset-x-0 bottom-0 rounded-t-xl border-t shadow-lg max-h-[85vh]",
 					className,
 				)}
 				{...props}
 			>
-				<SheetDragHandle
-					contentRef={contentRef}
-					isDragging={isDragging}
-					onDragStateChange={setIsDragging}
-					onDragOffsetChange={setDragOffset}
-				/>
+				{variant === "sheet" && (
+					<SheetDragHandle
+						contentRef={contentRef}
+						isDragging={isDragging}
+						onDragStateChange={setIsDragging}
+						onDragOffsetChange={setDragOffset}
+					/>
+				)}
 				{children}
 				{showCloseButton && (
 					<DialogPrimitive.Close

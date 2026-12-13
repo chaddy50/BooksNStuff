@@ -7,8 +7,10 @@ vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+let isMobile = false;
+
 vi.mock("#/components/hooks/useIsMobile", () => ({
-	useIsMobile: () => false,
+	useIsMobile: () => isMobile,
 }));
 
 vi.mock("#/features/screens/mediaItemDetails/mediaItemDetails", () => ({
@@ -53,7 +55,10 @@ const baseProps = {
 	onSeriesCompletionNeeded: vi.fn(),
 };
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	isMobile = false;
+});
 
 describe("ReviewAndCompleteModal", () => {
 	it("saves the rating, review, and season review, marking the instance complete as of today", async () => {
@@ -158,5 +163,43 @@ describe("ReviewAndCompleteModal", () => {
 		expect(
 			screen.queryByRole("button", { name: /close/i }),
 		).not.toBeInTheDocument();
+	});
+
+	it("closes from the header's Close button at a mobile viewport", () => {
+		isMobile = true;
+		const onClose = vi.fn();
+
+		render(
+			<ReviewAndCompleteModal
+				{...baseProps}
+				mediaItemType={MediaItemType.BOOK}
+				onClose={onClose}
+			/>,
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.cancel" }),
+		);
+
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("saves from the header's Save button at a mobile viewport", async () => {
+		isMobile = true;
+		const { saveInstance } = await import(
+			"#/features/screens/mediaItemDetails/mediaItemDetails"
+		);
+		vi.mocked(saveInstance).mockClear();
+
+		render(
+			<ReviewAndCompleteModal
+				{...baseProps}
+				mediaItemType={MediaItemType.BOOK}
+			/>,
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "mediaItemDetails.markComplete" }),
+		);
+
+		await vi.waitFor(() => expect(saveInstance).toHaveBeenCalledTimes(1));
 	});
 });

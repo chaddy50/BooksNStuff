@@ -4,11 +4,13 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DeleteButton } from "#/components/DeleteButton";
+import { useIsMobile } from "#/components/hooks/useIsMobile";
 import { useToast } from "#/components/hooks/useToast";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import {
+	RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME,
 	ResponsiveDialog,
 	ResponsiveDialogBody,
 	ResponsiveDialogDescription,
@@ -47,6 +49,7 @@ export function EditSeriesDialog({
 	const { t } = useTranslation();
 	const router = useRouter();
 	const { toast } = useToast();
+	const isMobile = useIsMobile();
 
 	const [isOpen, setIsOpen] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
@@ -109,16 +112,28 @@ export function EditSeriesDialog({
 				onOpenChange={(open) => !open && setIsOpen(false)}
 				className="sm:max-w-lg"
 			>
-				<ResponsiveDialogHeader>
+				<ResponsiveDialogHeader
+					close={{
+						label: t("common.cancel"),
+						onClick: () => setIsOpen(false),
+						disabled: isSaving,
+					}}
+					save={{
+						label: t("common.save"),
+						onClick: handleSave,
+						disabled: isSaving,
+					}}
+				>
 					<ResponsiveDialogTitle>
 						{t("seriesDetails.edit")}
 					</ResponsiveDialogTitle>
-					<ResponsiveDialogDescription className="sr-only">
-						{t("seriesDetails.editDescription")}
-					</ResponsiveDialogDescription>
 				</ResponsiveDialogHeader>
 
 				<ResponsiveDialogBody className="flex flex-col gap-4 md:max-h-[65vh] md:overflow-y-auto md:pr-1">
+					<ResponsiveDialogDescription className="sr-only">
+						{t("seriesDetails.editDescription")}
+					</ResponsiveDialogDescription>
+
 					<FormField label={t("metadata.title")}>
 						<Input value={name} onChange={(e) => setName(e.target.value)} />
 					</FormField>
@@ -159,6 +174,16 @@ export function EditSeriesDialog({
 							{t("seriesDetails.ongoing")}
 						</Label>
 					</div>
+
+					{isMobile && (
+						<DeleteButton
+							onClick={onRequestDelete}
+							disabled={isDeleting}
+							className={RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME}
+						>
+							{t("seriesDetails.delete")}
+						</DeleteButton>
+					)}
 				</ResponsiveDialogBody>
 
 				<ResponsiveDialogFooter>

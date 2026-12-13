@@ -2,11 +2,13 @@ import { type Ref, useId, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AutoResizeTextarea } from "#/components/AutoResizeTextarea";
 import { DeleteButton } from "#/components/DeleteButton";
+import { useIsMobile } from "#/components/hooks/useIsMobile";
 import { useToast } from "#/components/hooks/useToast";
 import { useUserSettings } from "#/components/hooks/useUserSettings";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import {
+	RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME,
 	ResponsiveDialog,
 	ResponsiveDialogBody,
 	ResponsiveDialogDescription,
@@ -106,6 +108,7 @@ export function EditEntryModal({
 }: EditEntryModalProps) {
 	const { t } = useTranslation();
 	const { toast } = useToast();
+	const isMobile = useIsMobile();
 	const startedAtId = useId();
 	const completedAtId = useId();
 	const { data: settings } = useUserSettings();
@@ -224,16 +227,28 @@ export function EditEntryModal({
 
 	return (
 		<ResponsiveDialog open={open} onOpenChange={(next) => !next && onClose()}>
-			<ResponsiveDialogHeader>
+			<ResponsiveDialogHeader
+				close={{
+					label: t("mediaItemDetails.cancel"),
+					onClick: onClose,
+					disabled: saving,
+				}}
+				save={{
+					label: t("mediaItemDetails.save"),
+					onClick: handleSave,
+					disabled: saving,
+				}}
+			>
 				<ResponsiveDialogTitle>
 					{t("mediaItemDetails.editEntry")}
 				</ResponsiveDialogTitle>
-				<ResponsiveDialogDescription className="sr-only">
-					{t("mediaItemDetails.editEntryDescription")}
-				</ResponsiveDialogDescription>
 			</ResponsiveDialogHeader>
 
 			<ResponsiveDialogBody className="flex flex-col gap-5">
+				<ResponsiveDialogDescription className="sr-only">
+					{t("mediaItemDetails.editEntryDescription")}
+				</ResponsiveDialogDescription>
+
 				<div className="grid grid-cols-2 gap-x-4 gap-y-1.5 max-w-sm">
 					<label
 						className="text-sm text-muted-foreground"
@@ -294,6 +309,16 @@ export function EditEntryModal({
 					totalSeasons={totalSeasons}
 					editor={seasonReviewsEditor}
 				/>
+
+				{isMobile && (
+					<DeleteButton
+						onClick={handleRemove}
+						disabled={saving}
+						className={RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME}
+					>
+						{t("mediaItemDetails.removeEntry")}
+					</DeleteButton>
+				)}
 			</ResponsiveDialogBody>
 
 			<ResponsiveDialogFooter>

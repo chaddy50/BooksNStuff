@@ -10,6 +10,12 @@ import { EditSeriesDialog } from "#/features/screens/seriesDetails/components/Ed
 import type { SeriesDetails } from "#/features/screens/seriesDetails/seriesDetails";
 import { MediaItemStatus } from "#/lib/enums";
 
+let isMobile = false;
+
+vi.mock("#/components/hooks/useIsMobile", () => ({
+	useIsMobile: () => isMobile,
+}));
+
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -67,6 +73,7 @@ function openDialog(
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+	isMobile = false;
 });
 
 describe("EditSeriesDialog", () => {
@@ -190,5 +197,35 @@ describe("EditSeriesDialog", () => {
 				},
 			});
 		});
+	});
+
+	it("closes the dialog from the header's Close button at a mobile viewport", () => {
+		isMobile = true;
+		openDialog(seriesDetails);
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("button", { name: "common.cancel" }));
+
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	it("saves from the header's Save button at a mobile viewport", async () => {
+		isMobile = true;
+		const { updateSeriesMetadata } = await import(
+			"#/features/screens/seriesDetails/seriesDetails"
+		);
+		vi.mocked(updateSeriesMetadata).mockResolvedValue();
+
+		openDialog(seriesDetails);
+		fireEvent.click(screen.getByRole("button", { name: "common.save" }));
+
+		await waitFor(() => expect(updateSeriesMetadata).toHaveBeenCalledTimes(1));
+	});
+
+	it("shows Delete at the end of the scrollable body at a mobile viewport", () => {
+		isMobile = true;
+		openDialog(seriesDetails);
+
+		expect(screen.getByText("seriesDetails.delete")).toBeInTheDocument();
 	});
 });
