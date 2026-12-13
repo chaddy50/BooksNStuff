@@ -27,7 +27,7 @@ export const filterAndSortOptionsSchema = z.object({
 	sortBy: z.enum([...VIEW_ITEM_SORT_FIELDS, ...SERIES_SORT_FIELDS]).optional(),
 	sortDirection: z.enum(["asc", "desc"]).optional(),
 	titleQuery: z.string().optional(),
-	creatorQuery: z.string().optional(),
+	creators: z.array(z.string()).optional(),
 });
 
 /**

@@ -13,6 +13,7 @@ vi.mock("@tanstack/react-query", () => ({
 
 vi.mock("#/lib/tags", () => ({ getTags: vi.fn() }));
 vi.mock("#/lib/genres/genres", () => ({ getGenres: vi.fn() }));
+vi.mock("#/lib/creators", () => ({ getCreators: vi.fn() }));
 
 const toast = vi.fn();
 vi.mock("#/components/hooks/useToast", () => ({

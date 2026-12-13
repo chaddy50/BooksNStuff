@@ -39,13 +39,13 @@ afterEach(() => {
 });
 
 describe("TopBar", () => {
-	it("gives the right slot its own full-width row below md", () => {
+	it("lets the right slot wrap onto the header's existing flex row instead of forcing its own full-width row", () => {
 		render(
 			<TopBar title="Library" right={<div data-testid="right-content" />} />,
 		);
 
 		const rightRow = screen.getByTestId("right-content").parentElement;
-		expect(rightRow).toHaveClass("w-full", "md:w-auto");
+		expect(rightRow).not.toHaveClass("w-full");
 	});
 
 	it("keeps the search trigger visually after the right slot at md and up", () => {

@@ -11,7 +11,7 @@ const creatorDetailsFixture: CreatorDetails = {
 	items: [],
 } as unknown as CreatorDetails;
 
-const navigate = vi.fn();
+const historyBack = vi.fn();
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
@@ -19,7 +19,7 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@tanstack/react-router", () => ({
 	getRouteApi: () => ({ useLoaderData: () => creatorDetailsFixture }),
-	useNavigate: () => navigate,
+	useRouter: () => ({ history: { back: historyBack } }),
 }));
 
 vi.mock("#/features/screens/creatorDetails/creatorDetails", () => ({
@@ -45,12 +45,12 @@ vi.mock("#/features/screens/creatorDetails/components/CreatorItems", () => ({
 
 afterEach(() => {
 	cleanup();
-	navigate.mockClear();
+	historyBack.mockClear();
 	toast.mockClear();
 });
 
 describe("CreatorDetailsScreen", () => {
-	it("navigates to the library after successfully deleting the creator", async () => {
+	it("returns to the previous page after successfully deleting the creator", async () => {
 		const { deleteCreator } = await import(
 			"#/features/screens/creatorDetails/creatorDetails"
 		);
@@ -59,7 +59,7 @@ describe("CreatorDetailsScreen", () => {
 		render(<CreatorDetailsScreen />);
 		fireEvent.click(screen.getByText("creatorDetails.delete"));
 
-		await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/" }));
+		await vi.waitFor(() => expect(historyBack).toHaveBeenCalled());
 		expect(toast).not.toHaveBeenCalled();
 	});
 
@@ -77,6 +77,6 @@ describe("CreatorDetailsScreen", () => {
 				variant: "destructive",
 			}),
 		);
-		expect(navigate).not.toHaveBeenCalled();
+		expect(historyBack).not.toHaveBeenCalled();
 	});
 });

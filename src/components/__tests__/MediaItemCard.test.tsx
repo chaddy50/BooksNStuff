@@ -626,11 +626,13 @@ type SurfaceItem = {
 	metadata: null;
 	seriesId: null;
 	seriesName: null;
+	seriesBookNumber: null;
 	creatorId: null;
 	creatorName: null;
 	genreId: null;
 	genreName: null;
 	progressPercent: number | null;
+	releaseDate: null;
 };
 
 function buildSurfaceItem(overrides: Partial<SurfaceItem> = {}): SurfaceItem {
@@ -647,11 +649,13 @@ function buildSurfaceItem(overrides: Partial<SurfaceItem> = {}): SurfaceItem {
 		metadata: null,
 		seriesId: null,
 		seriesName: null,
+		seriesBookNumber: null,
 		creatorId: null,
 		creatorName: null,
 		genreId: null,
 		genreName: null,
 		progressPercent: null,
+		releaseDate: null,
 		...overrides,
 	};
 }

@@ -141,7 +141,7 @@ export function countActiveFilters(
 	}
 	if (filterAndSortOptions.tags?.length) count += 1;
 	if (filterAndSortOptions.genres?.length) count += 1;
-	if (filterAndSortOptions.creatorQuery) count += 1;
+	if (filterAndSortOptions.creators?.length) count += 1;
 	if (filterAndSortOptions.isSeriesOngoing !== undefined) count += 1;
 	return count;
 }

@@ -96,11 +96,7 @@ export function TopBar({
 					<span className="flex items-center gap-1 md:gap-2 md:order-last">
 						<SearchInput />
 					</span>
-					{right && (
-						<div className="w-full md:w-auto flex items-center gap-2">
-							{right}
-						</div>
-					)}
+					{right && <div className="flex items-center gap-2">{right}</div>}
 				</div>
 				{below}
 			</header>

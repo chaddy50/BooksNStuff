@@ -8,8 +8,8 @@ vi.mock("react-i18next", () => ({
 }));
 
 const open = vi.fn();
-vi.mock("#/features/quickSwitcher/useQuickSwitcher", () => ({
-	useQuickSwitcher: () => ({ open }),
+vi.mock("#/features/searchAndAdd/useSearchAndAdd", () => ({
+	useSearchAndAdd: () => ({ open }),
 }));
 
 afterEach(cleanup);

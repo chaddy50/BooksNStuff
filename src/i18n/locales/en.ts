@@ -171,17 +171,12 @@ export const en = {
 		removeLink: "Remove {{title}} from related links",
 	},
 	search: {
-		placeholder: "Search for books, movies, TV shows, games, podcasts...",
-		title: "Search & Add",
-		description:
-			"Search for media to add to your library, or create a custom item.",
 		prompt: "Start typing to search.",
 		searching: "Searching...",
 		noResults: "No results found.",
 		addToLibrary: "Add",
 		addToLibraryError: "Failed to add item to library.",
 		adding: "Adding...",
-		createCustom: "Create manually",
 		createCustomTitle: "Create Custom Item",
 		createCustomDescription:
 			"Manually add an item that wasn't found in search.",
@@ -509,7 +504,6 @@ export const en = {
 			noGenreOption: "No genre",
 			noTagsOption: "No tags",
 			creatorFilter: "Creator",
-			creatorFilterPlaceholder: "Filter by creator name...",
 			filtersSection: "Filters",
 			sortingSection: "Sorting",
 			saving: "Saving...",
@@ -638,13 +632,16 @@ export const en = {
 			virtual_reality: "Virtual Reality",
 		},
 	},
-	quickSwitcher: {
-		placeholder: "Search titles, creators, series, views...",
+	searchAndAdd: {
+		placeholder: "Search your library, or add something new...",
 		searching: "Searching...",
 		noMatchesTitle: "No matches in your library",
 		noMatchesFor: 'for "{{query}}"',
-		searchAndAdd: 'Search and add "{{query}}"',
 		triggerTooltip: "Press / or Ctrl+Space to search",
-		showMoreResults: "Show more results",
+		showMoreResults: "Show More from Library",
+		libraryHeading: "In your library",
+		addSectionHeading: "Add to your library",
+		addSectionSearchLabel: "Search",
+		createCustomRow: 'Create "{{query}}" manually',
 	},
 } as const;

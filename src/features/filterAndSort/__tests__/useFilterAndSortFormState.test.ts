@@ -67,4 +67,28 @@ describe("useFilterAndSortFormState — buildFilters", () => {
 		act(() => result.current.filtersProps.onToggleMediaType("book"));
 		expect(result.current.buildFilters().mediaTypes).toBeUndefined();
 	});
+
+	it("initializes selectedCreators from initialFilters.creators", () => {
+		const { result } = renderHook(() =>
+			useFilterAndSortFormState("items", {
+				creators: ["Brandon Sanderson"],
+			}),
+		);
+
+		expect(result.current.filtersProps.selectedCreators).toEqual([
+			"Brandon Sanderson",
+		]);
+	});
+
+	it("toggles a creator on and then off", () => {
+		const { result } = renderHook(() => useFilterAndSortFormState("items", {}));
+
+		act(() => result.current.filtersProps.onToggleCreator("Brandon Sanderson"));
+		expect(result.current.buildFilters().creators).toEqual([
+			"Brandon Sanderson",
+		]);
+
+		act(() => result.current.filtersProps.onToggleCreator("Brandon Sanderson"));
+		expect(result.current.buildFilters().creators).toBeUndefined();
+	});
 });

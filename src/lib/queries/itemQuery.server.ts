@@ -117,16 +117,31 @@ function buildItemFilterConditions(
 					sql`${mediaItems.metadata}->>'series' ILIKE ${`%${filters.titleQuery}%`}`,
 				)
 			: undefined,
-		filters.creatorQuery
-			? or(
-					ilike(creators.name, `%${filters.creatorQuery}%`),
-					sql`${mediaItems.metadata}->>'author' ILIKE ${`%${filters.creatorQuery}%`}`,
-					sql`${mediaItems.metadata}->>'director' ILIKE ${`%${filters.creatorQuery}%`}`,
-					sql`${mediaItems.metadata}->>'creator' ILIKE ${`%${filters.creatorQuery}%`}`,
-					sql`${mediaItems.metadata}->>'developer' ILIKE ${`%${filters.creatorQuery}%`}`,
-				)
-			: undefined,
+		buildCreatorCondition(filters.creators),
 	].filter((c) => c !== undefined);
+}
+
+// ---------------------------------------------------------------------------
+// buildCreatorCondition
+// ---------------------------------------------------------------------------
+
+function buildCreatorCondition(selectedCreators: string[] | undefined) {
+	if (!selectedCreators?.length) {
+		return undefined;
+	}
+
+	const selectedCreatorsArraySql = sql`ARRAY[${sql.join(
+		selectedCreators.map((creator) => sql`${creator}`),
+		sql`, `,
+	)}]::text[]`;
+
+	return or(
+		inArray(creators.name, selectedCreators),
+		sql`${mediaItems.metadata}->>'author' = ANY(${selectedCreatorsArraySql})`,
+		sql`${mediaItems.metadata}->>'director' = ANY(${selectedCreatorsArraySql})`,
+		sql`${mediaItems.metadata}->>'creator' = ANY(${selectedCreatorsArraySql})`,
+		sql`${mediaItems.metadata}->>'developer' = ANY(${selectedCreatorsArraySql})`,
+	);
 }
 
 // ---------------------------------------------------------------------------
@@ -516,6 +531,9 @@ function buildItemSelectQuery(
 			coverImageUrl: mediaItems.coverImageUrl,
 			seriesId: mediaItems.seriesId,
 			seriesName: series.name,
+			seriesBookNumber: sql<
+				string | null
+			>`${mediaItems.metadata}->>'seriesBookNumber'`,
 			creatorId: mediaItems.creatorId,
 			creatorName: creators.name,
 			genreId: mediaItems.genreId,
@@ -523,6 +541,7 @@ function buildItemSelectQuery(
 			latestRating: sql<string | null>`latest_instance.latest_rating`,
 			completedAt: sql<string | null>`latest_instance.latest_completed_at`,
 			progressPercentRaw: sql<string | null>`current_progress.progress_percent`,
+			releaseDate: mediaItems.releaseDate,
 		})
 		.from(mediaItems)
 		.leftJoin(series, eq(mediaItems.seriesId, series.id))

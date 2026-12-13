@@ -30,8 +30,9 @@ const baseProps: FiltersProps = {
 	availableGenres: [],
 	selectedGenres: [],
 	onToggleGenre: vi.fn(),
-	creatorQuery: "",
-	onCreatorQueryChange: vi.fn(),
+	availableCreators: [],
+	selectedCreators: [],
+	onToggleCreator: vi.fn(),
 };
 
 afterEach(cleanup);
@@ -171,5 +172,42 @@ describe("Filters", () => {
 		expect(
 			screen.queryByText("views.form.noTagsOption"),
 		).not.toBeInTheDocument();
+	});
+
+	it("hides the creator filter when availableCreators is empty", () => {
+		render(<Filters {...baseProps} availableCreators={[]} />);
+		expect(
+			screen.queryByRole("button", { name: "views.form.creatorFilter" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("lists available creators as multi-select options", () => {
+		render(
+			<Filters {...baseProps} availableCreators={["Brandon Sanderson"]} />,
+		);
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "views.form.creatorFilter" }),
+		);
+
+		expect(screen.getByText("Brandon Sanderson")).toBeInTheDocument();
+	});
+
+	it("calls onToggleCreator with the creator's name when an option is clicked", () => {
+		const onToggleCreator = vi.fn();
+		render(
+			<Filters
+				{...baseProps}
+				availableCreators={["Brandon Sanderson"]}
+				onToggleCreator={onToggleCreator}
+			/>,
+		);
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "views.form.creatorFilter" }),
+		);
+		fireEvent.click(screen.getByText("Brandon Sanderson"));
+
+		expect(onToggleCreator).toHaveBeenCalledWith("Brandon Sanderson");
 	});
 });

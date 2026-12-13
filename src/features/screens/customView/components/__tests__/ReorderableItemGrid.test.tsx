@@ -83,6 +83,7 @@ function makeItem(id: number, title: string): ItemQueryItem {
 		coverImageUrl: null,
 		seriesId: null,
 		seriesName: null,
+		seriesBookNumber: null,
 		creatorId: null,
 		creatorName: null,
 		genreId: null,
@@ -90,6 +91,7 @@ function makeItem(id: number, title: string): ItemQueryItem {
 		completedAt: null,
 		rating: 0,
 		progressPercent: null,
+		releaseDate: null,
 	};
 }
 

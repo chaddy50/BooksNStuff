@@ -75,8 +75,12 @@ describe("countActiveFilters", () => {
 		expect(countActiveFilters({ genres: ["horror"] })).toBe(1);
 	});
 
-	it("counts creatorQuery when set", () => {
-		expect(countActiveFilters({ creatorQuery: "tolkien" })).toBe(1);
+	it("counts creators when set", () => {
+		expect(countActiveFilters({ creators: ["tolkien"] })).toBe(1);
+	});
+
+	it("does not count creators when empty", () => {
+		expect(countActiveFilters({ creators: [] })).toBe(0);
 	});
 
 	it("counts isSeriesOngoing when set to true", () => {
@@ -102,7 +106,7 @@ describe("countActiveFilters", () => {
 				statuses: ["done"],
 				tags: ["fiction"],
 				genres: ["horror"],
-				creatorQuery: "tolkien",
+				creators: ["tolkien"],
 				sortDirection: "desc",
 			}),
 		).toBe(5);
