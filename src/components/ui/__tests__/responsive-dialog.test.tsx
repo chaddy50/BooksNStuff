@@ -6,7 +6,6 @@ import {
 	ResponsiveDialogDescription,
 	ResponsiveDialogFooter,
 	ResponsiveDialogHeader,
-	ResponsiveDialogMobileDestructiveRow,
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
 
@@ -409,38 +408,5 @@ describe("ResponsiveDialogHeader", () => {
 		expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 		expect(screen.getByText("Edit")).toBeInTheDocument();
-	});
-});
-
-describe("ResponsiveDialogMobileDestructiveRow", () => {
-	it("renders its children inside a bordered wrapper at a mobile viewport", () => {
-		isMobile = true;
-
-		render(
-			<ResponsiveDialog open onOpenChange={() => undefined}>
-				<ResponsiveDialogMobileDestructiveRow>
-					Remove from Library
-				</ResponsiveDialogMobileDestructiveRow>
-			</ResponsiveDialog>,
-		);
-
-		expect(screen.getByText("Remove from Library")).toHaveClass(
-			"border-t",
-			"border-border",
-		);
-	});
-
-	it("renders nothing at a desktop viewport", () => {
-		isMobile = false;
-
-		render(
-			<ResponsiveDialog open onOpenChange={() => undefined}>
-				<ResponsiveDialogMobileDestructiveRow>
-					Remove from Library
-				</ResponsiveDialogMobileDestructiveRow>
-			</ResponsiveDialog>,
-		);
-
-		expect(screen.queryByText("Remove from Library")).toBeNull();
 	});
 });

@@ -3,16 +3,17 @@ import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteButton } from "#/components/DeleteButton";
+import { useIsMobile } from "#/components/hooks/useIsMobile";
 import { useToast } from "#/components/hooks/useToast";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import {
+	RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME,
 	ResponsiveDialog,
 	ResponsiveDialogBody,
 	ResponsiveDialogDescription,
 	ResponsiveDialogFooter,
 	ResponsiveDialogHeader,
-	ResponsiveDialogMobileDestructiveRow,
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
 import { Textarea } from "#/components/ui/textarea";
@@ -89,6 +90,7 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const { toast } = useToast();
+	const isMobile = useIsMobile();
 
 	const [isOpen, setIsOpen] = useState(false);
 	const [isArcDialogOpen, setIsArcDialogOpen] = useState(false);
@@ -338,11 +340,15 @@ export function EditMetadataDialog(props: EditMetadataDialogProps) {
 						onPendingTagsChange={setPendingTags}
 					/>
 
-					<ResponsiveDialogMobileDestructiveRow>
-						<DeleteButton onClick={onRequestDelete} disabled={isDeleting}>
+					{isMobile && (
+						<DeleteButton
+							onClick={onRequestDelete}
+							disabled={isDeleting}
+							className={RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME}
+						>
 							{t("mediaItemDetails.removeFromLibrary")}
 						</DeleteButton>
-					</ResponsiveDialogMobileDestructiveRow>
+					)}
 				</ResponsiveDialogBody>
 
 				<ResponsiveDialogFooter>

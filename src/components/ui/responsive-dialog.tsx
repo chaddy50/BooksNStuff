@@ -219,20 +219,9 @@ function ResponsiveDialogFooter({
 	);
 }
 
-/** Destructive action placement for mobile, where Save/Cancel moved into the header and the footer no longer renders. */
-function ResponsiveDialogMobileDestructiveRow({
-	className,
-	...props
-}: React.ComponentProps<"div">) {
-	const isMobile = useIsMobile();
-	if (!isMobile) return null;
-	return (
-		<div
-			className={cn("mt-2 border-t border-border pt-4", className)}
-			{...props}
-		/>
-	);
-}
+/** Classes for a mobile-only destructive action at the end of a dialog's body, where Save/Cancel moved into the header and the footer no longer renders. */
+const RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME =
+	"mt-2 border-t border-border pt-4";
 
 export {
 	ResponsiveDialog,
@@ -241,5 +230,5 @@ export {
 	ResponsiveDialogDescription,
 	ResponsiveDialogBody,
 	ResponsiveDialogFooter,
-	ResponsiveDialogMobileDestructiveRow,
+	RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME,
 };

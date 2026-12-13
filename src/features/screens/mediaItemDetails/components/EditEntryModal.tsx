@@ -2,17 +2,18 @@ import { type Ref, useId, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AutoResizeTextarea } from "#/components/AutoResizeTextarea";
 import { DeleteButton } from "#/components/DeleteButton";
+import { useIsMobile } from "#/components/hooks/useIsMobile";
 import { useToast } from "#/components/hooks/useToast";
 import { useUserSettings } from "#/components/hooks/useUserSettings";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import {
+	RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME,
 	ResponsiveDialog,
 	ResponsiveDialogBody,
 	ResponsiveDialogDescription,
 	ResponsiveDialogFooter,
 	ResponsiveDialogHeader,
-	ResponsiveDialogMobileDestructiveRow,
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
 import type {
@@ -107,6 +108,7 @@ export function EditEntryModal({
 }: EditEntryModalProps) {
 	const { t } = useTranslation();
 	const { toast } = useToast();
+	const isMobile = useIsMobile();
 	const startedAtId = useId();
 	const completedAtId = useId();
 	const { data: settings } = useUserSettings();
@@ -308,11 +310,15 @@ export function EditEntryModal({
 					editor={seasonReviewsEditor}
 				/>
 
-				<ResponsiveDialogMobileDestructiveRow>
-					<DeleteButton onClick={handleRemove} disabled={saving}>
+				{isMobile && (
+					<DeleteButton
+						onClick={handleRemove}
+						disabled={saving}
+						className={RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME}
+					>
 						{t("mediaItemDetails.removeEntry")}
 					</DeleteButton>
-				</ResponsiveDialogMobileDestructiveRow>
+				)}
 			</ResponsiveDialogBody>
 
 			<ResponsiveDialogFooter>

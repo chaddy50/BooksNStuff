@@ -4,17 +4,18 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DeleteButton } from "#/components/DeleteButton";
+import { useIsMobile } from "#/components/hooks/useIsMobile";
 import { useToast } from "#/components/hooks/useToast";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import {
+	RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME,
 	ResponsiveDialog,
 	ResponsiveDialogBody,
 	ResponsiveDialogDescription,
 	ResponsiveDialogFooter,
 	ResponsiveDialogHeader,
-	ResponsiveDialogMobileDestructiveRow,
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
 import {
@@ -48,6 +49,7 @@ export function EditSeriesDialog({
 	const { t } = useTranslation();
 	const router = useRouter();
 	const { toast } = useToast();
+	const isMobile = useIsMobile();
 
 	const [isOpen, setIsOpen] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
@@ -173,11 +175,15 @@ export function EditSeriesDialog({
 						</Label>
 					</div>
 
-					<ResponsiveDialogMobileDestructiveRow>
-						<DeleteButton onClick={onRequestDelete} disabled={isDeleting}>
+					{isMobile && (
+						<DeleteButton
+							onClick={onRequestDelete}
+							disabled={isDeleting}
+							className={RESPONSIVE_DIALOG_MOBILE_DESTRUCTIVE_CLASSNAME}
+						>
 							{t("seriesDetails.delete")}
 						</DeleteButton>
-					</ResponsiveDialogMobileDestructiveRow>
+					)}
 				</ResponsiveDialogBody>
 
 				<ResponsiveDialogFooter>
