@@ -8,8 +8,7 @@ import {
 import { MediaItemStatus } from "#/lib/enums";
 import { formatDate } from "#/lib/utils";
 
-const STATUS_CLASSES: Record<string, string> = {
-	want_to: "bg-gray-600 text-gray-200",
+const STATUS_CLASSES: Record<MediaItemStatus, string> = {
 	backlog: "bg-gray-700 text-gray-300",
 	next_up: "bg-purple-600 text-purple-100",
 	in_progress: "bg-blue-600 text-blue-100",
