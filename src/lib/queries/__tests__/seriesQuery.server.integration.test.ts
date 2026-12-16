@@ -505,6 +505,26 @@ describe("sort by name", () => {
 			"The Expanse",
 		]);
 	});
+
+	it("breaks name ties by id, both ascending and descending", async () => {
+		const firstId = await makeSeries({ name: "Duplicate" });
+		const secondId = await makeSeries({ name: "Duplicate" });
+
+		const ascending = await runSeriesQuery(
+			{ sortBy: "name", sortDirection: "asc" },
+			USER,
+		);
+		const descending = await runSeriesQuery(
+			{ sortBy: "name", sortDirection: "desc" },
+			USER,
+		);
+
+		expect(ascending.items.map((item) => item.id)).toEqual([firstId, secondId]);
+		expect(descending.items.map((item) => item.id)).toEqual([
+			firstId,
+			secondId,
+		]);
+	});
 });
 
 describe("sort by status", () => {
