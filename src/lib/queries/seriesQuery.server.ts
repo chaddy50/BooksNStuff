@@ -118,11 +118,18 @@ type SeriesOrderClauseDeps = {
 };
 
 const SERIES_ORDER_CLAUSE_BUILDERS = {
-	name: ({ dir }: SeriesOrderClauseDeps) => [dir(series.sortName)],
-	updatedAt: ({ dir }: SeriesOrderClauseDeps) => [dir(series.updatedAt)],
+	name: ({ dir }: SeriesOrderClauseDeps) => [
+		dir(series.sortName),
+		asc(series.id),
+	],
+	updatedAt: ({ dir }: SeriesOrderClauseDeps) => [
+		dir(series.updatedAt),
+		asc(series.id),
+	],
 	status: ({ dir }: SeriesOrderClauseDeps) => [
 		dir(series.statusSortOrder),
 		asc(series.sortName),
+		asc(series.id),
 	],
 	nextItemStatus: ({
 		nextItemStatusRankSql,
@@ -130,14 +137,17 @@ const SERIES_ORDER_CLAUSE_BUILDERS = {
 	}: SeriesOrderClauseDeps) => [
 		sql`${nextItemStatusRankSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
 		asc(series.sortName),
+		asc(series.id),
 	],
 	rating: ({ sortDirection }: SeriesOrderClauseDeps) => [
 		sql`${series.rating} ${sqlSortDirection(sortDirection)} NULLS LAST`,
 		asc(series.sortName),
+		asc(series.id),
 	],
 	itemCount: ({ itemCountSql, sortDirection }: SeriesOrderClauseDeps) => [
 		sql`${itemCountSql} ${sqlSortDirection(sortDirection)} NULLS LAST`,
 		asc(series.sortName),
+		asc(series.id),
 	],
 } satisfies Record<SeriesSortField, (deps: SeriesOrderClauseDeps) => unknown[]>;
 
