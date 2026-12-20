@@ -8,10 +8,6 @@ import {
 import { TaxonomySection } from "./taxonomy/TaxonomySection";
 import type { TaxonomySectionConfig } from "./taxonomy/types";
 
-export function CreatorsSection() {
-	return <TaxonomySection config={CREATORS_CONFIG} />;
-}
-
 const CREATORS_CONFIG: TaxonomySectionConfig = {
 	i18nPrefix: "settings.creators",
 	listQueryKey: ["creatorsWithUsage"],
@@ -31,3 +27,7 @@ const CREATORS_CONFIG: TaxonomySectionConfig = {
 		});
 	},
 };
+
+export function CreatorsSection() {
+	return <TaxonomySection config={CREATORS_CONFIG} />;
+}

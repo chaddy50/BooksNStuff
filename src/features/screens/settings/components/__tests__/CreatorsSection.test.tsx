@@ -83,8 +83,8 @@ beforeEach(() => {
 	vi.mocked(getCreatorsWithUsage).mockResolvedValue(creatorFixtures);
 	vi.mocked(createCreator).mockResolvedValue({ status: "ok" });
 	vi.mocked(renameCreator).mockResolvedValue({ status: "ok" });
-	vi.mocked(deleteCreator).mockResolvedValue(undefined);
-	vi.mocked(mergeCreators).mockResolvedValue(undefined);
+	vi.mocked(deleteCreator).mockResolvedValue();
+	vi.mocked(mergeCreators).mockResolvedValue();
 });
 
 afterEach(() => {

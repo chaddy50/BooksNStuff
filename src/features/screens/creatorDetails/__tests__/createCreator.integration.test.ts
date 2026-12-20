@@ -17,7 +17,7 @@ const USER_B = "user-b";
 
 beforeEach(() => truncateAll());
 
-async function readCreatorRows(userId: string): Promise<Creator[]> {
+function readCreatorRows(userId: string): Promise<Creator[]> {
 	return testDb
 		.select()
 		.from(creators)

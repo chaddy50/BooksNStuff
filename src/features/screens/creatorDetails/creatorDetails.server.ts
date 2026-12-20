@@ -183,9 +183,7 @@ async function fetchCreatorAliases(
  * or as a co-credit (`mediaItemCreators`), matching how `fetchCreatorDetails`
  * already finds a creator's items via both paths.
  */
-export async function getCreatorsWithUsage(
-	userId: string,
-): Promise<TaxonomyEntry[]> {
+export function getCreatorsWithUsage(userId: string): Promise<TaxonomyEntry[]> {
 	return db
 		.select({
 			id: creators.id,
