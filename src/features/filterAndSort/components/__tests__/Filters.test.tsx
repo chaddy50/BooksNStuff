@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FiltersProps } from "#/features/filterAndSort/components/Filters";
 import { Filters } from "#/features/filterAndSort/components/Filters";
+import { MediaItemStatus } from "#/lib/enums";
 import { BLANK_FILTER_VALUE } from "#/lib/genres/constants";
 
 vi.mock("react-i18next", () => ({
@@ -101,6 +102,35 @@ describe("Filters", () => {
 			"status.in_progress",
 			"status.done",
 			"status.dropped",
+		]);
+	});
+
+	it("floats already-selected statuses to the top of the open dropdown", () => {
+		render(
+			<Filters
+				{...baseProps}
+				selectedStatuses={[MediaItemStatus.NEXT_UP, MediaItemStatus.DROPPED]}
+			/>,
+		);
+
+		const triggerButton = screen.getByRole("button", {
+			name: "status.next_up, status.dropped",
+		});
+		fireEvent.click(triggerButton);
+
+		const renderedStatuses = screen
+			.getAllByRole("button")
+			.filter((button) => button !== triggerButton)
+			.map((option) => option.textContent)
+			.filter((label) => label?.startsWith("status."));
+		expect(renderedStatuses).toEqual([
+			"status.next_up",
+			"status.dropped",
+			"status.backlog",
+			"status.waiting_for_next_release",
+			"status.on_hold",
+			"status.in_progress",
+			"status.done",
 		]);
 	});
 

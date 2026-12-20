@@ -28,6 +28,15 @@ export function findFirstMatchAfterIndex<T>(
 	return items.slice(afterIndex + 1).find(predicate);
 }
 
+export function withSelectedFirst<T>(
+	items: T[],
+	isSelected: (item: T) => boolean,
+): T[] {
+	const selected = items.filter(isSelected);
+	const unselected = items.filter((item) => !isSelected(item));
+	return [...selected, ...unselected];
+}
+
 /**
  * Structural comparison for plain data — primitives, arrays, and plain objects.
  * Object key order is ignored. `Date`, `Map`, `Set`, and class instances are out

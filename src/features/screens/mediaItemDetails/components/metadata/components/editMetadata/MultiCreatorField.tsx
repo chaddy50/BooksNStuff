@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { Input } from "#/components/ui/input";
 import { getCreatorListForUser } from "#/features/screens/creatorDetails/creatorDetails";
-import { cn } from "#/lib/utils";
+import { cn, withSelectedFirst } from "#/lib/utils";
 
 import { FormField } from "./FormField";
 
@@ -38,6 +38,15 @@ function isSameEntry(
 
 function entryName(entry: MultiCreatorFieldValue[number]): string {
 	return entry.name;
+}
+
+function isExistingCreatorSelected(
+	creatorId: number,
+	selectedValue: MultiCreatorFieldValue,
+): boolean {
+	return selectedValue.some(
+		(entry) => entry.mode === "existing" && entry.creatorId === creatorId,
+	);
 }
 
 interface OptionRowProps {
@@ -163,10 +172,7 @@ function CreatorOptionsList({
 					key={creator.id}
 					optionKey={String(creator.id)}
 					name={creator.name}
-					isSelected={selectedValue.some(
-						(entry) =>
-							entry.mode === "existing" && entry.creatorId === creator.id,
-					)}
+					isSelected={isExistingCreatorSelected(creator.id, selectedValue)}
 					onToggle={() =>
 						onToggle({
 							mode: "existing",
@@ -233,10 +239,14 @@ export function MultiCreatorField({
 
 	const trimmedQuery = query.trim();
 	const pendingNewEntries = value.filter((entry) => entry.mode === "new");
-	const existingCreatorOptions = creatorList.filter((creator) =>
+	const matchingCreators = creatorList.filter((creator) =>
 		trimmedQuery
 			? creator.name.toLowerCase().includes(trimmedQuery.toLowerCase())
 			: true,
+	);
+	const existingCreatorOptions = withSelectedFirst(
+		matchingCreators,
+		(creator) => isExistingCreatorSelected(creator.id, value),
 	);
 	const hasExactMatch = creatorList.some(
 		(creator) => creator.name.toLowerCase() === trimmedQuery.toLowerCase(),

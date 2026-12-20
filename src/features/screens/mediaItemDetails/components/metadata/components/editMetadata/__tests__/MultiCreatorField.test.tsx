@@ -123,6 +123,26 @@ describe("MultiCreatorField", () => {
 		).toBeInTheDocument();
 	});
 
+	it("floats a selected existing creator above unselected ones, below any pending new entry", async () => {
+		renderField([
+			{ mode: "new", name: "Someone New" },
+			{ mode: "existing", creatorId: 3, name: "Brandon Sanderson" },
+		]);
+		openDropdown();
+		await screen.findByRole("option", { name: "William Shakespeare" });
+
+		const optionNames = screen
+			.getAllByRole("option")
+			.map((option) => option.textContent);
+
+		expect(optionNames).toEqual([
+			"Someone New",
+			"Brandon Sanderson",
+			"John Fletcher",
+			"William Shakespeare",
+		]);
+	});
+
 	it("removes a pending new creator by toggling its row again", async () => {
 		const { onChange } = renderField([
 			{ mode: "existing", creatorId: 1, name: "John Fletcher" },
