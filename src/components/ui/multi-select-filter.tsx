@@ -2,7 +2,7 @@ import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 
-import { cn } from "#/lib/utils";
+import { cn, withSelectedFirst } from "#/lib/utils";
 
 import { Input } from "./input";
 
@@ -151,6 +151,9 @@ export function MultiSelectFilter({
 	const inputRef = React.useRef<HTMLInputElement>(null);
 
 	const filteredOptions = filterOptionsByQuery(options, searchQuery);
+	const orderedOptions = withSelectedFirst(filteredOptions, (option) =>
+		selectedValues.includes(option.value),
+	);
 	const hasSelection = selectedValues.length > 0;
 	const showClear = hasSelection && onClear !== undefined;
 	const triggerLabel = buildTriggerLabel(options, selectedValues, label);
@@ -200,7 +203,7 @@ export function MultiSelectFilter({
 						/>
 					</div>
 					<MultiSelectOptionsList
-						options={filteredOptions}
+						options={orderedOptions}
 						selectedValues={selectedValues}
 						onToggle={onToggle}
 					/>

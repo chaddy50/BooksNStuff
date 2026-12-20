@@ -5,6 +5,7 @@ import {
 	getLocalDateString,
 	isDeepEqual,
 	naturalListSeparator,
+	withSelectedFirst,
 } from "../utils";
 
 describe("getLocalDateString", () => {
@@ -161,6 +162,31 @@ describe("isDeepEqual", () => {
 
 	it("treats a key holding undefined as different from an absent key", () => {
 		expect(isDeepEqual({ a: undefined }, {})).toBe(false);
+	});
+});
+
+describe("withSelectedFirst", () => {
+	it("moves matching items before non-matching items, preserving each group's relative order", () => {
+		const items = ["a", "b", "c", "d"];
+		const isSelected = (item: string) => item === "b" || item === "d";
+
+		expect(withSelectedFirst(items, isSelected)).toEqual(["b", "d", "a", "c"]);
+	});
+
+	it("returns the list unchanged when nothing matches", () => {
+		const items = ["a", "b", "c"];
+
+		expect(withSelectedFirst(items, () => false)).toEqual(["a", "b", "c"]);
+	});
+
+	it("returns the list unchanged when everything matches", () => {
+		const items = ["a", "b", "c"];
+
+		expect(withSelectedFirst(items, () => true)).toEqual(["a", "b", "c"]);
+	});
+
+	it("returns an empty list unchanged", () => {
+		expect(withSelectedFirst([], () => true)).toEqual([]);
 	});
 });
 
