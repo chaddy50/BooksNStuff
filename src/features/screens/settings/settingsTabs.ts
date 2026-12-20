@@ -1,3 +1,4 @@
+import { CreatorsSection } from "./components/CreatorsSection";
 import { DefaultsSection } from "./components/DefaultsSection";
 import { GenresSection } from "./components/GenresSection";
 import { TagsSection } from "./components/TagsSection";
@@ -26,6 +27,12 @@ export const SETTINGS_TABS: SettingsTab[] = [
 		labelKey: "settings.genres.title",
 		descriptionKey: "settings.genres.description",
 		Component: GenresSection,
+	},
+	{
+		id: "creators",
+		labelKey: "settings.creators.title",
+		descriptionKey: "settings.creators.description",
+		Component: CreatorsSection,
 	},
 ];
 

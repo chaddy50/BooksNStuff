@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CreatorsSection } from "#/features/screens/settings/components/CreatorsSection";
 import { GenresSection } from "#/features/screens/settings/components/GenresSection";
 import { TagsSection } from "#/features/screens/settings/components/TagsSection";
 import {
@@ -66,6 +67,23 @@ describe("genres tab", () => {
 
 		expect(tab.id).toBe("genres");
 		expect(tab.Component).toBe(GenresSection);
+	});
+
+	it("still defaults to the defaults tab", () => {
+		expect(getSettingsTab(undefined).id).toBe("defaults");
+	});
+});
+
+describe("creators tab", () => {
+	it("declares creators as a settings tab id", () => {
+		expect([...SETTINGS_TAB_IDS]).toContain("creators");
+	});
+
+	it("resolves the creators id to the Creators panel", () => {
+		const tab = getSettingsTab("creators");
+
+		expect(tab.id).toBe("creators");
+		expect(tab.Component).toBe(CreatorsSection);
 	});
 
 	it("still defaults to the defaults tab", () => {

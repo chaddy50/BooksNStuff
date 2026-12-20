@@ -419,6 +419,23 @@ export const en = {
 			mergeDescription:
 				'Every item in "{{sourceName}}" will move to "{{targetName}}", and "{{sourceName}}" will be deleted. This cannot be undone.',
 		},
+		creators: {
+			title: "Creators",
+			description:
+				"Create, rename, or delete the authors, directors, and other creators behind your library.",
+			empty: "You haven't added any creators yet.",
+			newPlaceholder: "New creator name",
+			usageCount_one: "{{count}} item",
+			usageCount_other: "{{count}} items",
+			deleteDescription: '"{{name}}" will be removed from your creators.',
+			deleteInUseDescription_one:
+				'"{{name}}" is used by {{count}} item. Deleting it will clear the creator on that item and remove it from any saved views that filter on it.',
+			deleteInUseDescription_other:
+				'"{{name}}" is used by {{count}} items. Deleting it will clear the creator on those items and remove it from any saved views that filter on it.',
+			mergePrompt: 'Select a creator to merge "{{sourceName}}" into.',
+			mergeDescription:
+				'Every item by "{{sourceName}}" will move to "{{targetName}}", and "{{sourceName}}" will be deleted. Future imports using the name "{{sourceName}}" will also resolve to "{{targetName}}". This cannot be undone.',
+		},
 		appearance: {
 			title: "Appearance",
 			description: "Overrides your device setting just for this app.",
@@ -592,6 +609,7 @@ export const en = {
 		deleteFailed: "Failed to delete creator.",
 		biography: "Biography",
 		editDescription: "Update this creator's name and biography.",
+		alsoKnownAs: "Also known as: {{names}}",
 	},
 	genreDetails: {
 		items: "Items",

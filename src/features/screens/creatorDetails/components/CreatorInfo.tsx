@@ -1,8 +1,14 @@
+import { Info } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { CreatorAvatar } from "#/components/CreatorAvatar";
 import { ExpandableTextBlock } from "#/components/ExpandableTextBlock";
 import { ProfileStatsRow } from "#/components/ProfileStatsRow";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "#/components/ui/tooltip";
 import type { CreatorDetails } from "#/features/screens/creatorDetails/creatorDetails";
 import { EditCreatorDialog } from "./EditCreatorDialog";
 
@@ -51,6 +57,27 @@ function CreatorNameAndRole({ creatorDetails }: CreatorInfoProps) {
 					{t(`metadata.${creatorDetails.role}`)}
 				</span>
 			)}
+			{creatorDetails.aliases.length > 0 && (
+				<CreatorAliasesIndicator aliases={creatorDetails.aliases} />
+			)}
 		</div>
+	);
+}
+
+function CreatorAliasesIndicator({ aliases }: { aliases: string[] }) {
+	const { t } = useTranslation();
+	const label = t("creatorDetails.alsoKnownAs", { names: aliases.join(", ") });
+
+	return (
+		<Tooltip>
+			<TooltipTrigger asChild>
+				<Info
+					className="size-3.5 text-muted-foreground"
+					aria-label={label}
+					data-testid="creator-aliases-indicator"
+				/>
+			</TooltipTrigger>
+			<TooltipContent>{label}</TooltipContent>
+		</Tooltip>
 	);
 }
