@@ -11,4 +11,4 @@ export type TaxonomyEntry = { id: number; name: string; itemCount: number };
 export type TaxonomyMutationResult = { status: "ok" } | { status: "conflict" };
 
 /** The saved-view filter keys that hold taxonomy names rather than ids. */
-export type TaxonomyFilterKey = "tags" | "genres";
+export type TaxonomyFilterKey = "tags" | "genres" | "creators";

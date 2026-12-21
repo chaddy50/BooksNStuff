@@ -9,6 +9,7 @@ vi.mock("#/features/screens/auth", () => ({ auth: {} }));
 import { MediaItemStatus, MediaItemType } from "#/lib/enums";
 import {
 	insertCreator,
+	insertCreatorAlias,
 	insertInstance,
 	insertMediaItem,
 	insertMediaItemCreator,
@@ -153,5 +154,51 @@ describe("fetchCreatorDetails", () => {
 		const details = await fetchCreatorDetails(creatorId, USER_A);
 
 		expect(details.items).toHaveLength(1);
+	});
+
+	it("returns an empty alias list for a creator with no aliases", async () => {
+		const creatorId = await insertCreator({ userId: USER_A, name: "Author" });
+
+		const details = await fetchCreatorDetails(creatorId, USER_A);
+
+		expect(details.aliases).toEqual([]);
+	});
+
+	it("returns every alias recorded for the creator, alphabetically", async () => {
+		const creatorId = await insertCreator({
+			userId: USER_A,
+			name: "Lucy Maud Montgomery",
+		});
+		await insertCreatorAlias({
+			userId: USER_A,
+			creatorId,
+			alias: "L. M. Montgomery",
+		});
+		await insertCreatorAlias({
+			userId: USER_A,
+			creatorId,
+			alias: "Lucy Maud Montgomery Macdonald",
+		});
+
+		const details = await fetchCreatorDetails(creatorId, USER_A);
+
+		expect(details.aliases).toEqual([
+			"L. M. Montgomery",
+			"Lucy Maud Montgomery Macdonald",
+		]);
+	});
+
+	it("includes aliases even when the creator has no items", async () => {
+		const creatorId = await insertCreator({ userId: USER_A, name: "Author" });
+		await insertCreatorAlias({
+			userId: USER_A,
+			creatorId,
+			alias: "Old Name",
+		});
+
+		const details = await fetchCreatorDetails(creatorId, USER_A);
+
+		expect(details.items).toEqual([]);
+		expect(details.aliases).toEqual(["Old Name"]);
 	});
 });

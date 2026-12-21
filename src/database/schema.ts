@@ -313,6 +313,33 @@ export const creators = pgTable(
 	],
 );
 
+export type Creator = typeof creators.$inferSelect;
+
+/**
+ * An alternate name a creator was previously known under, recorded when two
+ * creators are merged. `findOrCreateCreator` consults this before creating a
+ * new row, so a later import using the merged-away name lands on the
+ * surviving creator instead of recreating the duplicate.
+ */
+export const creatorAliases = pgTable(
+	"creator_aliases",
+	{
+		id: serial("id").primaryKey(),
+		userId: text("user_id").notNull(),
+		alias: text("alias").notNull(),
+		creatorId: integer("creator_id")
+			.notNull()
+			.references(() => creators.id, { onDelete: "cascade" }),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+	},
+	(table) => [
+		uniqueIndex("creator_aliases_userId_alias_unique").on(
+			table.userId,
+			table.alias,
+		),
+	],
+);
+
 /**
  * User-defined genres for categorizing media items.
  * Each genre is unique per user (name is case-sensitive).

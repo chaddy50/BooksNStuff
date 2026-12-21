@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
 	type ConsumptionInfo,
+	creatorAliases,
 	creators,
 	type FictionRating,
 	type FilterAndSortOptions,
@@ -70,6 +71,7 @@ export async function truncateAll() {
 			next_up_item_order,
 			media_items,
 			series,
+			creator_aliases,
 			creators,
 			genres,
 			tags,
@@ -289,6 +291,19 @@ export async function insertMediaItemCreator(options: {
 		mediaItemId: options.mediaItemId,
 		creatorId: options.creatorId,
 		position: options.position ?? 0,
+	});
+}
+
+/** Records an alternate name a creator was previously known under. */
+export async function insertCreatorAlias(options: {
+	userId: string;
+	creatorId: number;
+	alias: string;
+}): Promise<void> {
+	await testDb.insert(creatorAliases).values({
+		userId: options.userId,
+		creatorId: options.creatorId,
+		alias: options.alias,
 	});
 }
 
