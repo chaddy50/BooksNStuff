@@ -1,9 +1,10 @@
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "#/database/index";
 import { genres, mediaItemInstances, mediaItems } from "#/database/schema";
 import type { MediaItemType } from "#/lib/enums";
 import type { GenreDataPoint } from "../types";
+import { buildCompletedInRangeConditions } from "../utils.server";
 
 export async function fetchItemsCompletedByGenre(
 	userId: string,
@@ -11,8 +12,6 @@ export async function fetchItemsCompletedByGenre(
 	endDate: string,
 	mediaTypes?: MediaItemType[] | null,
 ): Promise<GenreDataPoint[]> {
-	const hasTypeFilter = mediaTypes && mediaTypes.length > 0;
-
 	const rows = await db
 		.select({
 			genre: genres.name,
@@ -23,11 +22,12 @@ export async function fetchItemsCompletedByGenre(
 		.innerJoin(genres, eq(mediaItems.genreId, genres.id))
 		.where(
 			and(
-				eq(mediaItems.userId, userId),
-				isNotNull(mediaItemInstances.completedAt),
-				sql`${mediaItemInstances.completedAt} >= ${startDate}`,
-				sql`${mediaItemInstances.completedAt} <= ${endDate}`,
-				hasTypeFilter ? inArray(mediaItems.type, mediaTypes) : undefined,
+				...buildCompletedInRangeConditions(
+					userId,
+					startDate,
+					endDate,
+					mediaTypes,
+				),
 			),
 		)
 		.groupBy(genres.name)
