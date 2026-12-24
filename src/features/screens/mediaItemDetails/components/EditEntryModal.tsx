@@ -1,4 +1,11 @@
-import { type Ref, useId, useImperativeHandle, useRef, useState } from "react";
+import {
+	type Ref,
+	useEffect,
+	useId,
+	useImperativeHandle,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { AutoResizeTextarea } from "#/components/AutoResizeTextarea";
 import { DeleteButton } from "#/components/DeleteButton";
@@ -20,7 +27,6 @@ import type {
 	ConsumptionInfo,
 	FictionRating,
 	SeasonReview,
-	UserSettings,
 } from "#/database/schema";
 import { ConsumptionEditor } from "#/features/screens/mediaItemDetails/components/history/components/instance/ConsumptionEditor";
 import { getDefaultConsumptionInfo } from "#/features/screens/mediaItemDetails/components/history/components/instance/consumptionUtils";
@@ -85,15 +91,6 @@ function emptyIfNullish(value: string | null | undefined): string {
 	return value ?? "";
 }
 
-function getInitialConsumptionInfo(
-	instance: EditEntryModalProps["instance"],
-	mediaItemType: MediaItemType,
-	settings: UserSettings | null | undefined,
-): ConsumptionInfo | null {
-	if (instance.consumptionInfo) return instance.consumptionInfo;
-	return getDefaultConsumptionInfo(mediaItemType, settings);
-}
-
 export function EditEntryModal({
 	open,
 	onClose,
@@ -120,9 +117,11 @@ export function EditEntryModal({
 		emptyIfNullish(instance.completedAt),
 	);
 	const [consumptionInfo, setConsumptionInfo] =
-		useState<ConsumptionInfo | null>(
-			getInitialConsumptionInfo(instance, mediaItemType, settings),
-		);
+		useState<ConsumptionInfo | null>(instance.consumptionInfo);
+	useEffect(() => {
+		if (consumptionInfo !== null || !settings) return;
+		setConsumptionInfo(getDefaultConsumptionInfo(mediaItemType, settings));
+	}, [settings, consumptionInfo, mediaItemType]);
 	const effectivePageCount = resolveEffectivePageCount(
 		mediaItemType,
 		pageCount,
