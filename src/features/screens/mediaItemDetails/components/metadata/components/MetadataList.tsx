@@ -149,12 +149,39 @@ function buildGenreRow(
 	};
 }
 
+function buildTagsRow(
+	tags: MediaItemDetails["tags"],
+	t: TFunction,
+): Row | null {
+	if (tags.length === 0) return null;
+
+	return {
+		label: t("mediaItem.tags"),
+		node: (
+			<span
+				className="flex flex-wrap gap-1.5"
+				data-testid="media-item-details-metadata-tags"
+			>
+				{tags.map((tag) => (
+					<span
+						key={tag}
+						className="px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs"
+					>
+						{tag}
+					</span>
+				))}
+			</span>
+		),
+	};
+}
+
 function buildMetadataRows(
 	type: MediaItemDetails["type"],
 	metadata: MediaItemDetails["metadata"],
 	releaseDate: MediaItemDetails["releaseDate"],
 	genreId: MediaItemDetails["genreId"],
 	genreName: MediaItemDetails["genreName"],
+	tags: MediaItemDetails["tags"],
 	t: TFunction,
 ): Row[] {
 	const typeFields: Field[] = metadata
@@ -170,23 +197,26 @@ function buildMetadataRows(
 		yearRow,
 		genreRow,
 		...typeFields.map((field) => ({ label: field.label, node: field.value })),
+		buildTagsRow(tags, t),
 	].filter((row): row is Row => row !== null);
 }
 
-// Creator, series, and tags live in the media item header instead; this list
-// covers release year, genre, and the remaining, less headline details.
+// Creator and series live in the media item header instead; this list covers
+// release year, genre, type-specific fields, and tags.
 export function MetadataList({
 	type,
 	metadata,
 	releaseDate,
 	genreId,
 	genreName,
+	tags,
 }: {
 	type: MediaItemDetails["type"];
 	metadata: MediaItemDetails["metadata"];
 	releaseDate: MediaItemDetails["releaseDate"];
 	genreId: MediaItemDetails["genreId"];
 	genreName: MediaItemDetails["genreName"];
+	tags: MediaItemDetails["tags"];
 }) {
 	const { t } = useTranslation();
 	const rows = buildMetadataRows(
@@ -195,6 +225,7 @@ export function MetadataList({
 		releaseDate,
 		genreId,
 		genreName,
+		tags,
 		t,
 	);
 
