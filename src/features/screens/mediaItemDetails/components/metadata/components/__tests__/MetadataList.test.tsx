@@ -26,13 +26,28 @@ const baseProps = {
 	releaseDate: null,
 	genreId: null,
 	genreName: null,
+	tags: [],
 };
 
 afterEach(cleanup);
 
-// Creator, series, and tags live in the media item header instead — this list
-// covers release year, genre, and type-specific fields.
+// Creator and series live in the media item header instead — this list covers
+// release year, genre, type-specific fields, and tags.
 describe("MetadataList", () => {
+	it("shows each tag", () => {
+		render(
+			<MetadataList
+				{...baseProps}
+				type={MediaItemType.BOOK}
+				metadata={null}
+				tags={["favorite", "cozy"]}
+			/>,
+		);
+
+		expect(screen.getByText("favorite")).toBeInTheDocument();
+		expect(screen.getByText("cozy")).toBeInTheDocument();
+	});
+
 	it("shows type-specific details like page count", () => {
 		render(
 			<MetadataList
@@ -121,6 +136,27 @@ describe("MetadataList", () => {
 			"href",
 			"/genre/3",
 		);
+	});
+
+	it("renders the tags row after the genre row", () => {
+		render(
+			<MetadataList
+				{...baseProps}
+				type={MediaItemType.BOOK}
+				metadata={null}
+				genreId={3}
+				genreName="Sci-Fi"
+				tags={["favorite"]}
+			/>,
+		);
+
+		const genreRow = screen.getByText("Sci-Fi");
+		const tagsRow = screen.getByTestId("media-item-details-metadata-tags");
+
+		expect(
+			genreRow.compareDocumentPosition(tagsRow) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 
 	it("returns nothing when there is no content left to show", () => {

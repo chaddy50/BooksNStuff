@@ -714,18 +714,13 @@ describe("MediaItemDetailsHeader", () => {
 		expect(screen.queryAllByRole("combobox")).toHaveLength(0);
 	});
 
-	it("shows the item's tags on their own line", () => {
+	it("never renders tags in the header — they live in the metadata list instead", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({ tags: ["favorite", "cozy"] }),
 		});
 
-		expect(screen.getByText("favorite")).toBeInTheDocument();
-		expect(screen.getByText("cozy")).toBeInTheDocument();
-	});
-
-	it("omits the tags row when there are no tags", () => {
-		renderMediaItemDetailsHeader();
-
+		expect(screen.queryByText("favorite")).not.toBeInTheDocument();
+		expect(screen.queryByText("cozy")).not.toBeInTheDocument();
 		expect(
 			screen.queryByTestId("media-item-details-header-tags"),
 		).not.toBeInTheDocument();

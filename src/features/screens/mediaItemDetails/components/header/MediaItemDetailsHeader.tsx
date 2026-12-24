@@ -25,7 +25,6 @@ import { MediaItemDetailsHeaderCurrentInstance } from "./MediaItemDetailsHeaderC
 import { MediaItemDetailsHeaderMetaList } from "./MediaItemDetailsHeaderMetaList";
 import { MediaItemDetailsHeaderQueueActions } from "./MediaItemDetailsHeaderQueueActions";
 import { MediaItemDetailsHeaderReviewModal } from "./MediaItemDetailsHeaderReviewModal";
-import { MediaItemDetailsHeaderTags } from "./MediaItemDetailsHeaderTags";
 
 interface MediaItemDetailsHeaderProps {
 	mediaItemDetails: MediaItemDetails;
@@ -141,7 +140,6 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 						<MediaItemDetailsHeaderMetaList
 							mediaItemDetails={mediaItemDetails}
 						/>
-						<MediaItemDetailsHeaderTags tags={mediaItemDetails.tags} />
 
 						{mediaItemDetails.status !== MediaItemStatus.COMPLETED && (
 							<RatingStars rating={rating} />

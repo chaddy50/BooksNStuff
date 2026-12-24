@@ -23,6 +23,7 @@ export function OverviewTab(props: OverviewTabProps) {
 					releaseDate={mediaItemDetails.releaseDate}
 					genreId={mediaItemDetails.genreId}
 					genreName={mediaItemDetails.genreName}
+					tags={mediaItemDetails.tags}
 				/>
 			</div>
 		</div>
