@@ -1,10 +1,13 @@
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "#/database/index";
 import { mediaItemInstances, mediaItems } from "#/database/schema";
 import type { MediaItemType } from "#/lib/enums";
 import type { ReportDataPoint } from "../types";
-import { buildMonthRange } from "../utils.server";
+import {
+	buildCompletedInRangeConditions,
+	buildMonthRange,
+} from "../utils.server";
 
 export async function fetchItemsCompletedByMonth(
 	userId: string,
@@ -12,8 +15,6 @@ export async function fetchItemsCompletedByMonth(
 	endDate: string,
 	mediaTypes?: MediaItemType[] | null,
 ): Promise<ReportDataPoint[]> {
-	const hasTypeFilter = mediaTypes && mediaTypes.length > 0;
-
 	const rows = await db
 		.select({
 			month: sql<string>`to_char(${mediaItemInstances.completedAt}, 'YYYY-MM')`,
@@ -23,11 +24,12 @@ export async function fetchItemsCompletedByMonth(
 		.innerJoin(mediaItems, eq(mediaItemInstances.mediaItemId, mediaItems.id))
 		.where(
 			and(
-				eq(mediaItems.userId, userId),
-				isNotNull(mediaItemInstances.completedAt),
-				sql`${mediaItemInstances.completedAt} >= ${startDate}`,
-				sql`${mediaItemInstances.completedAt} <= ${endDate}`,
-				hasTypeFilter ? inArray(mediaItems.type, mediaTypes) : undefined,
+				...buildCompletedInRangeConditions(
+					userId,
+					startDate,
+					endDate,
+					mediaTypes,
+				),
 			),
 		)
 		.groupBy(sql`to_char(${mediaItemInstances.completedAt}, 'YYYY-MM')`)

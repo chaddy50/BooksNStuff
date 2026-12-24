@@ -1,9 +1,10 @@
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "#/database/index";
 import { genres, mediaItemInstances, mediaItems } from "#/database/schema";
 import type { MediaItemType } from "#/lib/enums";
 import type { AverageScoreDataPoint } from "../types";
+import { buildCompletedInRangeConditions } from "../utils.server";
 
 export async function fetchAverageScoreByGenre(
 	userId: string,
@@ -11,8 +12,6 @@ export async function fetchAverageScoreByGenre(
 	endDate: string,
 	mediaTypes?: MediaItemType[] | null,
 ): Promise<AverageScoreDataPoint[]> {
-	const hasTypeFilter = mediaTypes && mediaTypes.length > 0;
-
 	const rows = await db
 		.select({
 			genre: genres.name,
@@ -24,14 +23,15 @@ export async function fetchAverageScoreByGenre(
 		.innerJoin(genres, eq(mediaItems.genreId, genres.id))
 		.where(
 			and(
-				eq(mediaItems.userId, userId),
+				...buildCompletedInRangeConditions(
+					userId,
+					startDate,
+					endDate,
+					mediaTypes,
+				),
 				// A cleared rating is stored as 0 (not NULL) by the instance editor,
 				// so it must be excluded here too or it drags the average toward zero.
 				sql`${mediaItemInstances.rating} > 0`,
-				isNotNull(mediaItemInstances.completedAt),
-				sql`${mediaItemInstances.completedAt} >= ${startDate}`,
-				sql`${mediaItemInstances.completedAt} <= ${endDate}`,
-				hasTypeFilter ? inArray(mediaItems.type, mediaTypes) : undefined,
 			),
 		)
 		.groupBy(genres.name)

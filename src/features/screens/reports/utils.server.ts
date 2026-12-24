@@ -1,3 +1,7 @@
+import { eq, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
+
+import { mediaItemInstances, mediaItems } from "#/database/schema";
+import type { MediaItemType } from "#/lib/enums";
 import type { ReportDataPoint } from "./types";
 
 /**
@@ -7,6 +11,27 @@ import type { ReportDataPoint } from "./types";
  */
 
 export { getYearToDateRange } from "./utils";
+
+/**
+ * Shared filter conditions for Insights reports scoped to a user's items
+ * completed within a date range, with an optional media-type filter.
+ */
+export function buildCompletedInRangeConditions(
+	userId: string,
+	startDate: string,
+	endDate: string,
+	mediaTypes?: MediaItemType[] | null,
+): (SQL | undefined)[] {
+	const hasTypeFilter = mediaTypes && mediaTypes.length > 0;
+
+	return [
+		eq(mediaItems.userId, userId),
+		isNotNull(mediaItemInstances.completedAt),
+		sql`${mediaItemInstances.completedAt} >= ${startDate}`,
+		sql`${mediaItemInstances.completedAt} <= ${endDate}`,
+		hasTypeFilter ? inArray(mediaItems.type, mediaTypes) : undefined,
+	];
+}
 
 /**
  * Builds an ascending array of calendar months from startDate's month through
