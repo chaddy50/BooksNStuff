@@ -11,18 +11,13 @@ import type {
 	MediaItemType,
 	PurchaseStatus,
 } from "#/lib/enums";
+import { toggleInArray } from "#/lib/utils";
 import type {
 	CompletionDateMode,
 	FiltersProps,
 	SeriesOngoingFilter,
 } from "./components/Filters";
 import type { SortingOptionsProps } from "./components/SortingOptions";
-
-function toggleInArray<T>(array: T[], value: T): T[] {
-	return array.includes(value)
-		? array.filter((item) => item !== value)
-		: [...array, value];
-}
 
 export function useFilterAndSortFormState(
 	initialSubject: ViewSubject,

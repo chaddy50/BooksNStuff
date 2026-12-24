@@ -37,6 +37,12 @@ export function withSelectedFirst<T>(
 	return [...selected, ...unselected];
 }
 
+export function toggleInArray<T>(array: T[], value: T): T[] {
+	return array.includes(value)
+		? array.filter((item) => item !== value)
+		: [...array, value];
+}
+
 /**
  * Structural comparison for plain data — primitives, arrays, and plain objects.
  * Object key order is ignored. `Date`, `Map`, `Set`, and class instances are out

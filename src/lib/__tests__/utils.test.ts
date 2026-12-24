@@ -5,6 +5,7 @@ import {
 	getLocalDateString,
 	isDeepEqual,
 	naturalListSeparator,
+	toggleInArray,
 	withSelectedFirst,
 } from "../utils";
 
@@ -187,6 +188,20 @@ describe("withSelectedFirst", () => {
 
 	it("returns an empty list unchanged", () => {
 		expect(withSelectedFirst([], () => true)).toEqual([]);
+	});
+});
+
+describe("toggleInArray", () => {
+	it("adds the value when it is not present", () => {
+		expect(toggleInArray(["a", "b"], "c")).toEqual(["a", "b", "c"]);
+	});
+
+	it("removes the value when it is present", () => {
+		expect(toggleInArray(["a", "b", "c"], "b")).toEqual(["a", "c"]);
+	});
+
+	it("adds to an empty array", () => {
+		expect(toggleInArray([], "a")).toEqual(["a"]);
 	});
 });
 

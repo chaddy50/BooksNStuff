@@ -6,6 +6,7 @@ import { TopBar } from "#/features/navigation/topBar/TopBar";
 import { applyInsightsDateRangeDefaults } from "#/features/screens/reports/utils";
 import { updateUserSettings } from "#/features/screens/settings/settings";
 import type { MediaItemType } from "#/lib/enums";
+import { toggleInArray } from "#/lib/utils";
 import { DateRangePicker } from "./components/dateRangePicker/DateRangePicker";
 import { ItemTypeFilter } from "./components/ItemTypeFilter";
 import { ReportTile } from "./components/ReportTile";
@@ -33,10 +34,7 @@ export function InsightsScreen() {
 	}
 
 	function handleToggleItemType(itemType: MediaItemType) {
-		const nextItemTypes = itemTypes.includes(itemType)
-			? itemTypes.filter((type) => type !== itemType)
-			: [...itemTypes, itemType];
-		return persistItemTypes(nextItemTypes);
+		return persistItemTypes(toggleInArray(itemTypes, itemType));
 	}
 
 	function handleClearItemTypes() {
