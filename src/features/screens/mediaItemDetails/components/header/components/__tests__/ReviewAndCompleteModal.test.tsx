@@ -97,6 +97,34 @@ describe("ReviewAndCompleteModal", () => {
 		});
 	});
 
+	it("marks complete without clearing the instance's startedAt or consumptionInfo", async () => {
+		const { saveInstance } = await import(
+			"#/features/screens/mediaItemDetails/mediaItemDetails"
+		);
+		vi.mocked(saveInstance).mockClear();
+
+		render(
+			<ReviewAndCompleteModal
+				{...baseProps}
+				mediaItemType={MediaItemType.BOOK}
+				instance={{
+					...baseInstance,
+					startedAt: "2024-03-10",
+					consumptionInfo: { method: "ebook" },
+				}}
+			/>,
+		);
+
+		fireEvent.click(screen.getByText("mediaItemDetails.markComplete"));
+
+		expect(saveInstance).toHaveBeenCalledWith({
+			data: expect.objectContaining({
+				startedAt: "2024-03-10",
+				consumptionInfo: { method: "ebook" },
+			}),
+		});
+	});
+
 	it("does not render season-review UI for a non-TV-show item", () => {
 		render(
 			<ReviewAndCompleteModal
