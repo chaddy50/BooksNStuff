@@ -151,13 +151,19 @@ describe("MediaItemDetailsHeader", () => {
 		).toBeTruthy();
 	});
 
-	it("never renders status/purchase status controls in the header — they live in the edit popup", () => {
+	it("never renders the completion-status combobox in the header — it lives in the edit popup", () => {
 		renderMediaItemDetailsHeader();
 
 		expect(screen.queryAllByRole("combobox")).toHaveLength(0);
 	});
 
-	it("hides the status and purchase status controls when an instance is in progress", () => {
+	it("renders the purchase-status chip in the header instead of hiding it behind the edit popup", () => {
+		renderMediaItemDetailsHeader();
+
+		expect(screen.getByTestId("purchase-status-trigger")).toBeInTheDocument();
+	});
+
+	it("hides the completion-status combobox, but keeps the purchase-status chip, when an instance is in progress", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({
 				instances: [
@@ -167,6 +173,7 @@ describe("MediaItemDetailsHeader", () => {
 		});
 
 		expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+		expect(screen.getByTestId("purchase-status-trigger")).toBeInTheDocument();
 	});
 
 	it("renders the title and an Edit button", () => {
@@ -385,7 +392,7 @@ describe("MediaItemDetailsHeader", () => {
 		expect(metaList.parentElement).not.toBe(heading);
 	});
 
-	it("shows only the start button, with no status/purchase controls, when there are no instances at all", () => {
+	it("shows only the start button, with no completion-status combobox, when there are no instances at all", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({
 				status: "waiting_for_next_release",
@@ -428,7 +435,7 @@ describe("MediaItemDetailsHeader", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("hides the status and purchase status controls, and shows a Next Up secondary action, for a backlog item", () => {
+	it("hides the completion-status combobox, and shows a Next Up secondary action, for a backlog item", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({
 				status: "backlog",
@@ -516,7 +523,7 @@ describe("MediaItemDetailsHeader", () => {
 		);
 	});
 
-	it("hides the status and purchase status controls, and shows a Backlog secondary action, for a next-up item", () => {
+	it("hides the completion-status combobox, and shows a Backlog secondary action, for a next-up item", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({
 				status: "next_up",
@@ -672,7 +679,7 @@ describe("MediaItemDetailsHeader", () => {
 		).toBeInTheDocument();
 	});
 
-	it("shows the most recent rating, a last-read caption, and a type-specific reread button when the item is done, with no status/purchase controls", () => {
+	it("shows the most recent rating, a last-read caption, and a type-specific reread button when the item is done, with no completion-status combobox", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({
 				status: "done",
@@ -695,9 +702,10 @@ describe("MediaItemDetailsHeader", () => {
 			screen.getByRole("button", { name: "mediaItemDetails.reread" }),
 		).toBeInTheDocument();
 		expect(screen.queryAllByRole("combobox")).toHaveLength(0);
+		expect(screen.getByTestId("purchase-status-trigger")).toBeInTheDocument();
 	});
 
-	it("shows a Next Up secondary action for a waiting-for-next-release item, with no status/purchase controls", () => {
+	it("shows a Next Up secondary action for a waiting-for-next-release item, with no completion-status combobox", () => {
 		renderMediaItemDetailsHeader({
 			mediaItemDetails: makeMediaItemDetails({
 				status: "waiting_for_next_release",
