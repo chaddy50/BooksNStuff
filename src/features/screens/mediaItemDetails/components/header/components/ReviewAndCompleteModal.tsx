@@ -93,7 +93,9 @@ export function ReviewAndCompleteModal({
 			rating: rating.toFixed(1),
 			fictionRating: fictionRating ?? undefined,
 			reviewText: reviewText || undefined,
+			startedAt: instance.startedAt ?? undefined,
 			completedAt: getLocalDateString(new Date()),
+			consumptionInfo: instance.consumptionInfo ?? undefined,
 			seasonReviews: toSaveableSeasonReviews(seasonReviewsEditor.seasonReviews),
 			today: getLocalDateString(new Date()),
 		};
