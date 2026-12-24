@@ -32,7 +32,7 @@ export const en = {
 	},
 	purchaseStatus: {
 		not_purchased: "Not Purchased",
-		want_to_buy: "Want to Buy",
+		want_to_buy: "Want to Purchase",
 		purchased: "Purchased",
 	},
 	status: {

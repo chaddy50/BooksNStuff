@@ -23,6 +23,7 @@ import { getLocalDateString } from "#/lib/utils";
 import { DropMediaItemDialog } from "./components/DropMediaItemDialog";
 import { MediaItemDetailsHeaderCurrentInstance } from "./MediaItemDetailsHeaderCurrentInstance";
 import { MediaItemDetailsHeaderMetaList } from "./MediaItemDetailsHeaderMetaList";
+import { MediaItemDetailsHeaderPurchaseStatus } from "./MediaItemDetailsHeaderPurchaseStatus";
 import { MediaItemDetailsHeaderQueueActions } from "./MediaItemDetailsHeaderQueueActions";
 import { MediaItemDetailsHeaderReviewModal } from "./MediaItemDetailsHeaderReviewModal";
 
@@ -138,6 +139,9 @@ export function MediaItemDetailsHeader(props: MediaItemDetailsHeaderProps) {
 					>
 						<Title mediaItemDetails={mediaItemDetails} className="pr-10" />
 						<MediaItemDetailsHeaderMetaList
+							mediaItemDetails={mediaItemDetails}
+						/>
+						<MediaItemDetailsHeaderPurchaseStatus
 							mediaItemDetails={mediaItemDetails}
 						/>
 
