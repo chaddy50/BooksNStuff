@@ -238,6 +238,43 @@ describe("EditEntryModal", () => {
 		);
 	});
 
+	it("applies the user's default consumption method once settings resolve after the instance has no saved method", async () => {
+		const { useUserSettings } = await import(
+			"#/components/hooks/useUserSettings"
+		);
+		const { saveInstance } = await import(
+			"#/features/screens/mediaItemDetails/mediaItemDetails"
+		);
+		vi.mocked(saveInstance).mockClear();
+
+		const { rerender } = render(
+			<EditEntryModal
+				{...baseProps}
+				instance={{ ...baseInstance, consumptionInfo: null }}
+			/>,
+		);
+
+		vi.mocked(useUserSettings).mockReturnValue({
+			data: { defaultBookConsumptionMethod: "paperback" },
+		} as unknown as MockedUserSettings);
+		rerender(
+			<EditEntryModal
+				{...baseProps}
+				instance={{ ...baseInstance, consumptionInfo: null }}
+			/>,
+		);
+
+		fireEvent.click(screen.getByText("mediaItemDetails.save"));
+
+		await vi.waitFor(() =>
+			expect(saveInstance).toHaveBeenCalledWith({
+				data: expect.objectContaining({
+					consumptionInfo: { method: "paperback" },
+				}),
+			}),
+		);
+	});
+
 	it("closes from the header's Close button at a mobile viewport", () => {
 		isMobile = true;
 		const onClose = vi.fn();
