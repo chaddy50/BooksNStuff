@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { DeleteConfirmationDialog } from "#/components/DeleteConfirmationDialog";
 import { useDeleteConfirmation } from "#/components/hooks/useDeleteConfirmation";
 import { TopBar } from "#/features/navigation/topBar/TopBar";
+import { AddPodcastArc } from "./components/AddPodcastArc";
 import { MissingSeriesItems } from "./components/MissingSeriesItems";
 import { SeriesDetailsHeader } from "./components/SeriesDetailsHeader";
 import { SeriesDetailsOverview } from "./components/SeriesDetailsOverview";
@@ -50,6 +51,11 @@ export function SeriesDetailsScreen() {
 				<MissingSeriesItems
 					seriesId={seriesDetails.id}
 					seriesType={seriesDetails.type}
+				/>
+				<AddPodcastArc
+					seriesType={seriesDetails.type}
+					seriesName={seriesDetails.name}
+					items={seriesDetails.items}
 				/>
 			</div>
 		</div>
