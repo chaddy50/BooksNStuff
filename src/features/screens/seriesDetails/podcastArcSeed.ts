@@ -7,6 +7,22 @@ export type PodcastArcSeed = {
 	genres?: string[];
 };
 
+function toPodcastArcSeed(item: SeriesItem): PodcastArcSeed | null {
+	const metadata = (item.metadata ?? {}) as Record<string, unknown>;
+	const feedUrl =
+		typeof metadata.feedUrl === "string" ? metadata.feedUrl : undefined;
+	if (!feedUrl) return null;
+
+	return {
+		feedUrl,
+		coverImageUrl: item.coverImageUrl ?? undefined,
+		creator: item.creatorName ?? undefined,
+		genres: Array.isArray(metadata.genres)
+			? (metadata.genres as string[])
+			: undefined,
+	};
+}
+
 /**
  * The feed URL (plus cover/creator/genres) to seed a new arc's episode picker
  * with, taken from the first sibling item that has one. Every item in a
@@ -16,19 +32,8 @@ export type PodcastArcSeed = {
  */
 export function findPodcastArcSeed(items: SeriesItem[]): PodcastArcSeed | null {
 	for (const item of items) {
-		const metadata = (item.metadata ?? {}) as Record<string, unknown>;
-		const feedUrl =
-			typeof metadata.feedUrl === "string" ? metadata.feedUrl : undefined;
-		if (!feedUrl) continue;
-
-		return {
-			feedUrl,
-			coverImageUrl: item.coverImageUrl ?? undefined,
-			creator: item.creatorName ?? undefined,
-			genres: Array.isArray(metadata.genres)
-				? (metadata.genres as string[])
-				: undefined,
-		};
+		const seed = toPodcastArcSeed(item);
+		if (seed) return seed;
 	}
 	return null;
 }

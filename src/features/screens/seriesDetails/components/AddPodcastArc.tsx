@@ -64,7 +64,9 @@ export function AddPodcastArc({
 				isOpen={isPickerOpen}
 				onClose={() => setIsPickerOpen(false)}
 				podcast={podcastSearchResult}
-				onArcsCreated={() => void router.invalidate()}
+				onArcsCreated={() => {
+					router.invalidate();
+				}}
 			/>
 		</div>
 	);
