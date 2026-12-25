@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 function xmlResponse(body: string, { ok = true }: { ok?: boolean } = {}) {
-	return { ok, status: ok ? 200 : 500, text: async () => body };
+	return { ok, status: ok ? 200 : 500, text: () => body };
 }
 
 function feedWithItem(itemXml: string): string {
