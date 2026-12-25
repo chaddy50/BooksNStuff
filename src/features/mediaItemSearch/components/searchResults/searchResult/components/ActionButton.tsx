@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useToast } from "#/components/hooks/useToast";
 import { Button } from "#/components/ui/button";
 import type { ExternalSearchResult } from "#/features/mediaItemSearch/api/types";
-import { PodcastArcPickerDialog } from "#/features/mediaItemSearch/components/PodcastArcPickerDialog";
+import { PodcastArcPickerDialog } from "#/features/mediaItemSearch/components/podcastArcPicker/PodcastArcPickerDialog";
 import { addToLibrary } from "#/features/mediaItemSearch/mediaItemSearch";
 import { MediaItemType } from "#/lib/enums";
 

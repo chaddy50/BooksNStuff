@@ -25,9 +25,12 @@ vi.mock("#/features/mediaItemSearch/mediaItemSearch", () => ({
 	addToLibrary: vi.fn(),
 }));
 
-vi.mock("#/features/mediaItemSearch/components/PodcastArcPickerDialog", () => ({
-	PodcastArcPickerDialog: () => null,
-}));
+vi.mock(
+	"#/features/mediaItemSearch/components/podcastArcPicker/PodcastArcPickerDialog",
+	() => ({
+		PodcastArcPickerDialog: () => null,
+	}),
+);
 
 const baseResult: ExternalSearchResult = {
 	externalId: "123",

@@ -189,11 +189,9 @@ export const en = {
 	},
 	podcast: {
 		addArc: "Add Arc",
-		selectEpisodes: "Select episodes",
 		loadingEpisodes: "Loading episodes...",
 		noEpisodes: "No episodes found.",
 		episodeLoadError: "Failed to load episodes.",
-		addArcError: "Failed to add arc.",
 		arcTitle: "Arc title",
 		arcPickerDescription: "Select the episodes included in this arc.",
 		arcTitlePlaceholder: "e.g. Blueprint for Armageddon",
@@ -201,13 +199,34 @@ export const en = {
 		episodesCount: "episodes",
 		editArcTitle: "Edit Arc Episodes",
 		editEpisodes: "Edit episodes",
-		shiftClickHint: "Shift-click to select a range",
+		alreadyInLibrary: "In Library",
+		newArcBadge: "New",
+		removeFromQueue: "Remove",
+		renameQueuedArc: "Rename",
+		searchEpisodesPlaceholder: "Search episodes...",
+		noMatchingEpisodes: "No episodes match your search.",
 		fewEpisodesHint:
 			"Fewer episodes than expected? This podcast may require a subscriber feed URL.",
 		useSubscriberFeed: "Use subscriber feed URL",
 		hideSubscriberFeed: "Hide subscriber feed URL",
 		subscriberFeedPlaceholder: "Paste your private subscriber feed URL",
 		loadEpisodes: "Load episodes",
+		episodeCount_one: "{{count}} episode",
+		episodeCount_other: "{{count}} episodes",
+		showEpisodes: "Show episodes",
+		hideEpisodes: "Hide episodes",
+		addAllRemaining_one:
+			"Add all {{count}} remaining episode as an individual arc",
+		addAllRemaining_other:
+			"Add all {{count}} remaining episodes as individual arcs",
+		addSelectedAsArc: "Add 1 selected episode as an arc",
+		groupSelectedIntoArc_other:
+			"Group {{count}} selected episodes into one arc",
+		addSelectedAsIndividualArcs_other:
+			"Add {{count}} selected episodes as individual arcs",
+		createArcsButton_one: "Create {{count}} new arc",
+		createArcsButton_other: "Create {{count}} new arcs",
+		addArcsError: "Failed to create arcs.",
 	},
 	rating: {
 		outOfFive: "{{rating}} out of 5",

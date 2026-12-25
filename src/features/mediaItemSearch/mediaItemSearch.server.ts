@@ -270,62 +270,99 @@ export type AddPodcastArcInput = {
 	status: MediaItemStatus;
 };
 
-// skipcq: JS-R1005 - mostly pre-existing complexity from find-or-create series/creator plus an idempotency check; this PR added a single line to it (the syncMediaItemCreators call)
-export async function handleAddPodcastArc(
-	data: AddPodcastArcInput,
+async function resolvePodcastSeriesId(
+	podcastTitle: string,
 	userId: string,
-): Promise<{ mediaItemId: number }> {
-	// Find or create the podcast series for this user
+): Promise<number> {
 	const [existingSeries] = await db
 		.select({ id: series.id })
 		.from(series)
 		.where(
 			and(
-				eq(series.name, data.podcastTitle),
+				eq(series.name, podcastTitle),
 				eq(series.type, MediaItemType.PODCAST),
 				eq(series.userId, userId),
 			),
 		);
 
-	let seriesId: number;
 	if (existingSeries) {
-		seriesId = existingSeries.id;
-	} else {
-		const [newSeries] = await db
-			.insert(series)
-			.values({
-				userId,
-				name: data.podcastTitle,
-				type: MediaItemType.PODCAST,
-			})
-			.returning({ id: series.id });
-		if (!newSeries) throw new Error("Failed to create podcast series");
-		seriesId = newSeries.id;
+		return existingSeries.id;
 	}
 
-	// Find or create a creator for this podcast arc
-	let arcCreatorId: number | null = null;
-	if (data.arcMetadata.creator) {
-		let biography: string | null = null;
-		if (data.arcMetadata.feedUrl) {
-			const channelInfo = await itunes.fetchPodcastChannelInfo(
-				data.arcMetadata.feedUrl,
-			);
-			biography = channelInfo?.description ?? null;
-		}
-		arcCreatorId = await findOrCreateCreator(
-			data.arcMetadata.creator,
+	const [newSeries] = await db
+		.insert(series)
+		.values({
 			userId,
-			biography,
-		);
-	}
+			name: podcastTitle,
+			type: MediaItemType.PODCAST,
+		})
+		.returning({ id: series.id });
+	if (!newSeries) throw new Error("Failed to create podcast series");
+	return newSeries.id;
+}
 
-	// Compute a deterministic externalId so that re-adding the same arc is idempotent.
-	// Primary key: sorted episode GUIDs (stable regardless of arc title).
-	// Fallback: podcastTitle + arcTitle when GUIDs are not available.
-	const externalId = data.arcMetadata.episodeGuids?.length
-		? `itunes-arc-guids:${[...data.arcMetadata.episodeGuids].sort().join(",")}`
-		: `itunes-arc:${data.podcastTitle}:${data.arcTitle}`;
+/** Looks up the podcast's series row without creating one. */
+async function findPodcastSeriesId(
+	podcastTitle: string,
+	userId: string,
+): Promise<number | null> {
+	const [existingSeries] = await db
+		.select({ id: series.id })
+		.from(series)
+		.where(
+			and(
+				eq(series.name, podcastTitle),
+				eq(series.type, MediaItemType.PODCAST),
+				eq(series.userId, userId),
+			),
+		);
+	return existingSeries?.id ?? null;
+}
+
+async function resolvePodcastArcCreatorId(
+	creator: string | undefined,
+	feedUrl: string | undefined,
+	userId: string,
+): Promise<number | null> {
+	if (!creator) return null;
+
+	let biography: string | null = null;
+	if (feedUrl) {
+		const channelInfo = await itunes.fetchPodcastChannelInfo(feedUrl);
+		biography = channelInfo?.description ?? null;
+	}
+	return findOrCreateCreator(creator, userId, biography);
+}
+
+// Compute a deterministic externalId so that re-adding the same arc is idempotent.
+// Primary key: sorted episode GUIDs (stable regardless of arc title).
+// Fallback: podcastTitle + arcTitle when GUIDs are not available.
+function computePodcastArcExternalId(
+	podcastTitle: string,
+	arcTitle: string,
+	episodeGuids: string[] | undefined,
+): string {
+	return episodeGuids?.length
+		? `itunes-arc-guids:${[...episodeGuids].sort().join(",")}`
+		: `itunes-arc:${podcastTitle}:${arcTitle}`;
+}
+
+export async function handleAddPodcastArc(
+	data: AddPodcastArcInput,
+	userId: string,
+): Promise<{ mediaItemId: number }> {
+	const seriesId = await resolvePodcastSeriesId(data.podcastTitle, userId);
+	const arcCreatorId = await resolvePodcastArcCreatorId(
+		data.arcMetadata.creator,
+		data.arcMetadata.feedUrl,
+		userId,
+	);
+
+	const externalId = computePodcastArcExternalId(
+		data.podcastTitle,
+		data.arcTitle,
+		data.arcMetadata.episodeGuids,
+	);
 
 	// Return early if the user already has this arc in their library
 	const [existingItem] = await db
@@ -362,6 +399,132 @@ export async function handleAddPodcastArc(
 	await syncMediaItemCreators(mediaItemId, toCreatorIdList(arcCreatorId));
 	await syncSeriesStatus(seriesId, userId);
 	return { mediaItemId };
+}
+
+export type ExistingPodcastArc = {
+	mediaItemId: number;
+	arcTitle: string;
+	episodeNumbers: number[];
+	episodeTitles: string[];
+};
+
+function lowestEpisodeNumber(arc: ExistingPodcastArc): number {
+	return arc.episodeNumbers.length > 0
+		? Math.min(...arc.episodeNumbers)
+		: Number.POSITIVE_INFINITY;
+}
+
+export async function handleGetExistingPodcastArcs(
+	podcastTitle: string,
+	userId: string,
+): Promise<ExistingPodcastArc[]> {
+	const seriesId = await findPodcastSeriesId(podcastTitle, userId);
+	if (!seriesId) return [];
+
+	const arcRows = await db
+		.select({
+			id: mediaItems.id,
+			title: mediaItems.title,
+			metadata: mediaItems.metadata,
+		})
+		.from(mediaItems)
+		.where(
+			and(
+				eq(mediaItems.seriesId, seriesId),
+				eq(mediaItems.userId, userId),
+				eq(mediaItems.type, MediaItemType.PODCAST),
+			),
+		);
+
+	const arcs = arcRows.map((row) => {
+		const metadata = row.metadata as PodcastArcMetadata | null;
+		return {
+			mediaItemId: row.id,
+			arcTitle: row.title,
+			episodeNumbers: metadata?.episodeNumbers ?? [],
+			episodeTitles: metadata?.episodeTitles ?? [],
+		};
+	});
+
+	return arcs.sort(
+		(arcA, arcB) => lowestEpisodeNumber(arcA) - lowestEpisodeNumber(arcB),
+	);
+}
+
+export type AddPodcastArcsInput = {
+	podcastTitle: string;
+	podcastCoverImageUrl?: string;
+	creator?: string;
+	genres?: string[];
+	feedUrl?: string;
+	arcs: Array<{
+		arcTitle: string;
+		episodeGuids: string[];
+		episodeNumbers?: number[];
+		episodeTitles?: string[];
+		totalDuration?: number;
+		firstPublishedAt?: string;
+		lastPublishedAt?: string;
+	}>;
+};
+
+export async function handleAddPodcastArcs(
+	data: AddPodcastArcsInput,
+	userId: string,
+): Promise<{ seriesId: number; mediaItemIds: number[] }> {
+	const seriesId = await resolvePodcastSeriesId(data.podcastTitle, userId);
+	const creatorId = await resolvePodcastArcCreatorId(
+		data.creator,
+		data.feedUrl,
+		userId,
+	);
+
+	const mediaItemIds = await db.transaction(async (tx) => {
+		const ids: number[] = [];
+		for (const arc of data.arcs) {
+			const arcMetadata: PodcastArcMetadata = {
+				creator: data.creator,
+				genres: data.genres,
+				feedUrl: data.feedUrl,
+				episodeNumbers: arc.episodeNumbers,
+				episodeTitles: arc.episodeTitles,
+				episodeGuids: arc.episodeGuids,
+				totalDuration: arc.totalDuration,
+				firstPublishedAt: arc.firstPublishedAt,
+				lastPublishedAt: arc.lastPublishedAt,
+			};
+			const externalId = computePodcastArcExternalId(
+				data.podcastTitle,
+				arc.arcTitle,
+				arc.episodeGuids,
+			);
+			const mediaItemId = await insertLibraryEntry(
+				userId,
+				{
+					type: MediaItemType.PODCAST,
+					title: arc.arcTitle,
+					description: null,
+					coverImageUrl: data.podcastCoverImageUrl ?? null,
+					releaseDate: arc.firstPublishedAt ?? null,
+					externalId,
+					externalSource: "itunes",
+					metadata: arcMetadata,
+				},
+				seriesId,
+				creatorId,
+				MediaItemStatus.BACKLOG,
+				tx,
+			);
+			ids.push(mediaItemId);
+		}
+		return ids;
+	});
+
+	for (const mediaItemId of mediaItemIds) {
+		await syncMediaItemCreators(mediaItemId, toCreatorIdList(creatorId));
+	}
+	await syncSeriesStatus(seriesId, userId);
+	return { seriesId, mediaItemIds };
 }
 
 export type CreateCustomItemInput = {
@@ -530,19 +693,22 @@ type ItemMetadataValues = {
 	metadata: Record<string, unknown>;
 };
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 async function insertLibraryEntry(
 	userId: string,
 	values: ItemMetadataValues,
 	seriesId: number | null,
 	creatorId: number | null,
 	status: MediaItemStatus = MediaItemStatus.BACKLOG,
+	executor: typeof db | Tx = db,
 ): Promise<number> {
 	const purchaseStatus =
 		values.type === MediaItemType.PODCAST
 			? PurchaseStatus.FREE
 			: PurchaseStatus.NOT_PURCHASED;
 
-	const [newItem] = await db
+	const [newItem] = await executor
 		.insert(mediaItems)
 		.values({
 			userId,
@@ -558,7 +724,7 @@ async function insertLibraryEntry(
 	if (newItem) return newItem.id;
 
 	// Lost a race against a concurrent add of the same external item.
-	const [existing] = await db
+	const [existing] = await executor
 		.select({ id: mediaItems.id })
 		.from(mediaItems)
 		.where(
