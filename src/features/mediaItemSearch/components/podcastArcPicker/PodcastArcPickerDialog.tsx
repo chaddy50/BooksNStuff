@@ -195,12 +195,14 @@ function buildDerivedEpisodeData(
 }
 
 function shouldSkipScrollToSelected(
+	isEditMode: boolean,
 	searchedEpisodes: PodcastEpisode[],
 	selectedGuids: Set<string>,
 	hasScrolled: boolean,
 	hasListElement: boolean,
 ): boolean {
 	return (
+		!isEditMode ||
 		searchedEpisodes.length === 0 ||
 		selectedGuids.size === 0 ||
 		hasScrolled ||
@@ -334,6 +336,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 	useEffect(() => {
 		if (
 			shouldSkipScrollToSelected(
+				isEditMode,
 				searchedEpisodes,
 				selectedGuids,
 				hasScrolledRef.current,
@@ -355,7 +358,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 		);
 		target?.scrollIntoView({ block: "start" });
 		hasScrolledRef.current = true;
-	}, [searchedEpisodes, selectedGuids]);
+	}, [isEditMode, searchedEpisodes, selectedGuids]);
 
 	function handleEpisodeClick(
 		event: React.MouseEvent<HTMLButtonElement>,
@@ -621,12 +624,9 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 		t,
 	);
 
-	const isMobileActivity = !isEditMode && isMobile;
-
 	const selectStepElement = (
 		<SelectEpisodesStep
 			isEditMode={isEditMode}
-			isMobile={isMobileActivity}
 			isLoadingEpisodes={isLoadingEpisodes}
 			loadError={loadError}
 			hasNoEpisodes={episodes.length === 0}
@@ -679,7 +679,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 
 	return (
 		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-lg">
+			<DialogContent className="sm:max-w-lg h-[36rem] max-h-[90vh] flex flex-col">
 				<DialogHeader>
 					<DialogTitle>
 						{isEditMode ? t("podcast.editArcTitle") : podcastTitle}
@@ -689,7 +689,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="flex flex-col gap-4 min-w-0">
+				<div className="flex flex-col gap-4 min-w-0 flex-1 min-h-0">
 					{selectStepElement}
 
 					{isEditMode && (

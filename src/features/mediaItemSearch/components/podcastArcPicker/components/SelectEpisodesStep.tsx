@@ -1,10 +1,10 @@
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import type { PodcastEpisode } from "#/features/mediaItemSearch/api/itunes";
 import { EpisodeListRows } from "#/features/mediaItemSearch/components/podcastArcPicker/components/EpisodeListRows";
-import { SubscriberFeedHint } from "#/features/mediaItemSearch/components/podcastArcPicker/components/SubscriberFeedHint";
+import { EpisodeLoadStatus } from "#/features/mediaItemSearch/components/podcastArcPicker/components/EpisodeLoadStatus";
+import { QueueActionButtons } from "#/features/mediaItemSearch/components/podcastArcPicker/components/QueueActionButtons";
 import type { QueuedArc } from "#/features/mediaItemSearch/components/podcastArcPicker/PodcastArcPickerDialog";
 import type { ExistingPodcastArc } from "#/features/mediaItemSearch/mediaItemSearch";
 
@@ -41,7 +41,6 @@ interface SelectEpisodesStepProps {
 	onAddAllRemaining: () => void;
 	onQueueSelected: () => void;
 	onQueueSelectedIndividually: () => void;
-	isMobile: boolean;
 }
 
 export function SelectEpisodesStep({
@@ -73,50 +72,21 @@ export function SelectEpisodesStep({
 	onAddAllRemaining,
 	onQueueSelected,
 	onQueueSelectedIndividually,
-	isMobile,
 }: SelectEpisodesStepProps) {
 	const { t } = useTranslation();
 
 	return (
-		<div className={`flex flex-col gap-2 ${isMobile ? "flex-1 min-h-0" : ""}`}>
-			{isLoadingEpisodes && (
-				<p className="text-sm text-muted-foreground">
-					{t("podcast.loadingEpisodes")}
-				</p>
-			)}
-
-			{loadError && <p className="text-sm text-destructive">{loadError}</p>}
-
-			{!isLoadingEpisodes && hasNoEpisodes && (
-				<>
-					{!loadError && (
-						<p className="text-sm text-muted-foreground">
-							{t("podcast.noEpisodes")}
-						</p>
-					)}
-					<SubscriberFeedHint
-						isSubscriberFeedExpanded={isSubscriberFeedExpanded}
-						onToggleSubscriberFeedExpanded={onToggleSubscriberFeedExpanded}
-						subscriberFeedUrl={subscriberFeedUrl}
-						onSubscriberFeedUrlChange={onSubscriberFeedUrlChange}
-						onLoadSubscriberFeed={onLoadSubscriberFeed}
-						isLoadingEpisodes={isLoadingEpisodes}
-					/>
-				</>
-			)}
-
-			{!isEditMode && availableEpisodes.length > 0 && (
-				<Button
-					type="button"
-					size="sm"
-					variant="outline"
-					onClick={onAddAllRemaining}
-				>
-					{t("podcast.addAllRemaining", {
-						count: availableEpisodes.length,
-					})}
-				</Button>
-			)}
+		<div className="flex flex-col gap-2 flex-1 min-h-0">
+			<EpisodeLoadStatus
+				isLoadingEpisodes={isLoadingEpisodes}
+				loadError={loadError}
+				hasNoEpisodes={hasNoEpisodes}
+				isSubscriberFeedExpanded={isSubscriberFeedExpanded}
+				onToggleSubscriberFeedExpanded={onToggleSubscriberFeedExpanded}
+				subscriberFeedUrl={subscriberFeedUrl}
+				onSubscriberFeedUrlChange={onSubscriberFeedUrlChange}
+				onLoadSubscriberFeed={onLoadSubscriberFeed}
+			/>
 
 			{displayedEpisodesCount > 0 && (
 				<>
@@ -136,9 +106,7 @@ export function SelectEpisodesStep({
 			{searchedEpisodes.length > 0 && (
 				<div
 					ref={listRef}
-					className={`flex flex-col gap-1 overflow-y-auto border rounded-md p-1 ${
-						isMobile ? "flex-1 min-h-0" : "max-h-[28rem]"
-					}`}
+					className="flex flex-col gap-1 overflow-y-auto border rounded-md p-1 flex-1 min-h-0"
 				>
 					<EpisodeListRows
 						searchedEpisodes={searchedEpisodes}
@@ -156,43 +124,15 @@ export function SelectEpisodesStep({
 				</div>
 			)}
 
-			{!isEditMode &&
-				selectedGuids.size > 0 &&
-				(selectedGuids.size === 1 ? (
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						onClick={onQueueSelected}
-					>
-						{t("podcast.addSelectedAsArc")}
-					</Button>
-				) : (
-					<div className="flex flex-col gap-2">
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							onClick={onQueueSelected}
-							className="w-full"
-						>
-							{t("podcast.groupSelectedIntoArc", {
-								count: selectedGuids.size,
-							})}
-						</Button>
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							onClick={onQueueSelectedIndividually}
-							className="w-full"
-						>
-							{t("podcast.addSelectedAsIndividualArcs", {
-								count: selectedGuids.size,
-							})}
-						</Button>
-					</div>
-				))}
+			{!isEditMode && (
+				<QueueActionButtons
+					availableEpisodesCount={availableEpisodes.length}
+					selectedCount={selectedGuids.size}
+					onAddAllRemaining={onAddAllRemaining}
+					onQueueSelected={onQueueSelected}
+					onQueueSelectedIndividually={onQueueSelectedIndividually}
+				/>
+			)}
 		</div>
 	);
 }
