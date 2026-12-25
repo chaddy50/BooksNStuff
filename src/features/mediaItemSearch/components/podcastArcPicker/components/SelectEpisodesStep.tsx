@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Input } from "#/components/ui/input";
 import type { PodcastEpisode } from "#/features/mediaItemSearch/api/itunes";
 import { EpisodeListRows } from "#/features/mediaItemSearch/components/podcastArcPicker/components/EpisodeListRows";
+import { EpisodeLoadStatus } from "#/features/mediaItemSearch/components/podcastArcPicker/components/EpisodeLoadStatus";
 import { QueueActionButtons } from "#/features/mediaItemSearch/components/podcastArcPicker/components/QueueActionButtons";
-import { SubscriberFeedHint } from "#/features/mediaItemSearch/components/podcastArcPicker/components/SubscriberFeedHint";
 import type { QueuedArc } from "#/features/mediaItemSearch/components/podcastArcPicker/PodcastArcPickerDialog";
 import type { ExistingPodcastArc } from "#/features/mediaItemSearch/mediaItemSearch";
 
@@ -77,31 +77,16 @@ export function SelectEpisodesStep({
 
 	return (
 		<div className="flex flex-col gap-2 flex-1 min-h-0">
-			{isLoadingEpisodes && (
-				<p className="text-sm text-muted-foreground">
-					{t("podcast.loadingEpisodes")}
-				</p>
-			)}
-
-			{loadError && <p className="text-sm text-destructive">{loadError}</p>}
-
-			{!isLoadingEpisodes && hasNoEpisodes && (
-				<>
-					{!loadError && (
-						<p className="text-sm text-muted-foreground">
-							{t("podcast.noEpisodes")}
-						</p>
-					)}
-					<SubscriberFeedHint
-						isSubscriberFeedExpanded={isSubscriberFeedExpanded}
-						onToggleSubscriberFeedExpanded={onToggleSubscriberFeedExpanded}
-						subscriberFeedUrl={subscriberFeedUrl}
-						onSubscriberFeedUrlChange={onSubscriberFeedUrlChange}
-						onLoadSubscriberFeed={onLoadSubscriberFeed}
-						isLoadingEpisodes={isLoadingEpisodes}
-					/>
-				</>
-			)}
+			<EpisodeLoadStatus
+				isLoadingEpisodes={isLoadingEpisodes}
+				loadError={loadError}
+				hasNoEpisodes={hasNoEpisodes}
+				isSubscriberFeedExpanded={isSubscriberFeedExpanded}
+				onToggleSubscriberFeedExpanded={onToggleSubscriberFeedExpanded}
+				subscriberFeedUrl={subscriberFeedUrl}
+				onSubscriberFeedUrlChange={onSubscriberFeedUrlChange}
+				onLoadSubscriberFeed={onLoadSubscriberFeed}
+			/>
 
 			{displayedEpisodesCount > 0 && (
 				<>
