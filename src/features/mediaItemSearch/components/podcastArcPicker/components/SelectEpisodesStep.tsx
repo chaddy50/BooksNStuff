@@ -1,9 +1,9 @@
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import type { PodcastEpisode } from "#/features/mediaItemSearch/api/itunes";
 import { EpisodeListRows } from "#/features/mediaItemSearch/components/podcastArcPicker/components/EpisodeListRows";
+import { QueueActionButtons } from "#/features/mediaItemSearch/components/podcastArcPicker/components/QueueActionButtons";
 import { SubscriberFeedHint } from "#/features/mediaItemSearch/components/podcastArcPicker/components/SubscriberFeedHint";
 import type { QueuedArc } from "#/features/mediaItemSearch/components/podcastArcPicker/PodcastArcPickerDialog";
 import type { ExistingPodcastArc } from "#/features/mediaItemSearch/mediaItemSearch";
@@ -140,54 +140,13 @@ export function SelectEpisodesStep({
 			)}
 
 			{!isEditMode && (
-				<div className="flex flex-col gap-2">
-					{availableEpisodes.length > 0 && (
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							onClick={onAddAllRemaining}
-						>
-							{t("podcast.addAllRemaining", {
-								count: availableEpisodes.length,
-							})}
-						</Button>
-					)}
-					{selectedGuids.size > 0 &&
-						(selectedGuids.size === 1 ? (
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								onClick={onQueueSelected}
-							>
-								{t("podcast.addSelectedAsArc")}
-							</Button>
-						) : (
-							<>
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									onClick={onQueueSelected}
-								>
-									{t("podcast.groupSelectedIntoArc", {
-										count: selectedGuids.size,
-									})}
-								</Button>
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									onClick={onQueueSelectedIndividually}
-								>
-									{t("podcast.addSelectedAsIndividualArcs", {
-										count: selectedGuids.size,
-									})}
-								</Button>
-							</>
-						))}
-				</div>
+				<QueueActionButtons
+					availableEpisodesCount={availableEpisodes.length}
+					selectedCount={selectedGuids.size}
+					onAddAllRemaining={onAddAllRemaining}
+					onQueueSelected={onQueueSelected}
+					onQueueSelectedIndividually={onQueueSelectedIndividually}
+				/>
 			)}
 		</div>
 	);
