@@ -89,6 +89,7 @@ async function renderDialog(options?: {
 		episodeTitles: string[];
 	}>;
 	onClose?: () => void;
+	onArcsCreated?: () => void;
 	waitForText?: string;
 }) {
 	const { fetchEpisodesForFeed, getExistingPodcastArcs } = await import(
@@ -102,16 +103,18 @@ async function renderDialog(options?: {
 	);
 
 	const onClose = options?.onClose ?? vi.fn();
+	const onArcsCreated = options?.onArcsCreated ?? vi.fn();
 	render(
 		<PodcastArcPickerDialog
 			mode="add"
 			podcast={podcast}
 			isOpen
 			onClose={onClose}
+			onArcsCreated={onArcsCreated}
 		/>,
 	);
 	await screen.findByText(options?.waitForText ?? "71. Show 71");
-	return { onClose };
+	return { onClose, onArcsCreated };
 }
 
 describe("PodcastArcPickerDialog", () => {
@@ -652,7 +655,7 @@ describe("PodcastArcPickerDialog", () => {
 			seriesId: 42,
 			mediaItemIds: [1],
 		});
-		const { onClose } = await renderDialog({
+		const { onClose, onArcsCreated } = await renderDialog({
 			onClose: vi.fn(),
 		});
 
@@ -677,6 +680,7 @@ describe("PodcastArcPickerDialog", () => {
 			}),
 		});
 		expect(onClose).toHaveBeenCalled();
+		expect(onArcsCreated).toHaveBeenCalled();
 		expect(navigate).toHaveBeenCalledWith({
 			to: "/series/$seriesId",
 			params: { seriesId: "42" },

@@ -67,6 +67,7 @@ export function ActionButton(props: ActionButtionProps) {
 					mode="add"
 					isOpen={isPodcastPickerOpen}
 					onClose={() => setIsPodcastPickerOpen(false)}
+					onArcsCreated={onClose}
 					podcast={result}
 				/>
 			</>

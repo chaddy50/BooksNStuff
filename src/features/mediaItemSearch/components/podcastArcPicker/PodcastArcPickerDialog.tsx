@@ -27,6 +27,7 @@ import { FormField } from "#/features/screens/mediaItemDetails/components/metada
 type AddMode = {
 	mode: "add";
 	podcast: ExternalSearchResult;
+	onArcsCreated?: () => void;
 };
 
 type EditMode = {
@@ -483,6 +484,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 				},
 			});
 			onClose();
+			props.onArcsCreated?.();
 			await navigate({
 				to: "/series/$seriesId",
 				params: { seriesId: String(seriesId) },
