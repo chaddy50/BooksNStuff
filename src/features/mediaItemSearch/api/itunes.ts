@@ -115,6 +115,13 @@ function parseEpisodeNumber(value: string | undefined): number | undefined {
 	return Number.isNaN(number) ? undefined : number;
 }
 
+function parseEpisodeNumberFromTitle(
+	title: string | undefined,
+): number | undefined {
+	const match = title?.match(/^Episode\s+(\d+)/i);
+	return match ? Number(match[1]) : undefined;
+}
+
 export async function fetchPodcastChannelInfo(
 	feedUrl: string,
 ): Promise<{ description: string | null } | null> {
@@ -167,7 +174,9 @@ export async function fetchPodcastEpisodes(
 		episodes.push({
 			guid: guid ?? title ?? String(episodes.length),
 			title: title ?? "Untitled",
-			episodeNumber: parseEpisodeNumber(episodeNumberRaw),
+			episodeNumber:
+				parseEpisodeNumberFromTitle(title) ??
+				parseEpisodeNumber(episodeNumberRaw),
 			seasonNumber: parseEpisodeNumber(seasonNumberRaw),
 			publishedAt: parseIsoDate(pubDate),
 			durationMinutes: parseDurationToMinutes(durationRaw),
