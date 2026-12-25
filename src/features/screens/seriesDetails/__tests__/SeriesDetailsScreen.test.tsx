@@ -87,6 +87,25 @@ vi.mock(
 	}),
 );
 
+vi.mock("#/features/screens/seriesDetails/components/AddPodcastArc", () => ({
+	AddPodcastArc: ({
+		seriesType,
+		seriesName,
+		items,
+	}: {
+		seriesType: string;
+		seriesName: string;
+		items: unknown[];
+	}) => (
+		<div
+			data-testid="add-podcast-arc"
+			data-series-type={seriesType}
+			data-series-name={seriesName}
+			data-items-count={items.length}
+		/>
+	),
+}));
+
 function clickDeleteSeries() {
 	fireEvent.click(screen.getByText("seriesDetails.delete"));
 }
@@ -103,18 +122,20 @@ afterEach(cleanup);
 beforeEach(() => vi.clearAllMocks());
 
 describe("SeriesDetailsScreen", () => {
-	it("renders the header, overview, items, and missing-items sections in order", () => {
+	it("renders the header, overview, items, missing-items, and add-arc sections in order", () => {
 		render(<SeriesDetailsScreen />);
 
 		const header = screen.getByTestId("series-details-header");
 		const overview = screen.getByTestId("series-details-overview");
 		const libraryItems = screen.getByTestId("series-items");
 		const missingItems = screen.getByTestId("missing-series-items");
+		const addPodcastArc = screen.getByTestId("add-podcast-arc");
 
 		for (const [earlier, later] of [
 			[header, overview],
 			[overview, libraryItems],
 			[libraryItems, missingItems],
+			[missingItems, addPodcastArc],
 		]) {
 			expect(
 				earlier.compareDocumentPosition(later) &
@@ -134,6 +155,24 @@ describe("SeriesDetailsScreen", () => {
 		expect(missingItems).toHaveAttribute(
 			"data-series-type",
 			seriesDetailsFixture.type,
+		);
+	});
+
+	it("passes the series type, name, and items to the add-podcast-arc section", () => {
+		render(<SeriesDetailsScreen />);
+
+		const addPodcastArc = screen.getByTestId("add-podcast-arc");
+		expect(addPodcastArc).toHaveAttribute(
+			"data-series-type",
+			seriesDetailsFixture.type,
+		);
+		expect(addPodcastArc).toHaveAttribute(
+			"data-series-name",
+			seriesDetailsFixture.name,
+		);
+		expect(addPodcastArc).toHaveAttribute(
+			"data-items-count",
+			String(seriesDetailsFixture.items.length),
 		);
 	});
 
