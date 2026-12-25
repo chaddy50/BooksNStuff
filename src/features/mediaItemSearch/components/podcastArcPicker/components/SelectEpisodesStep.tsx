@@ -41,7 +41,6 @@ interface SelectEpisodesStepProps {
 	onAddAllRemaining: () => void;
 	onQueueSelected: () => void;
 	onQueueSelectedIndividually: () => void;
-	isMobile: boolean;
 }
 
 export function SelectEpisodesStep({
@@ -73,12 +72,11 @@ export function SelectEpisodesStep({
 	onAddAllRemaining,
 	onQueueSelected,
 	onQueueSelectedIndividually,
-	isMobile,
 }: SelectEpisodesStepProps) {
 	const { t } = useTranslation();
 
 	return (
-		<div className={`flex flex-col gap-2 ${isMobile ? "flex-1 min-h-0" : ""}`}>
+		<div className="flex flex-col gap-2 flex-1 min-h-0">
 			{isLoadingEpisodes && (
 				<p className="text-sm text-muted-foreground">
 					{t("podcast.loadingEpisodes")}
@@ -105,19 +103,6 @@ export function SelectEpisodesStep({
 				</>
 			)}
 
-			{!isEditMode && availableEpisodes.length > 0 && (
-				<Button
-					type="button"
-					size="sm"
-					variant="outline"
-					onClick={onAddAllRemaining}
-				>
-					{t("podcast.addAllRemaining", {
-						count: availableEpisodes.length,
-					})}
-				</Button>
-			)}
-
 			{displayedEpisodesCount > 0 && (
 				<>
 					<Input
@@ -136,9 +121,7 @@ export function SelectEpisodesStep({
 			{searchedEpisodes.length > 0 && (
 				<div
 					ref={listRef}
-					className={`flex flex-col gap-1 overflow-y-auto border rounded-md p-1 ${
-						isMobile ? "flex-1 min-h-0" : "max-h-[28rem]"
-					}`}
+					className="flex flex-col gap-1 overflow-y-auto border rounded-md p-1 flex-1 min-h-0"
 				>
 					<EpisodeListRows
 						searchedEpisodes={searchedEpisodes}
@@ -156,43 +139,56 @@ export function SelectEpisodesStep({
 				</div>
 			)}
 
-			{!isEditMode &&
-				selectedGuids.size > 0 &&
-				(selectedGuids.size === 1 ? (
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						onClick={onQueueSelected}
-					>
-						{t("podcast.addSelectedAsArc")}
-					</Button>
-				) : (
-					<div className="flex flex-col gap-2">
+			{!isEditMode && (
+				<div className="flex flex-col gap-2">
+					{availableEpisodes.length > 0 && (
 						<Button
 							type="button"
 							size="sm"
 							variant="outline"
-							onClick={onQueueSelected}
-							className="w-full"
+							onClick={onAddAllRemaining}
 						>
-							{t("podcast.groupSelectedIntoArc", {
-								count: selectedGuids.size,
+							{t("podcast.addAllRemaining", {
+								count: availableEpisodes.length,
 							})}
 						</Button>
-						<Button
-							type="button"
-							size="sm"
-							variant="outline"
-							onClick={onQueueSelectedIndividually}
-							className="w-full"
-						>
-							{t("podcast.addSelectedAsIndividualArcs", {
-								count: selectedGuids.size,
-							})}
-						</Button>
-					</div>
-				))}
+					)}
+					{selectedGuids.size > 0 &&
+						(selectedGuids.size === 1 ? (
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								onClick={onQueueSelected}
+							>
+								{t("podcast.addSelectedAsArc")}
+							</Button>
+						) : (
+							<>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									onClick={onQueueSelected}
+								>
+									{t("podcast.groupSelectedIntoArc", {
+										count: selectedGuids.size,
+									})}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									onClick={onQueueSelectedIndividually}
+								>
+									{t("podcast.addSelectedAsIndividualArcs", {
+										count: selectedGuids.size,
+									})}
+								</Button>
+							</>
+						))}
+				</div>
+			)}
 		</div>
 	);
 }

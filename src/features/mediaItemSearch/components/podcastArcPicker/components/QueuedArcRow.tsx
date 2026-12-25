@@ -88,15 +88,10 @@ export function QueuedArcRow({
 							className="h-7 text-sm"
 						/>
 					) : (
-						<span className="flex items-center gap-1.5 min-w-0">
-							<span
-								className={`leading-snug truncate ${isExpanded ? "font-semibold" : "font-medium"}`}
-							>
-								{arc.title}
-							</span>
-							<span className="shrink-0 rounded bg-primary/15 text-primary text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5">
-								{t("podcast.newArcBadge")}
-							</span>
+						<span
+							className={`leading-snug truncate ${isExpanded ? "font-semibold" : "font-medium"}`}
+						>
+							{arc.title}
 						</span>
 					)}
 					<span className="text-xs text-muted-foreground">
@@ -123,6 +118,11 @@ export function QueuedArcRow({
 				>
 					<XIcon className="size-4" />
 				</button>
+				{!isEditingTitle && (
+					<span className="mt-0.5 shrink-0 rounded bg-primary/15 text-primary text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5">
+						{t("podcast.newArcBadge")}
+					</span>
+				)}
 			</div>
 			{isExpanded && (
 				<>

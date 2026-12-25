@@ -160,6 +160,41 @@ describe("PodcastArcPickerDialog", () => {
 		).not.toBeDisabled();
 	});
 
+	it("right-aligns the already-in-library badge with the same grid layout existing-arc rows use", async () => {
+		await renderDialog({
+			episodes: [episode70, episode71, episode72],
+			existingArcs: [
+				{
+					mediaItemId: 1,
+					arcTitle: "Already Added",
+					episodeNumbers: [70],
+					episodeTitles: ["A totally different stored title"],
+				},
+			],
+		});
+
+		expect(
+			screen.getByText("podcast.alreadyInLibrary").parentElement,
+		).toHaveClass("grid-cols-[1fr_auto]");
+	});
+
+	it("stretches the episode row's title/badge grid to the full row width so the already-in-library badge lands flush right regardless of title length", async () => {
+		await renderDialog({
+			episodes: [episode70, episode71, episode72],
+			existingArcs: [
+				{
+					mediaItemId: 1,
+					arcTitle: "Already Added",
+					episodeNumbers: [70],
+					episodeTitles: ["A totally different stored title"],
+				},
+			],
+		});
+
+		const badgeRow = screen.getByText("podcast.alreadyInLibrary").parentElement;
+		expect(badgeRow?.parentElement).toHaveClass("flex-1");
+	});
+
 	it("marks an episode matching an existing arc only by title as already in the library instead of hiding it", async () => {
 		const numberlessEpisode = {
 			guid: "guid-numberless",
@@ -255,6 +290,25 @@ describe("PodcastArcPickerDialog", () => {
 		expect(
 			screen.getByRole("button", { name: "podcast.renameQueuedArc" }),
 		).toBeInTheDocument();
+	});
+
+	it("places the New badge to the right of the rename and remove buttons", async () => {
+		await renderDialog();
+
+		fireEvent.click(screen.getByText("70. Show 70"));
+		fireEvent.click(
+			screen.getByRole("button", { name: "podcast.addSelectedAsArc" }),
+		);
+
+		const removeButton = screen.getByRole("button", {
+			name: "podcast.removeFromQueue",
+		});
+		const newBadge = screen.getByText("podcast.newArcBadge");
+
+		expect(
+			removeButton.compareDocumentPosition(newBadge) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 
 	it("collapses a newly queued multi-episode arc into one summary row with a New badge, but leaves it expanded by default", async () => {
@@ -467,6 +521,45 @@ describe("PodcastArcPickerDialog", () => {
 		expect(screen.getByText("Show 70")).toBeInTheDocument();
 		expect(screen.getByText("Show 71")).toBeInTheDocument();
 		expect(screen.getByText("Show 72")).toBeInTheDocument();
+	});
+
+	it("places Add all remaining after the episode list instead of above the search box", async () => {
+		await renderDialog();
+
+		const searchInput = screen.getByPlaceholderText(
+			"podcast.searchEpisodesPlaceholder",
+		);
+		const addAllButton = screen.getByRole("button", {
+			name: "podcast.addAllRemaining",
+		});
+
+		expect(
+			searchInput.compareDocumentPosition(addAllButton) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+
+	it("keeps the dialog's fixed-height class the same before and after selecting an episode", async () => {
+		await renderDialog();
+		const dialog = screen.getByRole("dialog");
+		expect(dialog).toHaveClass("h-[36rem]");
+
+		fireEvent.click(screen.getByText("70. Show 70"));
+		expect(dialog).toHaveClass("h-[36rem]");
+
+		fireEvent.click(screen.getByText("71. Show 71"));
+		expect(dialog).toHaveClass("h-[36rem]");
+	});
+
+	it("lets the episode list flex to fill the fixed-height dialog instead of capping its own height", async () => {
+		await renderDialog();
+
+		const listContainer = screen
+			.getByText("70. Show 70")
+			.closest("button")?.parentElement;
+
+		expect(listContainer).toHaveClass("flex-1");
+		expect(listContainer).not.toHaveClass("max-h-[28rem]");
 	});
 
 	it("displays episodes in ascending episode-number order regardless of feed order", async () => {
@@ -758,6 +851,44 @@ describe("PodcastArcPickerDialog", () => {
 			}),
 		);
 		expect(onClose).toHaveBeenCalled();
+	});
+
+	it("does not scroll the episode list when the user manually selects the first episode in add mode", async () => {
+		const scrollIntoViewSpy = vi.spyOn(Element.prototype, "scrollIntoView");
+		await renderDialog();
+
+		fireEvent.click(screen.getByText("70. Show 70"));
+
+		expect(scrollIntoViewSpy).not.toHaveBeenCalled();
+	});
+
+	it("scrolls the first pre-selected episode into view when editing an existing arc", async () => {
+		const scrollIntoViewSpy = vi.spyOn(Element.prototype, "scrollIntoView");
+		const { fetchEpisodesForFeed } = await import(
+			"#/features/mediaItemSearch/mediaItemSearch"
+		);
+		vi.mocked(fetchEpisodesForFeed).mockResolvedValue([
+			episode70,
+			episode71,
+			episode72,
+		]);
+
+		render(
+			<PodcastArcPickerDialog
+				mode="edit"
+				mediaItemId={1}
+				currentArcTitle="Original Title"
+				feedUrl="https://example.com/feed.xml"
+				currentEpisodeGuids={["guid-70"]}
+				podcastTitle="Test Podcast"
+				isOpen
+				onClose={vi.fn()}
+			/>,
+		);
+
+		await screen.findByText("70. Show 70");
+
+		expect(scrollIntoViewSpy).toHaveBeenCalled();
 	});
 
 	it("renders a full-screen activity on a narrow viewport", async () => {

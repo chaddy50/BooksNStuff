@@ -61,8 +61,8 @@ export function EpisodeRow({
 					)}
 				</span>
 			)}
-			<span className="flex flex-col gap-0.5 min-w-0">
-				<span className="flex items-center gap-1.5 min-w-0">
+			<span className="flex flex-col gap-0.5 min-w-0 flex-1">
+				<span className="grid grid-cols-[1fr_auto] items-center gap-x-1.5 min-w-0">
 					<span className="font-medium leading-snug truncate">
 						{getEpisodeLabel(episode)}
 					</span>
