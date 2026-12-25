@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { SubscriberFeedHint } from "#/features/mediaItemSearch/components/podcastArcPicker/components/SubscriberFeedHint";
+import { NoEpisodesHint } from "#/features/mediaItemSearch/components/podcastArcPicker/components/NoEpisodesHint";
 
 interface EpisodeLoadStatusProps {
 	isLoadingEpisodes: boolean;
@@ -35,21 +35,15 @@ export function EpisodeLoadStatus({
 			{loadError && <p className="text-sm text-destructive">{loadError}</p>}
 
 			{!isLoadingEpisodes && hasNoEpisodes && (
-				<>
-					{!loadError && (
-						<p className="text-sm text-muted-foreground">
-							{t("podcast.noEpisodes")}
-						</p>
-					)}
-					<SubscriberFeedHint
-						isSubscriberFeedExpanded={isSubscriberFeedExpanded}
-						onToggleSubscriberFeedExpanded={onToggleSubscriberFeedExpanded}
-						subscriberFeedUrl={subscriberFeedUrl}
-						onSubscriberFeedUrlChange={onSubscriberFeedUrlChange}
-						onLoadSubscriberFeed={onLoadSubscriberFeed}
-						isLoadingEpisodes={isLoadingEpisodes}
-					/>
-				</>
+				<NoEpisodesHint
+					loadError={loadError}
+					isLoadingEpisodes={isLoadingEpisodes}
+					isSubscriberFeedExpanded={isSubscriberFeedExpanded}
+					onToggleSubscriberFeedExpanded={onToggleSubscriberFeedExpanded}
+					subscriberFeedUrl={subscriberFeedUrl}
+					onSubscriberFeedUrlChange={onSubscriberFeedUrlChange}
+					onLoadSubscriberFeed={onLoadSubscriberFeed}
+				/>
 			)}
 		</>
 	);
