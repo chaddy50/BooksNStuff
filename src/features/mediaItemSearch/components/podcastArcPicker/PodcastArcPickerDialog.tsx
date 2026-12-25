@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsMobile } from "#/components/hooks/useIsMobile";
@@ -109,6 +110,141 @@ export function getSortedQueuedEpisodes(
 	);
 }
 
+function getModeDerivedFields(props: PodcastArcPickerDialogProps) {
+	if (props.mode === "edit") {
+		return {
+			feedUrl: props.feedUrl as string | undefined,
+			podcastTitle: props.podcastTitle,
+			currentArcTitle: props.currentArcTitle as string | undefined,
+			currentEpisodeGuids: props.currentEpisodeGuids as string[] | undefined,
+		};
+	}
+	return {
+		feedUrl: props.podcast.metadata?.feedUrl as string | undefined,
+		podcastTitle: props.podcast.title,
+		currentArcTitle: undefined as string | undefined,
+		currentEpisodeGuids: undefined as string[] | undefined,
+	};
+}
+
+interface DerivedEpisodeData {
+	queuedArcByEpisodeGuid: Map<string, QueuedArc>;
+	arcByEpisodeGuid: Map<string, ExistingPodcastArc>;
+	availableEpisodes: PodcastEpisode[];
+	existingArcEpisodesByMediaItemId: Map<number, PodcastEpisode[]>;
+	queuedArcEpisodesById: Map<string, PodcastEpisode[]>;
+	searchedEpisodes: PodcastEpisode[];
+}
+
+function buildDerivedEpisodeData(
+	episodes: PodcastEpisode[],
+	existingArcs: ExistingPodcastArc[],
+	queue: QueuedArc[],
+	episodeSearchQuery: string,
+): DerivedEpisodeData {
+	const episodeArcMap = buildEpisodeArcMap(existingArcs);
+	const queuedArcByEpisodeGuid = new Map<string, QueuedArc>();
+	for (const item of queue) {
+		for (const guid of item.episodeGuids) {
+			queuedArcByEpisodeGuid.set(guid, item);
+		}
+	}
+	const notYetQueuedEpisodes = episodes.filter(
+		(episode) => !queuedArcByEpisodeGuid.has(episode.guid),
+	);
+	const arcByEpisodeGuid = new Map<string, ExistingPodcastArc>();
+	for (const episode of notYetQueuedEpisodes) {
+		const arc = findClaimingArc(episode, episodeArcMap);
+		if (arc) arcByEpisodeGuid.set(episode.guid, arc);
+	}
+	const availableEpisodes = notYetQueuedEpisodes.filter(
+		(episode) => !arcByEpisodeGuid.has(episode.guid),
+	);
+	const existingArcEpisodesByMediaItemId = new Map<number, PodcastEpisode[]>();
+	for (const episode of episodes) {
+		const arc = arcByEpisodeGuid.get(episode.guid);
+		if (!arc) continue;
+		const arcEpisodes =
+			existingArcEpisodesByMediaItemId.get(arc.mediaItemId) ?? [];
+		arcEpisodes.push(episode);
+		existingArcEpisodesByMediaItemId.set(arc.mediaItemId, arcEpisodes);
+	}
+	const queuedArcEpisodesById = new Map<string, PodcastEpisode[]>();
+	for (const episode of episodes) {
+		const queuedArc = queuedArcByEpisodeGuid.get(episode.guid);
+		if (!queuedArc) continue;
+		const arcEpisodes = queuedArcEpisodesById.get(queuedArc.id) ?? [];
+		arcEpisodes.push(episode);
+		queuedArcEpisodesById.set(queuedArc.id, arcEpisodes);
+	}
+	const trimmedSearchQuery = episodeSearchQuery.trim().toLowerCase();
+	const searchedEpisodes = trimmedSearchQuery
+		? episodes.filter((episode) =>
+				episode.title.toLowerCase().includes(trimmedSearchQuery),
+			)
+		: episodes;
+
+	return {
+		queuedArcByEpisodeGuid,
+		arcByEpisodeGuid,
+		availableEpisodes,
+		existingArcEpisodesByMediaItemId,
+		queuedArcEpisodesById,
+		searchedEpisodes,
+	};
+}
+
+function shouldSkipScrollToSelected(
+	searchedEpisodes: PodcastEpisode[],
+	selectedGuids: Set<string>,
+	hasScrolled: boolean,
+	hasListElement: boolean,
+): boolean {
+	return (
+		searchedEpisodes.length === 0 ||
+		selectedGuids.size === 0 ||
+		hasScrolled ||
+		!hasListElement
+	);
+}
+
+interface SaveAction {
+	handleSave: () => void;
+	isSaveDisabled: boolean;
+	saveLabel: string;
+}
+
+function resolveSaveAction(
+	isEditMode: boolean,
+	isSubmitting: boolean,
+	queueLength: number,
+	isEditSubmitDisabled: boolean,
+	isCreateArcsDisabled: boolean,
+	handleEditSubmit: () => void,
+	handleBatchSubmit: () => void,
+	t: TFunction,
+): SaveAction {
+	if (isSubmitting) {
+		return {
+			handleSave: isEditMode ? handleEditSubmit : handleBatchSubmit,
+			isSaveDisabled: isEditMode ? isEditSubmitDisabled : isCreateArcsDisabled,
+			saveLabel: t("search.adding"),
+		};
+	}
+	if (isEditMode) {
+		return {
+			handleSave: handleEditSubmit,
+			isSaveDisabled: isEditSubmitDisabled,
+			saveLabel: t("mediaItemDetails.save"),
+		};
+	}
+	return {
+		handleSave: handleBatchSubmit,
+		isSaveDisabled: isCreateArcsDisabled,
+		saveLabel: t("podcast.createArcsButton", { count: queueLength }),
+	};
+}
+
 export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 	const { isOpen, onClose } = props;
 	const { t } = useTranslation();
@@ -117,14 +253,8 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 	const isMobile = useIsMobile();
 
 	const isEditMode = props.mode === "edit";
-	const feedUrl = isEditMode
-		? props.feedUrl
-		: (props.podcast.metadata?.feedUrl as string | undefined);
-	const podcastTitle = isEditMode ? props.podcastTitle : props.podcast.title;
-	const currentArcTitle = isEditMode ? props.currentArcTitle : undefined;
-	const currentEpisodeGuids = isEditMode
-		? props.currentEpisodeGuids
-		: undefined;
+	const { feedUrl, podcastTitle, currentArcTitle, currentEpisodeGuids } =
+		getModeDerivedFields(props);
 
 	const [episodes, setEpisodes] = useState<PodcastEpisode[]>([]);
 	const [isLoadingEpisodes, setIsLoadingEpisodes] = useState(false);
@@ -186,56 +316,29 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 		t,
 	]);
 
-	const episodeArcMap = buildEpisodeArcMap(existingArcs);
-	const queuedArcByEpisodeGuid = new Map<string, QueuedArc>();
-	for (const item of queue) {
-		for (const guid of item.episodeGuids) {
-			queuedArcByEpisodeGuid.set(guid, item);
-		}
-	}
-	const notYetQueuedEpisodes = episodes.filter(
-		(episode) => !queuedArcByEpisodeGuid.has(episode.guid),
+	const {
+		queuedArcByEpisodeGuid,
+		arcByEpisodeGuid,
+		availableEpisodes,
+		existingArcEpisodesByMediaItemId,
+		queuedArcEpisodesById,
+		searchedEpisodes,
+	} = buildDerivedEpisodeData(
+		episodes,
+		existingArcs,
+		queue,
+		episodeSearchQuery,
 	);
-	const arcByEpisodeGuid = new Map<string, ExistingPodcastArc>();
-	for (const episode of notYetQueuedEpisodes) {
-		const arc = findClaimingArc(episode, episodeArcMap);
-		if (arc) arcByEpisodeGuid.set(episode.guid, arc);
-	}
-	const availableEpisodes = notYetQueuedEpisodes.filter(
-		(episode) => !arcByEpisodeGuid.has(episode.guid),
-	);
-	const existingArcEpisodesByMediaItemId = new Map<number, PodcastEpisode[]>();
-	for (const episode of episodes) {
-		const arc = arcByEpisodeGuid.get(episode.guid);
-		if (!arc) continue;
-		const arcEpisodes =
-			existingArcEpisodesByMediaItemId.get(arc.mediaItemId) ?? [];
-		arcEpisodes.push(episode);
-		existingArcEpisodesByMediaItemId.set(arc.mediaItemId, arcEpisodes);
-	}
-	const queuedArcEpisodesById = new Map<string, PodcastEpisode[]>();
-	for (const episode of episodes) {
-		const queuedArc = queuedArcByEpisodeGuid.get(episode.guid);
-		if (!queuedArc) continue;
-		const arcEpisodes = queuedArcEpisodesById.get(queuedArc.id) ?? [];
-		arcEpisodes.push(episode);
-		queuedArcEpisodesById.set(queuedArc.id, arcEpisodes);
-	}
-	const displayedEpisodes = episodes;
-	const trimmedSearchQuery = episodeSearchQuery.trim().toLowerCase();
-	const searchedEpisodes = trimmedSearchQuery
-		? displayedEpisodes.filter((episode) =>
-				episode.title.toLowerCase().includes(trimmedSearchQuery),
-			)
-		: displayedEpisodes;
 
 	// Scroll to first selected episode after episodes load
 	useEffect(() => {
 		if (
-			searchedEpisodes.length === 0 ||
-			selectedGuids.size === 0 ||
-			hasScrolledRef.current ||
-			!listRef.current
+			shouldSkipScrollToSelected(
+				searchedEpisodes,
+				selectedGuids,
+				hasScrolledRef.current,
+				Boolean(listRef.current),
+			)
 		) {
 			return;
 		}
@@ -247,7 +350,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 			return;
 		}
 
-		const target = listRef.current.querySelector(
+		const target = listRef.current?.querySelector(
 			`[data-episode-guid="${firstSelectedEpisode.guid}"]`,
 		);
 		target?.scrollIntoView({ block: "start" });
@@ -346,7 +449,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 	}
 
 	function handleQueueSelected() {
-		const selectedEpisodes = displayedEpisodes.filter((episode) =>
+		const selectedEpisodes = episodes.filter((episode) =>
 			selectedGuids.has(episode.guid),
 		);
 		const sortedEpisodes = [...selectedEpisodes].sort(
@@ -366,7 +469,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 	}
 
 	function handleQueueSelectedIndividually() {
-		const selectedEpisodes = displayedEpisodes.filter((episode) =>
+		const selectedEpisodes = episodes.filter((episode) =>
 			selectedGuids.has(episode.guid),
 		);
 		const sortedEpisodes = [...selectedEpisodes].sort(
@@ -410,7 +513,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 		);
 	}
 
-	async function handleEditSubmit() {
+	function handleEditSubmit() {
 		if (selectedGuids.size === 0 || !arcTitle.trim()) return;
 		if (!isEditMode) return;
 
@@ -507,15 +610,16 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 	const isCreateArcsDisabled =
 		queue.length === 0 || queue.some((item) => item.title.trim() === "");
 
-	const handleSave = isEditMode ? handleEditSubmit : handleBatchSubmit;
-	const isSaveDisabled = isEditMode
-		? isEditSubmitDisabled
-		: isCreateArcsDisabled;
-	const saveLabel = isSubmitting
-		? t("search.adding")
-		: isEditMode
-			? t("mediaItemDetails.save")
-			: t("podcast.createArcsButton", { count: queue.length });
+	const { handleSave, isSaveDisabled, saveLabel } = resolveSaveAction(
+		isEditMode,
+		isSubmitting,
+		queue.length,
+		isEditSubmitDisabled,
+		isCreateArcsDisabled,
+		handleEditSubmit,
+		handleBatchSubmit,
+		t,
+	);
 
 	const isMobileActivity = !isEditMode && isMobile;
 
@@ -532,11 +636,13 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 			}
 			subscriberFeedUrl={subscriberFeedUrl}
 			onSubscriberFeedUrlChange={setSubscriberFeedUrl}
-			onLoadSubscriberFeed={() => void handleLoadSubscriberFeed()}
+			onLoadSubscriberFeed={() => {
+				void handleLoadSubscriberFeed();
+			}}
 			availableEpisodes={availableEpisodes}
 			episodeSearchQuery={episodeSearchQuery}
 			onEpisodeSearchQueryChange={setEpisodeSearchQuery}
-			displayedEpisodesCount={displayedEpisodes.length}
+			displayedEpisodesCount={episodes.length}
 			searchedEpisodes={searchedEpisodes}
 			arcByEpisodeGuid={arcByEpisodeGuid}
 			queuedArcByEpisodeGuid={queuedArcByEpisodeGuid}

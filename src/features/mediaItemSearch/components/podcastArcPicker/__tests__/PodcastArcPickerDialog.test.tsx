@@ -74,7 +74,13 @@ afterEach(() => {
 	isMobile = false;
 });
 
-async function renderDialog(options?: {
+async function renderDialog({
+	episodes = [episode70, episode71, episode72],
+	existingArcs = [],
+	onClose = vi.fn(),
+	onArcsCreated = vi.fn(),
+	waitForText = "71. Show 71",
+}: {
 	episodes?: Array<{
 		guid: string;
 		title: string;
@@ -91,19 +97,13 @@ async function renderDialog(options?: {
 	onClose?: () => void;
 	onArcsCreated?: () => void;
 	waitForText?: string;
-}) {
+} = {}) {
 	const { fetchEpisodesForFeed, getExistingPodcastArcs } = await import(
 		"#/features/mediaItemSearch/mediaItemSearch"
 	);
-	vi.mocked(fetchEpisodesForFeed).mockResolvedValue(
-		options?.episodes ?? [episode70, episode71, episode72],
-	);
-	vi.mocked(getExistingPodcastArcs).mockResolvedValue(
-		options?.existingArcs ?? [],
-	);
+	vi.mocked(fetchEpisodesForFeed).mockResolvedValue(episodes);
+	vi.mocked(getExistingPodcastArcs).mockResolvedValue(existingArcs);
 
-	const onClose = options?.onClose ?? vi.fn();
-	const onArcsCreated = options?.onArcsCreated ?? vi.fn();
 	render(
 		<PodcastArcPickerDialog
 			mode="add"
@@ -113,7 +113,7 @@ async function renderDialog(options?: {
 			onArcsCreated={onArcsCreated}
 		/>,
 	);
-	await screen.findByText(options?.waitForText ?? "71. Show 71");
+	await screen.findByText(waitForText);
 	return { onClose, onArcsCreated };
 }
 
