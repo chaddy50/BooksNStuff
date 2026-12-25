@@ -285,6 +285,7 @@ export async function runSeriesQuery(
 			WHEN EXISTS (SELECT 1 FROM next_backlog) THEN (
 				SELECT CASE
 					WHEN purchase_status = ${PurchaseStatus.PURCHASED}
+						OR purchase_status = ${PurchaseStatus.FREE}
 						THEN ${NextItemStatus.PURCHASED}
 					ELSE ${NextItemStatus.AVAILABLE}
 				END

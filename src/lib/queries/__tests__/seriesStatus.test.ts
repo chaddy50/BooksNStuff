@@ -270,6 +270,13 @@ describe("deriveNextItemStatus", () => {
 		expect(deriveNextItemStatus(items)).toBe(NextItemStatus.PURCHASED);
 	});
 
+	it("returns PURCHASED when the next item is free, which counts as ready like purchased", () => {
+		const items = [
+			makePurchasableItem(1, MediaItemStatus.BACKLOG, PurchaseStatus.FREE),
+		];
+		expect(deriveNextItemStatus(items)).toBe(NextItemStatus.PURCHASED);
+	});
+
 	it("returns AVAILABLE when the next item has not been purchased", () => {
 		const items = [
 			makePurchasableItem(

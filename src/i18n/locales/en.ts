@@ -34,6 +34,7 @@ export const en = {
 		not_purchased: "Not Purchased",
 		want_to_buy: "Want to Purchase",
 		purchased: "Purchased",
+		free: "Free",
 	},
 	status: {
 		backlog: "Backlog",
@@ -504,6 +505,7 @@ export const en = {
 				not_purchased: "Not purchased",
 				want_to_buy: "Want to buy",
 				purchased: "Purchased",
+				free: "Free",
 			},
 			completionDate: "Finished",
 			completionDateOption: {

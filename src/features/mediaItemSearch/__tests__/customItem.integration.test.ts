@@ -30,7 +30,7 @@ vi.mock("#/features/mediaItemSearch/api/igdb", () => ({
 
 import { eq } from "drizzle-orm";
 import { mediaItems } from "#/database/schema";
-import { MediaItemStatus, MediaItemType } from "#/lib/enums";
+import { MediaItemStatus, MediaItemType, PurchaseStatus } from "#/lib/enums";
 import { testDb } from "#/tests/integration/db";
 import { truncateAll } from "#/tests/integration/helpers";
 import { handleCreateCustomItem } from "../mediaItemSearch.server";
@@ -78,5 +78,26 @@ describe("handleCreateCustomItem", () => {
 
 		const rows = await testDb.select().from(mediaItems);
 		expect(rows).toHaveLength(2);
+	});
+
+	it("defaults a custom podcast item's purchase status to free", async () => {
+		await handleCreateCustomItem(
+			{ ...CUSTOM_INPUT, type: MediaItemType.PODCAST },
+			USER_A,
+		);
+
+		const [row] = await testDb
+			.select({ purchaseStatus: mediaItems.purchaseStatus })
+			.from(mediaItems);
+		expect(row?.purchaseStatus).toBe(PurchaseStatus.FREE);
+	});
+
+	it("defaults a custom non-podcast item's purchase status to not purchased", async () => {
+		await handleCreateCustomItem(CUSTOM_INPUT, USER_A);
+
+		const [row] = await testDb
+			.select({ purchaseStatus: mediaItems.purchaseStatus })
+			.from(mediaItems);
+		expect(row?.purchaseStatus).toBe(PurchaseStatus.NOT_PURCHASED);
 	});
 });

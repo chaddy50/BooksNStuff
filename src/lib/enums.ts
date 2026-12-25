@@ -24,6 +24,7 @@ export const PurchaseStatus = {
 	NOT_PURCHASED: "not_purchased",
 	WANT_TO_BUY: "want_to_buy",
 	PURCHASED: "purchased",
+	FREE: "free",
 } as const;
 
 export type PurchaseStatus =

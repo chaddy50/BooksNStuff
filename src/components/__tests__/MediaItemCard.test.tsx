@@ -131,6 +131,13 @@ describe("MediaItemCard", () => {
 		expect(screen.queryByTestId("purchased-badge")).not.toBeInTheDocument();
 	});
 
+	// Free is the default for nearly every podcast, so badging it the same way
+	// as Purchased would put a $ icon on almost every podcast card.
+	it("does not show purchased badge by default when the item is free", () => {
+		renderMediaItemCard({ purchaseStatus: PurchaseStatus.FREE });
+		expect(screen.queryByTestId("purchased-badge")).not.toBeInTheDocument();
+	});
+
 	it("shows purchased badge when explicitly enabled", () => {
 		renderMediaItemCard({
 			shouldShowPurchaseStatus: true,

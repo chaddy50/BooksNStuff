@@ -149,7 +149,8 @@ export function deriveNextItemStatus(
 ): NextItemStatus | null {
 	const nextItem = findNextSeriesItem(items);
 	if (nextItem) {
-		return nextItem.purchaseStatus === PurchaseStatus.PURCHASED
+		return nextItem.purchaseStatus === PurchaseStatus.PURCHASED ||
+			nextItem.purchaseStatus === PurchaseStatus.FREE
 			? NextItemStatus.PURCHASED
 			: NextItemStatus.AVAILABLE;
 	}

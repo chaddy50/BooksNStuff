@@ -1468,6 +1468,25 @@ describe("runItemStatsQuery aggregate math", () => {
 		expect(stats.purchasedCount).toBe(2);
 	});
 
+	it("counts free items in the purchased count alongside purchased ones", async () => {
+		await insertItem({
+			title: "Bought",
+			purchaseStatus: PurchaseStatus.PURCHASED,
+		});
+		await insertItem({
+			title: "Free Podcast",
+			purchaseStatus: PurchaseStatus.FREE,
+		});
+		await insertItem({
+			title: "Wishlist",
+			purchaseStatus: PurchaseStatus.WANT_TO_BUY,
+		});
+
+		const stats = await runItemStatsQuery({}, USER);
+
+		expect(stats.purchasedCount).toBe(2);
+	});
+
 	it("counts a purchased item in both the purchased and dropped buckets", async () => {
 		await insertItem({
 			title: "Bought and abandoned",
@@ -1968,7 +1987,9 @@ describe("runItemStatsQuery agreement with runItemQuery", () => {
 				(item) => item.status === MediaItemStatus.COMPLETED,
 			).length,
 			purchasedCount: items.filter(
-				(item) => item.purchaseStatus === PurchaseStatus.PURCHASED,
+				(item) =>
+					item.purchaseStatus === PurchaseStatus.PURCHASED ||
+					item.purchaseStatus === PurchaseStatus.FREE,
 			).length,
 			droppedCount: items.filter(
 				(item) => item.status === MediaItemStatus.DROPPED,

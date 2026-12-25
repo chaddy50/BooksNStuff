@@ -18,7 +18,7 @@ vi.mock("#/features/mediaItemSearch/api/itunes", () => ({
 import { asc, count, eq } from "drizzle-orm";
 
 import { mediaItems, series } from "#/database/schema";
-import { MediaItemStatus } from "#/lib/enums";
+import { MediaItemStatus, PurchaseStatus } from "#/lib/enums";
 import { testDb } from "#/tests/integration/db";
 import { truncateAll } from "#/tests/integration/helpers";
 import { handleAddPodcastArc } from "../mediaItemSearch.server";
@@ -77,6 +77,15 @@ describe("handleAddPodcastArc", () => {
 			.select({ isOngoing: series.isOngoing })
 			.from(series);
 		expect(seriesRow?.isOngoing).toBe(false);
+	});
+
+	it("defaults the arc's purchase status to free", async () => {
+		await handleAddPodcastArc(BASE_ARC_INPUT, USER);
+
+		const [itemRow] = await testDb
+			.select({ purchaseStatus: mediaItems.purchaseStatus })
+			.from(mediaItems);
+		expect(itemRow?.purchaseStatus).toBe(PurchaseStatus.FREE);
 	});
 });
 

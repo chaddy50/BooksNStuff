@@ -301,4 +301,23 @@ describe("shouldShowPurchasedCount", () => {
 	it("is true when every purchase status is selected", () => {
 		expect(shouldShowPurchasedCount(Object.values(PurchaseStatus))).toBe(true);
 	});
+
+	it("is false when pinned to free, which counts as owned like purchased", () => {
+		expect(shouldShowPurchasedCount([PurchaseStatus.FREE])).toBe(false);
+	});
+
+	it("is false when pinned to purchased and free together", () => {
+		expect(
+			shouldShowPurchasedCount([PurchaseStatus.PURCHASED, PurchaseStatus.FREE]),
+		).toBe(false);
+	});
+
+	it("is true when free is one of several selected statuses alongside a non-owned one", () => {
+		expect(
+			shouldShowPurchasedCount([
+				PurchaseStatus.FREE,
+				PurchaseStatus.WANT_TO_BUY,
+			]),
+		).toBe(true);
+	});
 });

@@ -235,6 +235,7 @@ export const setPurchaseStatus = createServerFn({ method: "POST" })
 				PurchaseStatus.NOT_PURCHASED,
 				PurchaseStatus.WANT_TO_BUY,
 				PurchaseStatus.PURCHASED,
+				PurchaseStatus.FREE,
 			]),
 		}),
 	)

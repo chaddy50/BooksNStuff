@@ -518,6 +518,23 @@ describe("importBackup round trip", () => {
 		});
 	});
 
+	it("round-trips an item with purchase status free", async () => {
+		await insertMediaItem({
+			userId: USER_A,
+			type: MediaItemType.PODCAST,
+			title: "Serial",
+			purchaseStatus: PurchaseStatus.FREE,
+		});
+
+		await importBackup(await exportThroughJson(USER_A), USER_A);
+
+		const [row] = await testDb
+			.select()
+			.from(mediaItems)
+			.where(eq(mediaItems.userId, USER_A));
+		expect(row?.purchaseStatus).toBe(PurchaseStatus.FREE);
+	});
+
 	it("keeps every collection populated", async () => {
 		await seedFullLibrary(USER_A);
 

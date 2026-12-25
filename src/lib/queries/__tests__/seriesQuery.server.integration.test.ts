@@ -612,6 +612,21 @@ describe("nextItemStatus derivation", () => {
 		expect(result.items[0].nextItemStatus).toBe(NextItemStatus.PURCHASED);
 	});
 
+	it("reports PURCHASED when the next item is free, which counts as ready like purchased", async () => {
+		const seriesId = await makeSeries();
+		await insertMediaItem({
+			userId: USER,
+			type: MediaItemType.BOOK,
+			seriesId,
+			status: MediaItemStatus.BACKLOG,
+			purchaseStatus: PurchaseStatus.FREE,
+		});
+
+		const result = await runSeriesQuery({}, USER);
+
+		expect(result.items[0].nextItemStatus).toBe(NextItemStatus.PURCHASED);
+	});
+
 	it("reports AVAILABLE when the next item has not been purchased", async () => {
 		const seriesId = await makeSeries();
 		await insertMediaItem({

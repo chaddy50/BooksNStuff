@@ -18,6 +18,7 @@ const ICON_COLOR_CLASS_BY_STATUS: Record<PurchaseStatus, string> = {
 	not_purchased: "text-gray-500",
 	want_to_buy: "text-amber-600",
 	purchased: "text-green-600",
+	free: "text-green-600",
 };
 
 interface MediaItemDetailsHeaderPurchaseStatusProps {

@@ -86,11 +86,17 @@ export function shouldShowDroppedCount(
 	return !isCountDeterminedByFilter(statuses, MediaItemStatus.DROPPED);
 }
 
-/** True when a purchased count is worth showing. See {@link shouldShowCompletedCount}. */
+/**
+ * True when a purchased count is worth showing. See {@link shouldShowCompletedCount}.
+ * Free counts as owned here too, the same as Purchased.
+ */
 export function shouldShowPurchasedCount(
 	purchaseStatuses: PurchaseStatus[] | null | undefined,
 ): boolean {
-	return !isCountDeterminedByFilter(purchaseStatuses, PurchaseStatus.PURCHASED);
+	return !isCountDeterminedByFilter(purchaseStatuses, [
+		PurchaseStatus.PURCHASED,
+		PurchaseStatus.FREE,
+	]);
 }
 
 // ---------------------------------------------------------------------------
@@ -98,18 +104,20 @@ export function shouldShowPurchasedCount(
 // ---------------------------------------------------------------------------
 
 /**
- * Whether the filter alone already fixes the count of `value`, leaving it no
- * room to differ from either zero or the result total.
+ * Whether the filter alone already fixes the count of `values`, leaving it no
+ * room to differ from either zero or the result total. `values` may be
+ * several equivalent values (e.g. Purchased and Free both counting as owned).
  */
 function isCountDeterminedByFilter<T>(
 	selected: T[] | null | undefined,
-	value: T,
+	values: T | T[],
 ): boolean {
 	if (!selected?.length) {
 		return false;
 	}
-	if (!selected.includes(value)) {
+	const matchValues = Array.isArray(values) ? values : [values];
+	if (!selected.some((item) => matchValues.includes(item))) {
 		return true;
 	}
-	return selected.length === 1;
+	return selected.every((item) => matchValues.includes(item));
 }

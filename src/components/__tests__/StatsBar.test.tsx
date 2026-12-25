@@ -301,12 +301,12 @@ describe("StatsBar clickable stats", () => {
 		});
 	});
 
-	it("links the purchased stat to a view narrowed to purchased items", () => {
+	it("links the purchased stat to a view narrowed to purchased and free items", () => {
 		renderStatsBar();
 
 		expect(readLinkSearch("stats.purchased")).toEqual({
 			titleQuery: "existing",
-			purchaseStatuses: [PurchaseStatus.PURCHASED],
+			purchaseStatuses: [PurchaseStatus.PURCHASED, PurchaseStatus.FREE],
 		});
 	});
 

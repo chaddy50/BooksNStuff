@@ -9,7 +9,7 @@ import * as tmdb from "#/features/mediaItemSearch/api/tmdb";
 import type { ExternalSearchResult } from "#/features/mediaItemSearch/api/types";
 import { findOrCreateCreator } from "#/features/screens/creatorDetails/creatorDetails.server";
 import { resolveCreatorNames } from "#/lib/creator";
-import { MediaItemStatus, MediaItemType } from "#/lib/enums";
+import { MediaItemStatus, MediaItemType, PurchaseStatus } from "#/lib/enums";
 import { syncMediaItemCreators } from "#/lib/queries/mediaItemCreatorsQuery.server";
 import { syncSeriesStatus } from "#/lib/queries/seriesQuery.server";
 
@@ -537,6 +537,11 @@ async function insertLibraryEntry(
 	creatorId: number | null,
 	status: MediaItemStatus = MediaItemStatus.BACKLOG,
 ): Promise<number> {
+	const purchaseStatus =
+		values.type === MediaItemType.PODCAST
+			? PurchaseStatus.FREE
+			: PurchaseStatus.NOT_PURCHASED;
+
 	const [newItem] = await db
 		.insert(mediaItems)
 		.values({
@@ -545,6 +550,7 @@ async function insertLibraryEntry(
 			status,
 			seriesId,
 			creatorId,
+			purchaseStatus,
 		})
 		.onConflictDoNothing()
 		.returning({ id: mediaItems.id });

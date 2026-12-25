@@ -77,6 +77,27 @@ describe("MediaItemDetailsHeaderPurchaseStatus", () => {
 		});
 	});
 
+	it("offers Free as a selectable option and persists it", async () => {
+		render(
+			<MediaItemDetailsHeaderPurchaseStatus
+				mediaItemDetails={makeMediaItemDetails({
+					purchaseStatus: PurchaseStatus.NOT_PURCHASED,
+				})}
+			/>,
+		);
+
+		openMenu(screen.getByTestId("purchase-status-trigger"));
+		fireEvent.click(screen.getByText("purchaseStatus.free"));
+
+		const { setPurchaseStatus } = await import(
+			"#/features/screens/mediaItemDetails/mediaItemDetails"
+		);
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
+		expect(setPurchaseStatus).toHaveBeenCalledWith({
+			data: { mediaItemId: 1, purchaseStatus: PurchaseStatus.FREE },
+		});
+	});
+
 	it("does not call setPurchaseStatus when re-selecting the current status", async () => {
 		render(
 			<MediaItemDetailsHeaderPurchaseStatus
@@ -94,6 +115,33 @@ describe("MediaItemDetailsHeaderPurchaseStatus", () => {
 		);
 		expect(setPurchaseStatus).not.toHaveBeenCalled();
 		expect(invalidate).not.toHaveBeenCalled();
+	});
+
+	it("gives the Free status the same icon color as Purchased", () => {
+		const { container: freeContainer } = render(
+			<MediaItemDetailsHeaderPurchaseStatus
+				mediaItemDetails={makeMediaItemDetails({
+					purchaseStatus: PurchaseStatus.FREE,
+				})}
+			/>,
+		);
+		const { container: purchasedContainer } = render(
+			<MediaItemDetailsHeaderPurchaseStatus
+				mediaItemDetails={makeMediaItemDetails({
+					purchaseStatus: PurchaseStatus.PURCHASED,
+				})}
+			/>,
+		);
+
+		const freeIconClass = freeContainer
+			.querySelector('[data-testid="purchase-status-trigger"] svg')
+			?.getAttribute("class");
+		const purchasedIconClass = purchasedContainer
+			.querySelector('[data-testid="purchase-status-trigger"] svg')
+			?.getAttribute("class");
+
+		expect(freeIconClass).toMatch(/\btext-green-600\b/);
+		expect(freeIconClass).toBe(purchasedIconClass);
 	});
 
 	it("shows a destructive toast when setPurchaseStatus fails", async () => {
