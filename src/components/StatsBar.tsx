@@ -68,7 +68,9 @@ export function StatsBar({
 						value={stats.purchasedCount}
 						navigateTo={navigateTo}
 						params={params}
-						filterOverride={{ purchaseStatuses: [PurchaseStatus.PURCHASED] }}
+						filterOverride={{
+							purchaseStatuses: [PurchaseStatus.PURCHASED, PurchaseStatus.FREE],
+						}}
 					/>
 				</>
 			)}

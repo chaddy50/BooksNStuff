@@ -50,6 +50,7 @@ export const purchaseStatusEnum = pgEnum("purchase_status", [
 	PurchaseStatus.NOT_PURCHASED,
 	PurchaseStatus.WANT_TO_BUY,
 	PurchaseStatus.PURCHASED,
+	PurchaseStatus.FREE,
 ]);
 
 // --- Metadata types (typed at the TS level; JSONB is schemaless in Postgres) ---

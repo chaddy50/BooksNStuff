@@ -41,6 +41,21 @@ describe("PurchasedToggle", () => {
 		expect(toast).not.toHaveBeenCalled();
 	});
 
+	it("offers Free as a selectable option and persists it", async () => {
+		render(<PurchasedToggle mediaItemDetails={baseMediaItemDetails} />);
+
+		fireEvent.click(screen.getByRole("combobox"));
+		fireEvent.click(screen.getByText("purchaseStatus.free"));
+
+		const { setPurchaseStatus } = await import(
+			"#/features/screens/mediaItemDetails/mediaItemDetails"
+		);
+		await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
+		expect(setPurchaseStatus).toHaveBeenCalledWith({
+			data: { mediaItemId: 1, purchaseStatus: PurchaseStatus.FREE },
+		});
+	});
+
 	it("shows a destructive toast when setPurchaseStatus fails", async () => {
 		const { setPurchaseStatus } = await import(
 			"#/features/screens/mediaItemDetails/mediaItemDetails"

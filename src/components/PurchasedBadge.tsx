@@ -18,6 +18,7 @@ const COLOR_CLASSES: Record<PurchaseStatus, string> = {
 	not_purchased: "bg-gray-700 text-gray-400",
 	want_to_buy: "bg-amber-600 text-amber-100",
 	purchased: "bg-green-700 text-green-100",
+	free: "bg-green-700 text-green-100",
 };
 
 const DARK_BACKGROUND_CLASSES = "bg-black/60 text-white backdrop-blur-sm";

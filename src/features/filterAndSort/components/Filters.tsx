@@ -34,6 +34,7 @@ const PURCHASE_STATUSES = [
 	PurchaseStatus.NOT_PURCHASED,
 	PurchaseStatus.WANT_TO_BUY,
 	PurchaseStatus.PURCHASED,
+	PurchaseStatus.FREE,
 ] as const;
 
 export interface FiltersProps {

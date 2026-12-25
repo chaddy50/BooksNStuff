@@ -31,7 +31,7 @@ vi.mock("#/features/mediaItemSearch/api/igdb", () => ({
 
 import { asc, count, eq } from "drizzle-orm";
 import { creators, mediaItems, series } from "#/database/schema";
-import { MediaItemStatus, MediaItemType } from "#/lib/enums";
+import { MediaItemStatus, MediaItemType, PurchaseStatus } from "#/lib/enums";
 import { getMediaItemCreators } from "#/lib/queries/mediaItemCreatorsQuery.server";
 import { testDb } from "#/tests/integration/db";
 import {
@@ -166,6 +166,27 @@ describe("handleAddToLibrary", () => {
 			.from(series)
 			.where(eq(series.id, existingSeriesId));
 		expect(updatedSeries?.status).toBe(MediaItemStatus.IN_PROGRESS);
+	});
+
+	it("defaults a podcast's purchase status to free", async () => {
+		await handleAddToLibrary(
+			{ ...BASE_BOOK_INPUT, type: MediaItemType.PODCAST },
+			USER,
+		);
+
+		const [item] = await testDb
+			.select({ purchaseStatus: mediaItems.purchaseStatus })
+			.from(mediaItems);
+		expect(item?.purchaseStatus).toBe(PurchaseStatus.FREE);
+	});
+
+	it("defaults a non-podcast item's purchase status to not purchased", async () => {
+		await handleAddToLibrary(BASE_BOOK_INPUT, USER);
+
+		const [item] = await testDb
+			.select({ purchaseStatus: mediaItems.purchaseStatus })
+			.from(mediaItems);
+		expect(item?.purchaseStatus).toBe(PurchaseStatus.NOT_PURCHASED);
 	});
 
 	it("stores a pre-0 CE release date", async () => {

@@ -242,7 +242,7 @@ const itemTrackingSchema = z.object({
 	creatorId: z.number().int().nullable().optional(),
 	genreId: z.number().int().nullable().optional(),
 	status: z.string(),
-	purchaseStatus: z.enum(["not_purchased", "want_to_buy", "purchased"]),
+	purchaseStatus: z.enum(["not_purchased", "want_to_buy", "purchased", "free"]),
 	expectedReleaseDate: z.string().nullable().optional(),
 	createdAt: z.string(),
 	updatedAt: z.string(),

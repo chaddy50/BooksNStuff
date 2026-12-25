@@ -105,6 +105,25 @@ describe("Filters", () => {
 		]);
 	});
 
+	it("lists purchased filter options in display order, including Free", () => {
+		render(<Filters {...baseProps} />);
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "views.form.purchased" }),
+		);
+
+		const renderedOptions = screen
+			.getAllByRole("button")
+			.map((option) => option.textContent)
+			.filter((label) => label?.startsWith("views.form.purchasedOption."));
+		expect(renderedOptions).toEqual([
+			"views.form.purchasedOption.not_purchased",
+			"views.form.purchasedOption.want_to_buy",
+			"views.form.purchasedOption.purchased",
+			"views.form.purchasedOption.free",
+		]);
+	});
+
 	it("floats already-selected statuses to the top of the open dropdown", () => {
 		render(
 			<Filters

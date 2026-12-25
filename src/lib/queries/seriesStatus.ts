@@ -7,6 +7,14 @@ function isDoneStatus(status: MediaItemStatus): boolean {
 	);
 }
 
+/** Free counts as owned here, the same as Purchased. */
+function isOwnedPurchaseStatus(purchaseStatus: string): boolean {
+	return (
+		purchaseStatus === PurchaseStatus.PURCHASED ||
+		purchaseStatus === PurchaseStatus.FREE
+	);
+}
+
 /** All items finished — DROPPED wins over COMPLETED if any item was dropped. */
 function resolveAllDoneStatus(doneItems: MediaItemStatus[]): MediaItemStatus {
 	return doneItems.some((s) => s === MediaItemStatus.DROPPED)
@@ -149,7 +157,7 @@ export function deriveNextItemStatus(
 ): NextItemStatus | null {
 	const nextItem = findNextSeriesItem(items);
 	if (nextItem) {
-		return nextItem.purchaseStatus === PurchaseStatus.PURCHASED
+		return isOwnedPurchaseStatus(nextItem.purchaseStatus)
 			? NextItemStatus.PURCHASED
 			: NextItemStatus.AVAILABLE;
 	}

@@ -439,7 +439,7 @@ export async function runItemStatsQuery(
 		.select({
 			totalCount: sql<string>`count(*)`,
 			completedCount: sql<string>`count(*) FILTER (WHERE ${mediaItems.status} = ${MediaItemStatus.COMPLETED})`,
-			purchasedCount: sql<string>`count(*) FILTER (WHERE ${mediaItems.purchaseStatus} = ${PurchaseStatus.PURCHASED})`,
+			purchasedCount: sql<string>`count(*) FILTER (WHERE ${mediaItems.purchaseStatus} IN (${PurchaseStatus.PURCHASED}, ${PurchaseStatus.FREE}))`,
 			droppedCount: sql<string>`count(*) FILTER (WHERE ${mediaItems.status} = ${MediaItemStatus.DROPPED})`,
 			// Unrated items are excluded rather than averaged in as zeroes. A cleared
 			// rating is stored as 0 (not NULL) by the instance editor, and the grid
