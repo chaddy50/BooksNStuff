@@ -115,6 +115,13 @@ function parseEpisodeNumber(value: string | undefined): number | undefined {
 	return Number.isNaN(number) ? undefined : number;
 }
 
+function parseEpisodeNumberFromTitle(
+	title: string | undefined,
+): number | undefined {
+	const match = title?.match(/^Episode\s+(\d+)/i);
+	return match ? Number(match[1]) : undefined;
+}
+
 export async function fetchPodcastChannelInfo(
 	feedUrl: string,
 ): Promise<{ description: string | null } | null> {
@@ -140,6 +147,31 @@ export async function fetchPodcastChannelInfo(
 	}
 }
 
+function parseEpisodeFromItemXml(
+	itemXml: string,
+	episodeIndex: number,
+): PodcastEpisode | null {
+	const title = extractTagContent(itemXml, "title");
+	const guid = extractTagContent(itemXml, "guid");
+	const pubDate = extractTagContent(itemXml, "pubDate");
+	const episodeNumberRaw = extractTagContent(itemXml, "itunes:episode");
+	const seasonNumberRaw = extractTagContent(itemXml, "itunes:season");
+	const durationRaw = extractTagContent(itemXml, "itunes:duration");
+
+	if (!title && !guid) return null;
+
+	return {
+		guid: guid ?? title ?? String(episodeIndex),
+		title: title ?? "Untitled",
+		episodeNumber:
+			parseEpisodeNumberFromTitle(title) ??
+			parseEpisodeNumber(episodeNumberRaw),
+		seasonNumber: parseEpisodeNumber(seasonNumberRaw),
+		publishedAt: parseIsoDate(pubDate),
+		durationMinutes: parseDurationToMinutes(durationRaw),
+	};
+}
+
 export async function fetchPodcastEpisodes(
 	feedUrl: string,
 ): Promise<PodcastEpisode[]> {
@@ -153,25 +185,8 @@ export async function fetchPodcastEpisodes(
 	const episodes: PodcastEpisode[] = [];
 
 	for (const match of itemMatches) {
-		const itemXml = match[1];
-
-		const title = extractTagContent(itemXml, "title");
-		const guid = extractTagContent(itemXml, "guid");
-		const pubDate = extractTagContent(itemXml, "pubDate");
-		const episodeNumberRaw = extractTagContent(itemXml, "itunes:episode");
-		const seasonNumberRaw = extractTagContent(itemXml, "itunes:season");
-		const durationRaw = extractTagContent(itemXml, "itunes:duration");
-
-		if (!title && !guid) continue;
-
-		episodes.push({
-			guid: guid ?? title ?? String(episodes.length),
-			title: title ?? "Untitled",
-			episodeNumber: parseEpisodeNumber(episodeNumberRaw),
-			seasonNumber: parseEpisodeNumber(seasonNumberRaw),
-			publishedAt: parseIsoDate(pubDate),
-			durationMinutes: parseDurationToMinutes(durationRaw),
-		});
+		const episode = parseEpisodeFromItemXml(match[1], episodes.length);
+		if (episode) episodes.push(episode);
 	}
 
 	return episodes;
