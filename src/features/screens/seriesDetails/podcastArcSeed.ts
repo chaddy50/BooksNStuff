@@ -7,19 +7,24 @@ export type PodcastArcSeed = {
 	genres?: string[];
 };
 
+function readOptionalString(value: unknown): string | undefined {
+	return typeof value === "string" ? value : undefined;
+}
+
+function readOptionalStringArray(value: unknown): string[] | undefined {
+	return Array.isArray(value) ? (value as string[]) : undefined;
+}
+
 function toPodcastArcSeed(item: SeriesItem): PodcastArcSeed | null {
 	const metadata = (item.metadata ?? {}) as Record<string, unknown>;
-	const feedUrl =
-		typeof metadata.feedUrl === "string" ? metadata.feedUrl : undefined;
+	const feedUrl = readOptionalString(metadata.feedUrl);
 	if (!feedUrl) return null;
 
 	return {
 		feedUrl,
 		coverImageUrl: item.coverImageUrl ?? undefined,
 		creator: item.creatorName ?? undefined,
-		genres: Array.isArray(metadata.genres)
-			? (metadata.genres as string[])
-			: undefined,
+		genres: readOptionalStringArray(metadata.genres),
 	};
 }
 
