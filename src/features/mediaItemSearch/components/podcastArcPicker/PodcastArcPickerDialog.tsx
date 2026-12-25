@@ -636,9 +636,7 @@ export function PodcastArcPickerDialog(props: PodcastArcPickerDialogProps) {
 			}
 			subscriberFeedUrl={subscriberFeedUrl}
 			onSubscriberFeedUrlChange={setSubscriberFeedUrl}
-			onLoadSubscriberFeed={() => {
-				void handleLoadSubscriberFeed();
-			}}
+			onLoadSubscriberFeed={handleLoadSubscriberFeed}
 			availableEpisodes={availableEpisodes}
 			episodeSearchQuery={episodeSearchQuery}
 			onEpisodeSearchQueryChange={setEpisodeSearchQuery}

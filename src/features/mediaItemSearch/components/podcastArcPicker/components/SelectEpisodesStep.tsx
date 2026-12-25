@@ -87,21 +87,22 @@ export function SelectEpisodesStep({
 
 			{loadError && <p className="text-sm text-destructive">{loadError}</p>}
 
-			{!isLoadingEpisodes && !loadError && hasNoEpisodes && (
-				<p className="text-sm text-muted-foreground">
-					{t("podcast.noEpisodes")}
-				</p>
-			)}
-
 			{!isLoadingEpisodes && hasNoEpisodes && (
-				<SubscriberFeedHint
-					isSubscriberFeedExpanded={isSubscriberFeedExpanded}
-					onToggleSubscriberFeedExpanded={onToggleSubscriberFeedExpanded}
-					subscriberFeedUrl={subscriberFeedUrl}
-					onSubscriberFeedUrlChange={onSubscriberFeedUrlChange}
-					onLoadSubscriberFeed={onLoadSubscriberFeed}
-					isLoadingEpisodes={isLoadingEpisodes}
-				/>
+				<>
+					{!loadError && (
+						<p className="text-sm text-muted-foreground">
+							{t("podcast.noEpisodes")}
+						</p>
+					)}
+					<SubscriberFeedHint
+						isSubscriberFeedExpanded={isSubscriberFeedExpanded}
+						onToggleSubscriberFeedExpanded={onToggleSubscriberFeedExpanded}
+						subscriberFeedUrl={subscriberFeedUrl}
+						onSubscriberFeedUrlChange={onSubscriberFeedUrlChange}
+						onLoadSubscriberFeed={onLoadSubscriberFeed}
+						isLoadingEpisodes={isLoadingEpisodes}
+					/>
+				</>
 			)}
 
 			{!isEditMode && availableEpisodes.length > 0 && (
@@ -118,17 +119,18 @@ export function SelectEpisodesStep({
 			)}
 
 			{displayedEpisodesCount > 0 && (
-				<Input
-					value={episodeSearchQuery}
-					onChange={(e) => onEpisodeSearchQueryChange(e.target.value)}
-					placeholder={t("podcast.searchEpisodesPlaceholder")}
-				/>
-			)}
-
-			{displayedEpisodesCount > 0 && searchedEpisodes.length === 0 && (
-				<p className="text-sm text-muted-foreground">
-					{t("podcast.noMatchingEpisodes")}
-				</p>
+				<>
+					<Input
+						value={episodeSearchQuery}
+						onChange={(e) => onEpisodeSearchQueryChange(e.target.value)}
+						placeholder={t("podcast.searchEpisodesPlaceholder")}
+					/>
+					{searchedEpisodes.length === 0 && (
+						<p className="text-sm text-muted-foreground">
+							{t("podcast.noMatchingEpisodes")}
+						</p>
+					)}
+				</>
 			)}
 
 			{searchedEpisodes.length > 0 && (
@@ -154,43 +156,43 @@ export function SelectEpisodesStep({
 				</div>
 			)}
 
-			{!isEditMode && selectedGuids.size === 1 && (
-				<Button
-					type="button"
-					size="sm"
-					variant="outline"
-					onClick={onQueueSelected}
-				>
-					{t("podcast.addSelectedAsArc")}
-				</Button>
-			)}
-
-			{!isEditMode && selectedGuids.size >= 2 && (
-				<div className="flex flex-col gap-2">
+			{!isEditMode &&
+				selectedGuids.size > 0 &&
+				(selectedGuids.size === 1 ? (
 					<Button
 						type="button"
 						size="sm"
 						variant="outline"
 						onClick={onQueueSelected}
-						className="w-full"
 					>
-						{t("podcast.groupSelectedIntoArc", {
-							count: selectedGuids.size,
-						})}
+						{t("podcast.addSelectedAsArc")}
 					</Button>
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						onClick={onQueueSelectedIndividually}
-						className="w-full"
-					>
-						{t("podcast.addSelectedAsIndividualArcs", {
-							count: selectedGuids.size,
-						})}
-					</Button>
-				</div>
-			)}
+				) : (
+					<div className="flex flex-col gap-2">
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={onQueueSelected}
+							className="w-full"
+						>
+							{t("podcast.groupSelectedIntoArc", {
+								count: selectedGuids.size,
+							})}
+						</Button>
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={onQueueSelectedIndividually}
+							className="w-full"
+						>
+							{t("podcast.addSelectedAsIndividualArcs", {
+								count: selectedGuids.size,
+							})}
+						</Button>
+					</div>
+				))}
 		</div>
 	);
 }

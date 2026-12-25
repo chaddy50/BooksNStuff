@@ -42,23 +42,21 @@ export function ExistingArcSummaryRow({
 						<ChevronRightIcon className="size-4" />
 					)}
 				</button>
-				<span className="flex flex-col gap-0.5 min-w-0 flex-1">
-					<span className="flex items-center gap-1.5 min-w-0">
-						<span
-							className={`leading-snug truncate ${isExpanded ? "font-semibold" : "font-medium"}`}
-						>
-							{arc.arcTitle}
-						</span>
-						<span className="shrink-0 rounded bg-muted-foreground/15 text-muted-foreground text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5">
-							{t("podcast.alreadyInLibrary")}
-						</span>
+				<div className="grid grid-cols-[1fr_auto] items-center gap-x-1.5 gap-y-0.5 min-w-0 flex-1">
+					<span
+						className={`min-w-0 leading-snug truncate ${isExpanded ? "font-semibold" : "font-medium"}`}
+					>
+						{arc.arcTitle}
 					</span>
-					<span className="text-xs text-muted-foreground">
+					<span className="shrink-0 rounded bg-muted-foreground/15 text-muted-foreground text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5">
+						{t("podcast.alreadyInLibrary")}
+					</span>
+					<span className="col-span-2 text-xs text-muted-foreground">
 						{t("podcast.episodeCount", { count: arc.episodeTitles.length })}
 						{totalDurationMinutes > 0 &&
 							` · ${formatDuration(totalDurationMinutes)}`}
 					</span>
-				</span>
+				</div>
 			</div>
 			{isExpanded && (
 				<>
