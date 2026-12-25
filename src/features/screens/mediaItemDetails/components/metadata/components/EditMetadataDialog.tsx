@@ -17,7 +17,7 @@ import {
 	ResponsiveDialogTitle,
 } from "#/components/ui/responsive-dialog";
 import { Textarea } from "#/components/ui/textarea";
-import { PodcastArcPickerDialog } from "#/features/mediaItemSearch/components/PodcastArcPickerDialog";
+import { PodcastArcPickerDialog } from "#/features/mediaItemSearch/components/podcastArcPicker/PodcastArcPickerDialog";
 import {
 	type MediaItemDetails,
 	type SeriesCompletionConfirmation,

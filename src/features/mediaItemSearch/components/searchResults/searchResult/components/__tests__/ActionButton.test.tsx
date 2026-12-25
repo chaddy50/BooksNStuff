@@ -25,9 +25,17 @@ vi.mock("#/features/mediaItemSearch/mediaItemSearch", () => ({
 	addToLibrary: vi.fn(),
 }));
 
-vi.mock("#/features/mediaItemSearch/components/PodcastArcPickerDialog", () => ({
-	PodcastArcPickerDialog: () => null,
+const { podcastArcPickerDialogMock } = vi.hoisted(() => ({
+	podcastArcPickerDialogMock: vi.fn(
+		(_props: { onArcsCreated: () => void }) => null,
+	),
 }));
+vi.mock(
+	"#/features/mediaItemSearch/components/podcastArcPicker/PodcastArcPickerDialog",
+	() => ({
+		PodcastArcPickerDialog: podcastArcPickerDialogMock,
+	}),
+);
 
 const baseResult: ExternalSearchResult = {
 	externalId: "123",
@@ -48,6 +56,7 @@ function renderActionButton(result: ExternalSearchResult) {
 afterEach(cleanup);
 afterEach(() => navigate.mockClear());
 afterEach(() => toast.mockClear());
+afterEach(() => podcastArcPickerDialogMock.mockClear());
 
 describe("ActionButton", () => {
 	it("navigates with the result's suggested genres as router state", async () => {
@@ -130,5 +139,23 @@ describe("ActionButton", () => {
 		expect(
 			screen.queryByRole("button", { name: "search.addToLibrary" }),
 		).not.toBeInTheDocument();
+	});
+
+	it("wires the picker's onArcsCreated to the outer onClose, so the whole quick-switcher dismisses once arcs are created", () => {
+		const onClose = vi.fn();
+		render(
+			<TooltipProvider>
+				<ActionButton
+					result={{ ...baseResult, type: MediaItemType.PODCAST }}
+					onClose={onClose}
+				/>
+			</TooltipProvider>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "podcast.addArc" }));
+
+		const latestProps = podcastArcPickerDialogMock.mock.calls.at(-1)?.[0];
+		latestProps?.onArcsCreated();
+
+		expect(onClose).toHaveBeenCalled();
 	});
 });

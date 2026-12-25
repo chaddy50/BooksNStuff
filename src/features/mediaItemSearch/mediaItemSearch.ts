@@ -5,13 +5,17 @@ import { mediaTypeEnum } from "#/database/schema";
 import * as itunes from "#/features/mediaItemSearch/api/itunes";
 import {
 	handleAddPodcastArc,
+	handleAddPodcastArcs,
 	handleAddToLibrary,
 	handleCreateCustomItem,
+	handleGetExistingPodcastArcs,
 	performMediaSearch,
 } from "#/features/mediaItemSearch/mediaItemSearch.server";
 import { typeSchema } from "#/features/mediaItemSearch/types";
 import { getLoggedInUser } from "#/features/screens/auth/session";
 import { MediaItemStatus } from "#/lib/enums";
+
+export type { ExistingPodcastArc } from "#/features/mediaItemSearch/mediaItemSearch.server";
 
 export const searchMedia = createServerFn({ method: "GET" })
 	.inputValidator(
@@ -47,6 +51,13 @@ export const fetchEpisodesForFeed = createServerFn({ method: "GET" })
 		return itunes.fetchPodcastEpisodes(feedUrl);
 	});
 
+export const getExistingPodcastArcs = createServerFn({ method: "GET" })
+	.inputValidator(z.object({ podcastTitle: z.string().min(1) }))
+	.handler(async ({ data: { podcastTitle } }) => {
+		const user = await getLoggedInUser();
+		return handleGetExistingPodcastArcs(podcastTitle, user.id);
+	});
+
 const arcMetadataSchema = z.object({
 	creator: z.string().optional(),
 	genres: z.array(z.string()).optional(),
@@ -80,6 +91,32 @@ export const addPodcastArc = createServerFn({ method: "POST" })
 			{ ...data, status: data.status as MediaItemStatus },
 			user.id,
 		);
+	});
+
+const arcEntrySchema = z.object({
+	arcTitle: z.string().min(1),
+	episodeGuids: z.array(z.string()).min(1),
+	episodeNumbers: z.array(z.number()).optional(),
+	episodeTitles: z.array(z.string()).optional(),
+	totalDuration: z.number().optional(),
+	firstPublishedAt: z.string().optional(),
+	lastPublishedAt: z.string().optional(),
+});
+
+export const addPodcastArcs = createServerFn({ method: "POST" })
+	.inputValidator(
+		z.object({
+			podcastTitle: z.string().min(1),
+			podcastCoverImageUrl: z.string().optional(),
+			creator: z.string().optional(),
+			genres: z.array(z.string()).optional(),
+			feedUrl: z.string().optional(),
+			arcs: z.array(arcEntrySchema).min(1),
+		}),
+	)
+	.handler(async ({ data }) => {
+		const user = await getLoggedInUser();
+		return handleAddPodcastArcs(data, user.id);
 	});
 
 export const addToLibrary = createServerFn({ method: "POST" })
