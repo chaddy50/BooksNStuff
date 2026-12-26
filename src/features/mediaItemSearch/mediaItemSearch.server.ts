@@ -274,19 +274,9 @@ async function resolvePodcastSeriesId(
 	podcastTitle: string,
 	userId: string,
 ): Promise<number> {
-	const [existingSeries] = await db
-		.select({ id: series.id })
-		.from(series)
-		.where(
-			and(
-				eq(series.name, podcastTitle),
-				eq(series.type, MediaItemType.PODCAST),
-				eq(series.userId, userId),
-			),
-		);
-
-	if (existingSeries) {
-		return existingSeries.id;
+	const existingSeriesId = await findPodcastSeriesId(podcastTitle, userId);
+	if (existingSeriesId) {
+		return existingSeriesId;
 	}
 
 	const [newSeries] = await db
