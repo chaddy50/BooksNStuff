@@ -48,6 +48,7 @@ export const createCustomItem = createServerFn({ method: "POST" })
 export const fetchEpisodesForFeed = createServerFn({ method: "GET" })
 	.inputValidator(z.object({ feedUrl: z.string().url() }))
 	.handler(async ({ data: { feedUrl } }) => {
+		await getLoggedInUser();
 		return itunes.fetchPodcastEpisodes(feedUrl);
 	});
 
