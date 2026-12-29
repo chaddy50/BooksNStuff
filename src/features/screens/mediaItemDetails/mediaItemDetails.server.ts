@@ -108,6 +108,12 @@ export async function getMediaItemDetailsForUser(id: number, userId: string) {
 		.where(eq(mediaItemTags.mediaItemId, id))
 		.orderBy(tags.name);
 
+	const [relatedItems, resourceLinks, itemCreators] = await Promise.all([
+		getRelatedMediaItems(id, userId),
+		getResourceLinks(id, userId),
+		getMediaItemCreators(id),
+	]);
+
 	return {
 		...row,
 		tags: itemTags.map((t) => t.name),
@@ -116,9 +122,9 @@ export async function getMediaItemDetailsForUser(id: number, userId: string) {
 			rating: parseRatingColumn(i.rating),
 			progressPercent: parseProgressPercentColumn(i.progressPercent),
 		})),
-		relatedItems: await getRelatedMediaItems(id, userId),
-		resourceLinks: await getResourceLinks(id, userId),
-		creators: await getMediaItemCreators(id),
+		relatedItems,
+		resourceLinks,
+		creators: itemCreators,
 	};
 }
 
