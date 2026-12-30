@@ -20,12 +20,16 @@ export const auth = betterAuth({
 	emailAndPassword: {
 		enabled: true,
 		sendResetPassword: async ({ user, url }) => {
-			void transporter.sendMail({
-				from: process.env.SMTP_USER,
-				to: user.email,
-				subject: "Reset your password",
-				html: `<p>Click <a href="${url}">here</a> to reset your password. This link expires in 1 hour.</p>`,
-			});
+			transporter
+				.sendMail({
+					from: process.env.SMTP_USER,
+					to: user.email,
+					subject: "Reset your password",
+					html: `<p>Click <a href="${url}">here</a> to reset your password. This link expires in 1 hour.</p>`,
+				})
+				.catch((error) => {
+					console.error("Failed to send password reset email", error);
+				});
 		},
 	},
 	plugins: [tanstackStartCookies()],
