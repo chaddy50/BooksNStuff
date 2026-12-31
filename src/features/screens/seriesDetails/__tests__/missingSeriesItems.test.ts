@@ -167,6 +167,21 @@ describe("filterByKnownCreator", () => {
 
 		expect(result).toEqual([]);
 	});
+
+	it("keeps a candidate with multiple credited creators when one matches", () => {
+		const coAuthoredBook = buildCandidate({
+			type: MediaItemType.BOOK,
+			metadata: { author: "Terry Pratchett, Neil Gaiman" },
+		});
+
+		const result = filterByKnownCreator(
+			[coAuthoredBook],
+			MediaItemType.BOOK,
+			new Set(["terry pratchett"]),
+		);
+
+		expect(result).toEqual([coAuthoredBook]);
+	});
 });
 
 describe("sortMissingItems", () => {
