@@ -6,7 +6,7 @@ import * as hardcover from "#/features/mediaItemSearch/api/hardcover";
 import * as igdb from "#/features/mediaItemSearch/api/igdb";
 import * as tmdb from "#/features/mediaItemSearch/api/tmdb";
 import type { ExternalSearchResult } from "#/features/mediaItemSearch/api/types";
-import { resolveCreatorName } from "#/lib/creator";
+import { resolveCreatorNames } from "#/lib/creator";
 import { MediaItemType } from "#/lib/enums";
 
 /**
@@ -89,9 +89,11 @@ export function filterByKnownCreator(
 	if (knownCreatorNames.size === 0) return candidates;
 
 	return candidates.filter((candidate) => {
-		const creatorName = resolveCreatorName(type, candidate.metadata);
-		if (!creatorName) return true;
-		return knownCreatorNames.has(creatorName.toLowerCase());
+		const creatorNames = resolveCreatorNames(type, candidate.metadata);
+		if (creatorNames.length === 0) return true;
+		return creatorNames.some((creatorName) =>
+			knownCreatorNames.has(creatorName.toLowerCase()),
+		);
 	});
 }
 
