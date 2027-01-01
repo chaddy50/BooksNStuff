@@ -193,9 +193,15 @@ function parseHits(results: unknown): SearchHit[] {
 export async function fetchSeriesInfo(
 	name: string,
 ): Promise<{ description: string | null } | null> {
-	const data = await gql<{ series: SeriesInfoResult[] }>(SERIES_INFO_QUERY, {
-		name,
-	});
+	let data: { series: SeriesInfoResult[] } | null = null;
+	try {
+		data = await gql<{ series: SeriesInfoResult[] }>(SERIES_INFO_QUERY, {
+			name,
+		});
+	} catch {
+		// gql throws RateLimitError on a 429; every other failure returns null.
+		return null;
+	}
 	if (!data || data.series.length === 0) {
 		return null;
 	}
@@ -293,9 +299,15 @@ export async function fetchSeriesBooks(
 export async function fetchCreatorBio(
 	name: string,
 ): Promise<{ biography: string | null } | null> {
-	const data = await gql<{ authors: CreatorBioResult[] }>(CREATOR_BIO_QUERY, {
-		name,
-	});
+	let data: { authors: CreatorBioResult[] } | null = null;
+	try {
+		data = await gql<{ authors: CreatorBioResult[] }>(CREATOR_BIO_QUERY, {
+			name,
+		});
+	} catch {
+		// gql throws RateLimitError on a 429; every other failure returns null.
+		return null;
+	}
 	if (!data || data.authors.length === 0) {
 		return null;
 	}

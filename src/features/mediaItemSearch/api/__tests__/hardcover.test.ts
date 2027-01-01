@@ -73,6 +73,26 @@ function seriesBooksResponse(entries: SeriesBookEntryDocument[]) {
 	return mockGraphqlResponse({ series: [{ book_series: entries }] });
 }
 
+/** Drives fetchSeriesInfo against a single stubbed GraphQL response. */
+async function fetchSeriesInfoWith(response: unknown) {
+	vi.stubEnv("HARDCOVER_API_KEY", "Bearer test-key");
+	vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+
+	vi.resetModules();
+	const hardcover = await import("#/features/mediaItemSearch/api/hardcover");
+	return hardcover.fetchSeriesInfo("Mistborn");
+}
+
+/** Drives fetchCreatorBio against a single stubbed GraphQL response. */
+async function fetchCreatorBioWith(response: unknown) {
+	vi.stubEnv("HARDCOVER_API_KEY", "Bearer test-key");
+	vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+
+	vi.resetModules();
+	const hardcover = await import("#/features/mediaItemSearch/api/hardcover");
+	return hardcover.fetchCreatorBio("Brandon Sanderson");
+}
+
 const BOOK_DOCUMENT = {
 	id: 101,
 	title: "The Final Empire",
@@ -334,5 +354,67 @@ describe("hardcover.fetchSeriesBooks", () => {
 
 		expect(results).toHaveLength(1);
 		expect(results[0]?.externalId).toBe("101");
+	});
+});
+
+describe("hardcover.fetchSeriesInfo", () => {
+	it("returns the series description", async () => {
+		const result = await fetchSeriesInfoWith(
+			mockGraphqlResponse({
+				series: [{ description: "An epic fantasy series." }],
+			}),
+		);
+
+		expect(result).toEqual({ description: "An epic fantasy series." });
+	});
+
+	it("returns null when the series is not found", async () => {
+		const result = await fetchSeriesInfoWith(
+			mockGraphqlResponse({ series: [] }),
+		);
+
+		expect(result).toBeNull();
+	});
+
+	// gql throws RateLimitError on a 429 rather than returning null, so this is
+	// the one failure path that would otherwise escape as an exception.
+	it("returns null rather than throwing on a rate-limit response", async () => {
+		const result = await fetchSeriesInfoWith({
+			status: 429,
+			ok: false,
+			json: async () => ({}),
+		});
+
+		expect(result).toBeNull();
+	});
+});
+
+describe("hardcover.fetchCreatorBio", () => {
+	it("returns the author biography", async () => {
+		const result = await fetchCreatorBioWith(
+			mockGraphqlResponse({ authors: [{ bio: "A celebrated author." }] }),
+		);
+
+		expect(result).toEqual({ biography: "A celebrated author." });
+	});
+
+	it("returns null when the author is not found", async () => {
+		const result = await fetchCreatorBioWith(
+			mockGraphqlResponse({ authors: [] }),
+		);
+
+		expect(result).toBeNull();
+	});
+
+	// gql throws RateLimitError on a 429 rather than returning null, so this is
+	// the one failure path that would otherwise escape as an exception.
+	it("returns null rather than throwing on a rate-limit response", async () => {
+		const result = await fetchCreatorBioWith({
+			status: 429,
+			ok: false,
+			json: async () => ({}),
+		});
+
+		expect(result).toBeNull();
 	});
 });
