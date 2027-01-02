@@ -507,6 +507,23 @@ export async function transitionReleasedItems(userId: string) {
 }
 
 // ---------------------------------------------------------------------------
+// requireOwnedMediaItem
+// ---------------------------------------------------------------------------
+
+/** Throws if the media item doesn't exist or isn't owned by this user. */
+export async function requireOwnedMediaItem(
+	mediaItemId: number,
+	userId: string,
+): Promise<void> {
+	const [owned] = await db
+		.select({ id: mediaItems.id })
+		.from(mediaItems)
+		.where(and(eq(mediaItems.id, mediaItemId), eq(mediaItems.userId, userId)));
+
+	if (!owned) throw new Error("Media item not found");
+}
+
+// ---------------------------------------------------------------------------
 // Private helpers
 // ---------------------------------------------------------------------------
 
