@@ -1,7 +1,8 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 
 import { db } from "#/database/index";
-import { mediaItems, mediaItemTags, type Tag, tags } from "#/database/schema";
+import { mediaItemTags, type Tag, tags } from "#/database/schema";
+import { requireOwnedMediaItem } from "#/lib/queries/itemQuery.server";
 import type { TagWithUsageCount } from "#/lib/tags";
 import type { TaxonomyMutationResult } from "#/lib/taxonomy";
 import {
@@ -190,20 +191,6 @@ export async function mergeTags(
 }
 
 // ---- Private helpers
-
-async function requireOwnedMediaItem(
-	mediaItemId: number,
-	userId: string,
-): Promise<void> {
-	const [item] = await db
-		.select({ id: mediaItems.id })
-		.from(mediaItems)
-		.where(and(eq(mediaItems.id, mediaItemId), eq(mediaItems.userId, userId)));
-
-	if (!item) {
-		throw new Error("Media item not found");
-	}
-}
 
 async function findOwnedTag(tagId: number, userId: string): Promise<Tag> {
 	const [tag] = await db

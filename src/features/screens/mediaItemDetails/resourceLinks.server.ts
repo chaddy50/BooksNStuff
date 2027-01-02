@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 
 import { db } from "#/database/index";
 import { mediaItemResourceLinks, mediaItems } from "#/database/schema";
+import { requireOwnedMediaItem } from "#/lib/queries/itemQuery.server";
 
 export type ResourceLink = {
 	id: number;
@@ -22,18 +23,6 @@ function isSafeResourceUrl(url: URL): boolean {
 	const hasAllowedProtocol =
 		url.protocol === "http:" || url.protocol === "https:";
 	return hasAllowedProtocol && !PRIVATE_HOSTNAME_PATTERN.test(url.hostname);
-}
-
-async function requireOwnedMediaItem(
-	mediaItemId: number,
-	userId: string,
-): Promise<void> {
-	const [owned] = await db
-		.select({ id: mediaItems.id })
-		.from(mediaItems)
-		.where(and(eq(mediaItems.id, mediaItemId), eq(mediaItems.userId, userId)));
-
-	if (!owned) throw new Error("Media item not found");
 }
 
 async function readBodyUpTo(
